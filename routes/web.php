@@ -1,0 +1,263 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Frontend\ShopController;
+use App\Http\Controllers\Frontend\UserController;
+
+/*
+|--------------------------------------------------------------------------
+| Storefront (Frontend User Side) Routes
+|--------------------------------------------------------------------------
+*/
+Route::get('/', [ShopController::class, 'home'])->name('home');
+Route::get('/shop', [ShopController::class, 'index'])->name('shop');
+Route::get('/product/{slug}', [ShopController::class, 'show'])->name('product.show');
+Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
+Route::get('/checkout', [ShopController::class, 'checkout'])->name('checkout');
+Route::post('/checkout', [ShopController::class, 'checkoutProcess'])->name('checkout.process');
+Route::get('/checkout/success', [ShopController::class, 'checkoutSuccess'])->name('checkout.success');
+Route::get('/track-order', [ShopController::class, 'trackOrder'])->name('track-order.index');
+Route::post('/track-order', [ShopController::class, 'trackOrder'])->name('track-order.submit');
+Route::post('/subscribe', [ShopController::class, 'subscribe'])->name('subscribe');
+Route::get('/lang/{code}', [ShopController::class, 'switchLanguage'])->name('lang.switch');
+Route::get('/page/{slug}', [ShopController::class, 'showPage'])->name('page.show');
+
+// User Auth & Customer Dashboard Routes
+Route::prefix('user')->name('user.')->group(function () {
+    Route::get('/login', [UserController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [UserController::class, 'login'])->name('login.submit');
+    Route::get('/register', [UserController::class, 'showRegisterForm'])->name('register');
+    Route::post('/register', [UserController::class, 'register'])->name('register.submit');
+    Route::get('/forgot-password', [UserController::class, 'forgotPassword'])->name('forgot-password');
+
+    // Customer Account
+    Route::get('/dashboard', [UserController::class, 'dashboard'])->name('dashboard');
+    Route::get('/orders', [UserController::class, 'orders'])->name('orders');
+    Route::get('/addresses', [UserController::class, 'addresses'])->name('addresses');
+    Route::get('/profile', [UserController::class, 'profile'])->name('profile');
+    Route::get('/wishlist', [UserController::class, 'wishlist'])->name('wishlist');
+});
+
+// Additional Aliases & Form Actions
+Route::post('/user/profile', [UserController::class, 'updateProfile'])->name('profile.update');
+Route::post('/user/addresses', [UserController::class, 'storeAddress'])->name('addresses.store');
+Route::post('/user/addresses/{id}/default', [UserController::class, 'setDefaultAddress'])->name('addresses.setDefault');
+
+Route::prefix('admin')->name('admin.')->group(function () {
+    // Guest Admin Auth Routes
+    Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+
+    // Authenticated Admin Routes
+    Route::middleware('auth:admin')->group(function () {
+        Route::get('/dashboard', function () {
+            return view('admin.dashboard');
+        })->name('dashboard');
+
+        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+        // Sidebar Navigation Route Placeholders (for UI preview without missing-route errors)
+        // Parties - Customers & Suppliers
+        Route::prefix('parties')->name('parties.')->group(function () {
+            // Customers
+            Route::get('/customers', [\App\Http\Controllers\Admin\CustomerController::class, 'index'])->name('customers');
+            Route::get('/customers/create', [\App\Http\Controllers\Admin\CustomerController::class, 'create'])->name('customers.create');
+            Route::post('/customers', [\App\Http\Controllers\Admin\CustomerController::class, 'store'])->name('customers.store');
+            Route::get('/customers/{customer}', [\App\Http\Controllers\Admin\CustomerController::class, 'show'])->name('customers.show');
+            Route::get('/customers/{customer}/edit', [\App\Http\Controllers\Admin\CustomerController::class, 'edit'])->name('customers.edit');
+            Route::put('/customers/{customer}', [\App\Http\Controllers\Admin\CustomerController::class, 'update'])->name('customers.update');
+            Route::delete('/customers/{customer}', [\App\Http\Controllers\Admin\CustomerController::class, 'destroy'])->name('customers.destroy');
+            Route::get('/api/customers', [\App\Http\Controllers\Admin\CustomerController::class, 'apiIndex'])->name('customers.api');
+
+            // Suppliers
+            Route::get('/suppliers', [\App\Http\Controllers\Admin\SupplierController::class, 'index'])->name('suppliers');
+            Route::get('/suppliers/create', [\App\Http\Controllers\Admin\SupplierController::class, 'create'])->name('suppliers.create');
+            Route::post('/suppliers', [\App\Http\Controllers\Admin\SupplierController::class, 'store'])->name('suppliers.store');
+            Route::get('/suppliers/{supplier}', [\App\Http\Controllers\Admin\SupplierController::class, 'show'])->name('suppliers.show');
+            Route::get('/suppliers/{supplier}/edit', [\App\Http\Controllers\Admin\SupplierController::class, 'edit'])->name('suppliers.edit');
+            Route::put('/suppliers/{supplier}', [\App\Http\Controllers\Admin\SupplierController::class, 'update'])->name('suppliers.update');
+            Route::delete('/suppliers/{supplier}', [\App\Http\Controllers\Admin\SupplierController::class, 'destroy'])->name('suppliers.destroy');
+            Route::get('/api/suppliers', [\App\Http\Controllers\Admin\SupplierController::class, 'apiIndex'])->name('suppliers.api');
+        });
+
+        Route::prefix('products')->name('products.')->group(function () {
+            // 1. Brands
+            Route::get('/brands', [\App\Http\Controllers\Admin\BrandController::class, 'index'])->name('brands');
+            Route::post('/brands', [\App\Http\Controllers\Admin\BrandController::class, 'store'])->name('brands.store');
+            Route::put('/brands/{id}', [\App\Http\Controllers\Admin\BrandController::class, 'update'])->name('brands.update');
+            Route::delete('/brands/{id}', [\App\Http\Controllers\Admin\BrandController::class, 'destroy'])->name('brands.destroy');
+            Route::get('/api/brands', [\App\Http\Controllers\Admin\BrandController::class, 'apiIndex'])->name('brands.api');
+
+            // 2. Categories
+            Route::get('/categories', [\App\Http\Controllers\Admin\CategoryController::class, 'index'])->name('categories');
+            Route::post('/categories', [\App\Http\Controllers\Admin\CategoryController::class, 'store'])->name('categories.store');
+            Route::put('/categories/{id}', [\App\Http\Controllers\Admin\CategoryController::class, 'update'])->name('categories.update');
+            Route::delete('/categories/{id}', [\App\Http\Controllers\Admin\CategoryController::class, 'destroy'])->name('categories.destroy');
+            Route::get('/api/categories', [\App\Http\Controllers\Admin\CategoryController::class, 'apiIndex'])->name('categories.api');
+
+            // 3. Variations
+            Route::get('/variations', [\App\Http\Controllers\Admin\VariationController::class, 'index'])->name('variations');
+            Route::post('/variations', [\App\Http\Controllers\Admin\VariationController::class, 'store'])->name('variations.store');
+            Route::get('/variations/{id}', [\App\Http\Controllers\Admin\VariationController::class, 'show'])->name('variations.show');
+            Route::put('/variations/{id}', [\App\Http\Controllers\Admin\VariationController::class, 'update'])->name('variations.update');
+            Route::delete('/variations/{id}', [\App\Http\Controllers\Admin\VariationController::class, 'destroy'])->name('variations.destroy');
+
+            // 4. Products
+            Route::get('/', fn () => redirect()->route('admin.products.index'));
+            Route::get('/index', [\App\Http\Controllers\Admin\ProductController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Admin\ProductController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Admin\ProductController::class, 'store'])->name('store');
+            Route::get('/{product}/edit', [\App\Http\Controllers\Admin\ProductController::class, 'edit'])->name('edit');
+            Route::put('/{product}', [\App\Http\Controllers\Admin\ProductController::class, 'update'])->name('update');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\ProductController::class, 'destroy'])->name('destroy');
+
+            // 5. Print Barcode
+            Route::get('/print-barcode', [\App\Http\Controllers\Admin\ProductController::class, 'printBarcode'])->name('print-barcode');
+
+            // Products JSON API (Search, Barcode picker, etc.)
+            Route::get('/api/products', [\App\Http\Controllers\Admin\ProductController::class, 'apiIndex'])->name('api');
+        });
+
+        Route::prefix('sales')->name('sales.')->group(function () {
+            Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('index');
+            Route::get('/payment-in', fn () => redirect()->route('admin.dashboard'))->name('payment-in');
+        });
+        Route::get('/sales-return', fn () => redirect()->route('admin.dashboard'))->name('sales-return.index');
+        Route::get('/quotations', fn () => redirect()->route('admin.dashboard'))->name('quotations.index');
+
+        Route::prefix('purchases')->name('purchases.')->group(function () {
+            Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('index');
+            Route::get('/payment-out', fn () => redirect()->route('admin.dashboard'))->name('payment-out');
+        });
+        Route::get('/purchase-return', fn () => redirect()->route('admin.dashboard'))->name('purchase-return.index');
+
+        // Stock Transfer Routes
+        Route::get('/stock-transfer', [\App\Http\Controllers\StockTransferController::class, 'index'])->name('stock-transfer');
+        Route::get('/stock-transfer/create', [\App\Http\Controllers\StockTransferController::class, 'create'])->name('stock-transfer.create');
+        Route::post('/stock-transfer', [\App\Http\Controllers\StockTransferController::class, 'store'])->name('stock-transfer.store');
+        Route::delete('/stock-transfer/{id}', [\App\Http\Controllers\StockTransferController::class, 'destroy'])->name('stock-transfer.destroy');
+
+        // Stock Adjustment Routes
+        Route::get('/stock-adjustment', [\App\Http\Controllers\StockAdjustmentController::class, 'index'])->name('stock-adjustment');
+        Route::post('/stock-adjustment', [\App\Http\Controllers\StockAdjustmentController::class, 'store'])->name('stock-adjustment.store');
+        Route::delete('/stock-adjustment/{id}', [\App\Http\Controllers\StockAdjustmentController::class, 'destroy'])->name('stock-adjustment.destroy');
+        // POS (Point of Sale) Routes
+        Route::get('/pos', [\App\Http\Controllers\Admin\PosController::class, 'index'])->name('pos');
+        Route::post('/pos/store', [\App\Http\Controllers\Admin\PosController::class, 'store'])->name('pos.store');
+        Route::get('/pos/receipt/{id}', [\App\Http\Controllers\Admin\PosController::class, 'receipt'])->name('pos.receipt');
+
+        Route::prefix('expenses')->name('expenses.')->group(function () {
+            Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('index');
+            Route::get('/categories', fn () => redirect()->route('admin.dashboard'))->name('categories');
+        });
+
+        Route::prefix('staff')->name('staff.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\StaffController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Admin\StaffController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Admin\StaffController::class, 'store'])->name('store');
+            Route::get('/{staff}/edit', [\App\Http\Controllers\Admin\StaffController::class, 'edit'])->name('edit');
+            Route::put('/{staff}', [\App\Http\Controllers\Admin\StaffController::class, 'update'])->name('update');
+            Route::delete('/{staff}', [\App\Http\Controllers\Admin\StaffController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::get('/online-orders', fn () => redirect()->route('admin.dashboard'))->name('online-orders');
+
+        Route::prefix('settings')->name('settings.')->group(function () {
+            // General Settings Hub (Cards Dashboard)
+            Route::get('/', fn () => view('admin.settings.index'))->name('index');
+
+            // Inner Settings Pages
+            Route::get('/company', [\App\Http\Controllers\Admin\CompanySettingController::class, 'edit'])->name('company');
+            Route::post('/company', [\App\Http\Controllers\Admin\CompanySettingController::class, 'update'])->name('company.update');
+
+            Route::get('/profile', [\App\Http\Controllers\Admin\ProfileController::class, 'edit'])->name('profile');
+            Route::post('/profile', [\App\Http\Controllers\Admin\ProfileController::class, 'update'])->name('profile.update');
+
+            Route::prefix('roles')->name('roles.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Admin\RoleController::class, 'index'])->name('index');
+                Route::get('/create', [\App\Http\Controllers\Admin\RoleController::class, 'create'])->name('create');
+                Route::post('/', [\App\Http\Controllers\Admin\RoleController::class, 'store'])->name('store');
+                Route::get('/{role}/edit', [\App\Http\Controllers\Admin\RoleController::class, 'edit'])->name('edit');
+                Route::put('/{role}', [\App\Http\Controllers\Admin\RoleController::class, 'update'])->name('update');
+                Route::delete('/{role}', [\App\Http\Controllers\Admin\RoleController::class, 'destroy'])->name('destroy');
+            });
+            // Compatibility alias for admin.settings.roles
+            Route::get('/roles-alias', fn () => redirect()->route('admin.settings.roles.index'))->name('roles');
+            Route::get('/currencies', [\App\Http\Controllers\Admin\CurrencyController::class, 'index'])->name('currencies');
+            Route::post('/currencies', [\App\Http\Controllers\Admin\CurrencyController::class, 'store'])->name('currencies.store');
+            Route::put('/currencies/{currency}', [\App\Http\Controllers\Admin\CurrencyController::class, 'update'])->name('currencies.update');
+            Route::delete('/currencies/{currency}', [\App\Http\Controllers\Admin\CurrencyController::class, 'destroy'])->name('currencies.destroy');
+
+            Route::get('/taxes', [\App\Http\Controllers\Admin\TaxController::class, 'index'])->name('taxes');
+            Route::post('/taxes', [\App\Http\Controllers\Admin\TaxController::class, 'store'])->name('taxes.store');
+            Route::put('/taxes/{tax}', [\App\Http\Controllers\Admin\TaxController::class, 'update'])->name('taxes.update');
+            Route::delete('/taxes/{tax}', [\App\Http\Controllers\Admin\TaxController::class, 'destroy'])->name('taxes.destroy');
+
+            Route::get('/units', [\App\Http\Controllers\Admin\UnitController::class, 'index'])->name('units');
+            Route::post('/units', [\App\Http\Controllers\Admin\UnitController::class, 'store'])->name('units.store');
+            Route::put('/units/{unit}', [\App\Http\Controllers\Admin\UnitController::class, 'update'])->name('units.update');
+            Route::delete('/units/{unit}', [\App\Http\Controllers\Admin\UnitController::class, 'destroy'])->name('units.destroy');
+
+            // Warehouses (under Settings)
+            Route::prefix('warehouses')->name('warehouses.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Admin\WarehouseController::class, 'index'])->name('index');
+                Route::get('/create', [\App\Http\Controllers\Admin\WarehouseController::class, 'create'])->name('create');
+                Route::post('/', [\App\Http\Controllers\Admin\WarehouseController::class, 'store'])->name('store');
+                Route::get('/{warehouse}/edit', [\App\Http\Controllers\Admin\WarehouseController::class, 'edit'])->name('edit');
+                Route::put('/{warehouse}', [\App\Http\Controllers\Admin\WarehouseController::class, 'update'])->name('update');
+                Route::delete('/{warehouse}', [\App\Http\Controllers\Admin\WarehouseController::class, 'destroy'])->name('destroy');
+            });
+
+            // Frontend CMS Settings
+            Route::get('/frontend-hub', fn () => redirect()->route('admin.settings.frontend.index'))->name('frontend');
+            Route::prefix('frontend')->name('frontend.')->group(function () {
+                Route::get('/', fn () => view('admin.settings.frontend'))->name('index');
+
+                // Header
+                Route::get('/header', [\App\Http\Controllers\Admin\FrontendHeaderController::class, 'index'])->name('header');
+                Route::post('/header', [\App\Http\Controllers\Admin\FrontendHeaderController::class, 'update'])->name('header.update');
+
+                // Hero Banner
+                Route::get('/hero-banner', [\App\Http\Controllers\Admin\SliderController::class, 'page'])->name('hero-banner');
+
+                // Service Highlights
+                Route::get('/service-highlights', [\App\Http\Controllers\Admin\FrontendHighlightsController::class, 'index'])->name('service-highlights');
+                Route::post('/service-highlights', [\App\Http\Controllers\Admin\FrontendHighlightsController::class, 'update'])->name('service-highlights.update');
+
+                // Homepage Builder
+                Route::get('/homepage-builder', [\App\Http\Controllers\Admin\FrontendHomepageBuilderController::class, 'index'])->name('homepage-builder');
+                Route::post('/homepage-builder', [\App\Http\Controllers\Admin\FrontendHomepageBuilderController::class, 'update'])->name('homepage-builder.update');
+
+                // Homepage Banners
+                Route::get('/homepage-banners', [\App\Http\Controllers\Admin\FrontendHomepageBuilderController::class, 'bannersPage'])->name('homepage-banners');
+
+                // Social & Payment Icons
+                Route::get('/social-payment-icons', [\App\Http\Controllers\Admin\FrontendSocialIconsController::class, 'index'])->name('social-payment-icons');
+                Route::post('/social-payment-icons/social', [\App\Http\Controllers\Admin\FrontendSocialIconsController::class, 'updateSocial'])->name('social-payment-icons.social.update');
+                Route::post('/social-payment-icons/payment', [\App\Http\Controllers\Admin\FrontendSocialIconsController::class, 'updatePayment'])->name('social-payment-icons.payment.update');
+
+                // Brand & Colors
+                Route::get('/brand-colors', [\App\Http\Controllers\Admin\FrontendBrandController::class, 'brandColors'])->name('brand-colors');
+                Route::post('/brand-colors', [\App\Http\Controllers\Admin\FrontendBrandController::class, 'updateBrandColors'])->name('brand-colors.update');
+
+                // Store Details
+                Route::get('/store-details', [\App\Http\Controllers\Admin\FrontendBrandController::class, 'storeDetails'])->name('store-details');
+                Route::post('/store-details', [\App\Http\Controllers\Admin\FrontendBrandController::class, 'updateStoreDetails'])->name('store-details.update');
+
+                // Sliders API
+                Route::prefix('api/sliders')->name('api.sliders.')->group(function () {
+                    Route::get('/', [\App\Http\Controllers\Admin\SliderController::class, 'index'])->name('index');
+                    Route::post('/', [\App\Http\Controllers\Admin\SliderController::class, 'store'])->name('store');
+                    Route::put('/{id}', [\App\Http\Controllers\Admin\SliderController::class, 'update'])->name('update');
+                    Route::delete('/{id}', [\App\Http\Controllers\Admin\SliderController::class, 'destroy'])->name('destroy');
+                });
+
+                // Homepage Banners API
+                Route::get('/api/homepage-banners', [\App\Http\Controllers\Admin\FrontendHomepageBuilderController::class, 'getBanners'])->name('api.homepage-banners.index');
+                Route::post('/api/homepage-banners', [\App\Http\Controllers\Admin\FrontendHomepageBuilderController::class, 'updateBanners'])->name('api.homepage-banners.update');
+            });
+        });
+    });
+});

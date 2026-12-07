@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\Tax;
+use App\Models\Warehouse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class PosController extends Controller
+{
+    public function index()
+    {
+        $categories = Category::where('status', true)->get();
+        $customers = Customer::where('status', true)->get();
+        $taxes = Tax::all();
+        $warehouses = Warehouse::where('status', true)->get();
+
+        $products = Product::where('status', true)
+            ->with(['category', 'brand'])
+            ->get()
+            ->map(function ($p) {
+                return [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'item_code' => $p->item_code,
+                    'category_id' => $p->category_id,
+                    'category_name' => $p->category ? $p->category->name : 'General',
+                    'sales_price' => (float) ($p->sales_price ?? 0),
+                    'stock' => (int) ($p->opening_stock ?? 0),
+                    'image' => $p->image ? asset('storage/' . $p->image) : null,
+                ];
+            });
+
+        $recentSales = Sale::with('items')->latest()->take(10)->get();
+
+        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'warehouses', 'products', 'recentSales'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'customer_id' => 'nullable|exists:customers,id',
+            'warehouse_id' => 'nullable|exists:warehouses,id',
+            'items' => 'required|array|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.quantity' => 'required|integer|min:1',
+            'tax_rate' => 'nullable|numeric|min:0',
+            'discount_rate' => 'nullable|numeric|min:0',
+            'shipping_cost' => 'nullable|numeric|min:0',
+            'paid_amount' => 'nullable|numeric|min:0',
+            'payment_method' => 'nullable|string|in:cash,card,upi,bank',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            $customerName = 'Walk In Customer';
+            if (!empty($validated['customer_id'])) {
+                $cust = Customer::find($validated['customer_id']);
+                if ($cust) {
+                    $customerName = $cust->name;
+                }
+            }
+
+            $subtotalSum = 0;
+            $itemsData = [];
+
+            foreach ($validated['items'] as $item) {
+                $product = Product::findOrFail($item['product_id']);
+                $qty = (int) $item['quantity'];
+
+                if (($product->opening_stock ?? 0) < $qty) {
+                    throw new \Exception("Insufficient stock for {$product->name}. Available: {$product->opening_stock}");
+                }
+
+                $price = (float) $product->sales_price;
+                $rowSubtotal = $price * $qty;
+                $subtotalSum += $rowSubtotal;
+
+                $itemsData[] = [
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'item_code' => $product->item_code,
+                    'quantity' => $qty,
+                    'unit_price' => $price,
+                    'subtotal' => $rowSubtotal,
+                ];
+
+                // Decrement stock
+                $product->decrement('opening_stock', $qty);
+            }
+
+            $taxRate = (float) ($validated['tax_rate'] ?? 0);
+            $taxAmount = ($subtotalSum * $taxRate) / 100;
+            $discountRate = (float) ($validated['discount_rate'] ?? 0);
+            $discountAmount = ($subtotalSum * $discountRate) / 100;
+            $shippingCost = (float) ($validated['shipping_cost'] ?? 0);
+
+            $grandTotal = max(0, $subtotalSum + $taxAmount + $shippingCost - $discountAmount);
+            $paidAmount = isset($validated['paid_amount']) ? (float) $validated['paid_amount'] : $grandTotal;
+            $changeAmount = max(0, $paidAmount - $grandTotal);
+
+            $invoiceNumber = 'POS-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
+
+            $sale = Sale::create([
+                'invoice_number' => $invoiceNumber,
+                'customer_id' => $validated['customer_id'] ?? null,
+                'customer_name' => $customerName,
+                'warehouse_id' => $validated['warehouse_id'] ?? null,
+                'sale_date' => now(),
+                'subtotal' => $subtotalSum,
+                'tax_rate' => $taxRate,
+                'tax_amount' => $taxAmount,
+                'discount_rate' => $discountRate,
+                'discount_amount' => $discountAmount,
+                'shipping_cost' => $shippingCost,
+                'grand_total' => $grandTotal,
+                'paid_amount' => $paidAmount,
+                'change_amount' => $changeAmount,
+                'payment_method' => $validated['payment_method'] ?? 'cash',
+                'payment_status' => $paidAmount >= $grandTotal ? 'paid' : 'partial',
+                'status' => 'completed',
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            foreach ($itemsData as $itemRow) {
+                $itemRow['sale_id'] = $sale->id;
+                SaleItem::create($itemRow);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Sale processed successfully',
+                'data' => [
+                    'sale_id' => $sale->id,
+                    'invoice_number' => $sale->invoice_number,
+                    'customer_name' => $sale->customer_name,
+                    'date' => $sale->sale_date->format('d M Y, h:i A'),
+                    'items' => $itemsData,
+                    'subtotal' => $sale->subtotal,
+                    'tax_amount' => $sale->tax_amount,
+                    'discount_amount' => $sale->discount_amount,
+                    'shipping_cost' => $sale->shipping_cost,
+                    'grand_total' => $sale->grand_total,
+                    'paid_amount' => $sale->paid_amount,
+                    'change_amount' => $sale->change_amount,
+                    'payment_method' => strtoupper($sale->payment_method),
+                ]
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 422);
+        }
+    }
+
+    public function receipt($id)
+    {
+        $sale = Sale::with(['items.product', 'customer', 'warehouse'])->findOrFail($id);
+        return view('admin.pos.receipt', compact('sale'));
+    }
+}
