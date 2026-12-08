@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Brand;
+use App\Models\BulkProduct;
+use App\Models\Category;
+use App\Models\Unit;
+use Illuminate\Http\Request;
+
+class BulkProductController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = BulkProduct::with(['category', 'brand'])->latest();
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('sku', 'like', "%{$search}%");
+            });
+        }
+
+        $bulkProducts = $query->paginate(15);
+
+        return view('admin.bulk-products.index', compact('bulkProducts'));
+    }
+
+    public function create()
+    {
+        $categories = Category::where('status', true)->orderBy('name')->get();
+        $brands = Brand::where('status', true)->orderBy('name')->get();
+        $units = Unit::orderBy('name')->get();
+
+        return view('admin.bulk-products.create', compact('categories', 'brands', 'units'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'sku' => 'required|string|max:100|unique:bulk_products,sku',
+            'category_id' => 'nullable|exists:categories,id',
+            'brand_id' => 'nullable|exists:brands,id',
+            'total_ml' => 'required|numeric|min:1',
+            'purchase_price' => 'nullable|numeric|min:0',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        BulkProduct::create([
+            'name' => $validated['name'],
+            'sku' => $validated['sku'],
+            'category_id' => $validated['category_id'] ?? null,
+            'brand_id' => $validated['brand_id'] ?? null,
+            'total_ml' => $validated['total_ml'],
+            'remaining_ml' => $validated['total_ml'],
+            'purchase_price' => $validated['purchase_price'] ?? 0,
+            'status' => $request->has('status'),
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        return redirect()->route('admin.bulk-products.index')->with('success', 'Bulk product added successfully.');
+    }
+
+    public function edit($id)
+    {
+        $bulkProduct = BulkProduct::findOrFail($id);
+        $categories = Category::where('status', true)->orderBy('name')->get();
+        $brands = Brand::where('status', true)->orderBy('name')->get();
+        $units = Unit::orderBy('name')->get();
+
+        return view('admin.bulk-products.edit', compact('bulkProduct', 'categories', 'brands', 'units'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $bulkProduct = BulkProduct::findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'sku' => 'required|string|max:100|unique:bulk_products,sku,' . $bulkProduct->id,
+            'category_id' => 'nullable|exists:categories,id',
+            'brand_id' => 'nullable|exists:brands,id',
+            'total_ml' => 'required|numeric|min:0',
+            'remaining_ml' => 'nullable|numeric|min:0',
+            'purchase_price' => 'nullable|numeric|min:0',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        $bulkProduct->update([
+            'name' => $validated['name'],
+            'sku' => $validated['sku'],
+            'category_id' => $validated['category_id'] ?? null,
+            'brand_id' => $validated['brand_id'] ?? null,
+            'total_ml' => $validated['total_ml'],
+            'remaining_ml' => $validated['remaining_ml'] ?? $validated['total_ml'],
+            'purchase_price' => $validated['purchase_price'] ?? 0,
+            'status' => $request->has('status'),
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        return redirect()->route('admin.bulk-products.index')->with('success', 'Bulk product updated successfully.');
+    }
+
+    public function destroy($id)
+    {
+        $bulkProduct = BulkProduct::findOrFail($id);
+        $bulkProduct->delete();
+
+        return redirect()->route('admin.bulk-products.index')->with('success', 'Bulk product deleted successfully.');
+    }
+}

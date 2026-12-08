@@ -82,7 +82,6 @@
                             >
                                 <option value="single" {{ old('product_type', $product->product_type) === 'single' ? 'selected' : '' }}>Single Type Product</option>
                                 <option value="variant" {{ old('product_type', $product->product_type) === 'variant' ? 'selected' : '' }}>Variant Type Product</option>
-                                <option value="service" {{ old('product_type', $product->product_type) === 'service' ? 'selected' : '' }}>Service Type Product</option>
                             </select>
                             <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -90,6 +89,20 @@
                                 </svg>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- 1b. Bulk Product Selector -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-800 mb-1.5">Bulk Product (Optional)</label>
+                        <select name="bulk_product_id" id="bulk_product_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs h-[42px]" onchange="onBulkProductSelect(this)">
+                            <option value="" data-remaining="0">-- None (Manual Stock) --</option>
+                            @foreach($bulkProducts ?? [] as $bp)
+                                <option value="{{ $bp->id }}" data-remaining="{{ $bp->remaining_ml }}" {{ old('bulk_product_id', $product->bulk_product_id) == $bp->id ? 'selected' : '' }}>
+                                    {{ $bp->name }} ({{ number_format((float)$bp->remaining_ml, 0) }} ml / {{ number_format((float)$bp->remaining_ml / 1000, 2) }} L left)
+                                </option>
+                            @endforeach
+                        </select>
+                        <span id="bulkRemainingInfo" class="text-[11px] text-blue-600 mt-1 block hidden"></span>
                     </div>
 
                     <!-- 2. Basic Information Details -->
@@ -109,18 +122,6 @@
                                         required value="{{ old('name', $product->name) }}"
                                     >
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                        <span class="text-rose-500">*</span> Slug
-                                    </label>
-                                    <input 
-                                        type="text" 
-                                        name="slug" 
-                                        placeholder="Please Enter Slug" 
-                                        class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
-                                        required value="{{ old('slug', $product->slug) }}"
-                                    >
-                                </div>
                             </div>
 
                             <!-- Category & Brand -->
@@ -132,9 +133,9 @@
                                     <div class="flex items-center gap-2">
                                         <div class="relative flex-1">
                                             <select name="category_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]" required>
-                                                <option value="" disabled selected>Select Category...</option>
+                                                <option value="" disabled>Select Category...</option>
                                                 @foreach($categories as $category)
-                                                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                                    <option value="{{ $category->id }}" {{ old('category_id', $product->category_id) == $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
                                                 @endforeach
                                             </select>
                                             <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
@@ -272,43 +273,23 @@
                             <h3 class="text-sm font-bold text-slate-900">Price & Tax</h3>
                         </div>
 
-                        <!-- Row 1: Tax, Total Liters, ml per Unit, Total Units, Opening Stock Date -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
+                        <!-- Row 1: Total Milliliters, ml per Unit, Total Units, Opening Stock Date -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Tax</label>
-                                <div class="flex items-center gap-2">
-                                    <div class="relative flex-1">
-                                        <select name="tax" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]">
-                                            <option value="" selected>Select Tax...</option>
-                                            <option value="none">No Tax (0%)</option>
-                                            <option value="gst5">GST 5%</option>
-                                            <option value="gst12">GST 12%</option>
-                                            <option value="gst18">GST 18%</option>
-                                        </select>
-                                        <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <button type="button" class="w-[42px] h-[42px] border border-slate-300 rounded hover:border-blue-500 hover:bg-blue-50/30 flex items-center justify-center text-slate-700 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer" title="Add Tax">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                        </svg>
-                                    </button>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-xs font-semibold text-slate-800">Total Milliliters (ml)</label>
+                                    <button type="button" id="selectAllBulkMlBtn" onclick="selectAllBulkMl()" class="px-2 py-0.5 rounded bg-blue-50 text-[11px] font-semibold text-blue-600 hover:bg-blue-100 cursor-pointer">Select All</button>
                                 </div>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Total Liters</label>
                                 <input 
                                     type="number" 
                                     name="total_liters" 
                                     id="total_liters"
                                     step="0.01"
                                     min="0"
-                                    placeholder="e.g. 10" 
+                                    placeholder="e.g. 1000" 
                                     class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]" value="{{ old('total_liters', $product->total_liters) }}"
                                 >
+                                <span id="bulkAvailableInline" class="text-[11px] text-slate-500 font-medium mt-1 block">Available: —</span>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-800 mb-1.5">ml per Unit</label>
@@ -334,20 +315,15 @@
                                 >
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Opening Stock Date</label>
-                                <div class="relative">
-                                    <input 
-                                        type="text" 
-                                        name="opening_stock_date" 
-                                        placeholder="Select date" 
-                                        class="w-full text-xs px-3.5 pr-10 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]" value="{{ old('opening_stock_date', $product->opening_stock_date) }}"
-                                    >
-                                    <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                        </svg>
-                                    </div>
-                                </div>
+                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Opening Stock</label>
+                                <input 
+                                    type="number" 
+                                    name="opening_stock_manual" 
+                                    min="0"
+                                    value="0"
+                                    placeholder="0" 
+                                    class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
+                                >
                             </div>
                         </div>
                         <script>
@@ -356,11 +332,27 @@
                                 const mlPerUnitInput = document.getElementById('ml_per_unit');
                                 const totalUnitsInput = document.getElementById('opening_stock');
 
+                                const existingProductBulkId = '{{ $product->bulk_product_id ?? '' }}';
+                                const existingProductCurrentMl = {{ (float)($product->opening_stock ?? 0) * (float)($product->ml_per_unit ?? 0) }};
+
+                                function getMaxAllowedBulkMl() {
+                                    const bulkSelect = document.getElementById('bulk_product_id');
+                                    if (!bulkSelect || !bulkSelect.value) return 0;
+                                    const bulkRemaining = parseFloat(bulkSelect.options[bulkSelect.selectedIndex].getAttribute('data-remaining') || 0);
+                                    const productMl = (bulkSelect.value == existingProductBulkId) ? existingProductCurrentMl : 0;
+                                    return bulkRemaining + productMl;
+                                }
+
                                 function calculateTotalUnits() {
-                                    const liters = parseFloat(totalLitersInput.value) || 0;
+                                    const maxAllowed = getMaxAllowedBulkMl();
+                                    let ml = parseFloat(totalLitersInput.value) || 0;
+                                    if (maxAllowed > 0 && ml > maxAllowed) {
+                                        ml = maxAllowed;
+                                        totalLitersInput.value = maxAllowed;
+                                    }
                                     const mlPerUnit = parseFloat(mlPerUnitInput.value) || 0;
-                                    if (liters > 0 && mlPerUnit > 0) {
-                                        totalUnitsInput.value = Math.floor((liters * 1000) / mlPerUnit);
+                                    if (ml > 0 && mlPerUnit > 0) {
+                                        totalUnitsInput.value = Math.floor(ml / mlPerUnit);
                                     } else {
                                         totalUnitsInput.value = 0;
                                     }
@@ -368,34 +360,44 @@
 
                                 totalLitersInput.addEventListener('input', calculateTotalUnits);
                                 mlPerUnitInput.addEventListener('input', calculateTotalUnits);
+                                totalUnitsInput.addEventListener('input', function () {
+                                    const mlPerUnit = parseFloat(mlPerUnitInput.value) || 0;
+                                    let units = parseInt(totalUnitsInput.value) || 0;
+                                    if (mlPerUnit > 0) {
+                                        const maxAllowed = getMaxAllowedBulkMl();
+                                        let neededMl = units * mlPerUnit;
+                                        if (maxAllowed > 0 && neededMl > maxAllowed) {
+                                            units = Math.floor(maxAllowed / mlPerUnit);
+                                            totalUnitsInput.value = units;
+                                            neededMl = units * mlPerUnit;
+                                        }
+                                        totalLitersInput.value = neededMl;
+                                    }
+                                });
+
+                                const bulkSelect = document.getElementById('bulk_product_id');
+                                if (bulkSelect && bulkSelect.value) {
+                                    if (existingProductCurrentMl > 0) {
+                                        totalLitersInput.value = existingProductCurrentMl;
+                                    }
+                                    onBulkProductSelect(bulkSelect, true);
+                                    calculateTotalUnits();
+                                }
                             });
                         </script>
 
-                        <!-- Row 2: Purchase Price, Sales Price, MRP -->
+                        <!-- Row 2: Sales Price, MRP, Tax -->
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                    <span class="text-rose-500">*</span> Purchase Price
-                                </label>
-                                <div class="flex items-stretch rounded border border-slate-300 overflow-hidden shadow-2xs h-[42px] focus-within:border-blue-500 transition-colors">
-                                    <span class="inline-flex items-center px-3 bg-slate-50 border-r border-slate-300 text-xs text-slate-600 font-medium select-none">Rs</span>
-                                    <input type="number" step="0.01" name="purchase_price" value="0" class="flex-1 text-xs px-3 focus:outline-none text-slate-800 bg-white" required>
-                                    <select name="purchase_tax_type" class="border-l border-slate-300 px-2.5 text-xs text-slate-700 bg-slate-50 focus:outline-none cursor-pointer">
-                                        <option value="without_tax">Without T...</option>
-                                        <option value="with_tax">With Tax</option>
-                                    </select>
-                                </div>
-                            </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-800 mb-1.5">
                                     <span class="text-rose-500">*</span> Sales Price
                                 </label>
                                 <div class="flex items-stretch rounded border border-slate-300 overflow-hidden shadow-2xs h-[42px] focus-within:border-blue-500 transition-colors">
                                     <span class="inline-flex items-center px-3 bg-slate-50 border-r border-slate-300 text-xs text-slate-600 font-medium select-none">Rs</span>
-                                    <input type="number" step="0.01" name="sales_price" value="0" class="flex-1 text-xs px-3 focus:outline-none text-slate-800 bg-white" required>
+                                    <input type="number" step="0.01" name="sales_price" value="{{ old('sales_price', $product->sales_price ?? 0) }}" class="flex-1 text-xs px-3 focus:outline-none text-slate-800 bg-white" required>
                                     <select name="sales_tax_type" class="border-l border-slate-300 px-2.5 text-xs text-slate-700 bg-slate-50 focus:outline-none cursor-pointer">
-                                        <option value="without_tax">Without T...</option>
-                                        <option value="with_tax">With Tax</option>
+                                        <option value="without_tax" {{ old('sales_tax_type', $product->sales_tax_type) === 'without_tax' ? 'selected' : '' }}>Without T...</option>
+                                        <option value="with_tax" {{ old('sales_tax_type', $product->sales_tax_type) === 'with_tax' ? 'selected' : '' }}>With Tax</option>
                                     </select>
                                 </div>
                             </div>
@@ -403,7 +405,31 @@
                                 <label class="block text-xs font-semibold text-slate-800 mb-1.5">MRP</label>
                                 <div class="flex items-stretch rounded border border-slate-300 overflow-hidden shadow-2xs h-[42px] focus-within:border-blue-500 transition-colors">
                                     <span class="inline-flex items-center px-3 bg-slate-50 border-r border-slate-300 text-xs text-slate-600 font-medium select-none">Rs</span>
-                                    <input type="number" step="0.01" name="mrp" value="0" class="flex-1 text-xs px-3 focus:outline-none text-slate-800 bg-white">
+                                    <input type="number" step="0.01" name="mrp" value="{{ old('mrp', $product->mrp ?? 0) }}" class="flex-1 text-xs px-3 focus:outline-none text-slate-800 bg-white">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Tax</label>
+                                <div class="flex items-center gap-2">
+                                    <div class="relative flex-1">
+                                        <select name="tax" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]">
+                                            <option value="">Select Tax...</option>
+                                            <option value="none" {{ old('tax', $product->tax) === 'none' ? 'selected' : '' }}>No Tax (0%)</option>
+                                            <option value="gst5" {{ old('tax', $product->tax) === 'gst5' ? 'selected' : '' }}>GST 5%</option>
+                                            <option value="gst12" {{ old('tax', $product->tax) === 'gst12' ? 'selected' : '' }}>GST 12%</option>
+                                            <option value="gst18" {{ old('tax', $product->tax) === 'gst18' ? 'selected' : '' }}>GST 18%</option>
+                                        </select>
+                                        <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="w-[42px] h-[42px] border border-slate-300 rounded hover:border-blue-500 hover:bg-blue-50/30 flex items-center justify-center text-slate-700 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer" title="Add Tax">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                        </svg>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -449,33 +475,14 @@
                             <span>Select Variant and Variant Type From Below Dropdown and Then Click on + Add Variation Button</span>
                         </div>
 
-                        <!-- Select Variation & Value Row -->
+                        <!-- Select Variation & Value Row (Size only) -->
                         <div class="flex flex-wrap items-center gap-3">
-                            <div class="relative w-48 sm:w-60">
-                                <select id="variationSelect" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-700 bg-white shadow-2xs h-[42px] appearance-none pr-8">
-                                    <option value="" disabled selected>Select Variation...</option>
-                                    <option value="Size">Size</option>
-                                    <option value="Color">Color</option>
-                                    <option value="Material">Material</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                </div>
+                            <div class="w-36">
+                                <input type="text" id="variationSelect" value="Size" readonly class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-200 bg-slate-50 text-slate-700 font-semibold h-[42px]">
                             </div>
 
-                            <div class="relative w-48 sm:w-60">
-                                <select id="variantValueSelect" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-700 bg-white shadow-2xs h-[42px] appearance-none pr-8">
-                                    <option value="" disabled selected>Select Variant Value...</option>
-                                    <option value="Small">Small</option>
-                                    <option value="Medium">Medium</option>
-                                    <option value="Large">Large</option>
-                                    <option value="Black">Black</option>
-                                    <option value="White">White</option>
-                                    <option value="Red">Red</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                </div>
+                            <div class="w-60 sm:w-72">
+                                <input type="text" id="variantValueSelect" placeholder="Enter Size Name (e.g. 50ml, 100ml, Small)" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs h-[42px]">
                             </div>
 
                             <button 
@@ -490,35 +497,16 @@
                             </button>
                         </div>
 
-                        <!-- Variants Table -->
-                        <div class="rounded border border-slate-200 overflow-hidden shadow-2xs">
-                            <table class="w-full text-left border-collapse text-xs">
-                                <thead>
-                                    <tr class="bg-slate-50 text-slate-700 text-[11px] font-semibold select-none border-b border-slate-200">
-                                        <th class="py-3 px-3">Image</th>
-                                        <th class="py-3 px-3">Variation</th>
-                                        <th class="py-3 px-3">Variant Value</th>
-                                        <th class="py-3 px-3 min-w-[130px]">Item Code</th>
-                                        <th class="py-3 px-3 min-w-[120px]">Purchase Price</th>
-                                        <th class="py-3 px-3 min-w-[120px]">Sales Price</th>
-                                        <th class="py-3 px-3 min-w-[100px]">MRP</th>
-                                        <th class="py-3 px-3 min-w-[100px]">Opening Stock</th>
-                                        <th class="py-3 px-3 text-center">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="variantsTableBody" class="divide-y divide-slate-100 text-slate-700 bg-white">
-                                    <tr id="noVariantsRow">
-                                        <td colspan="9" class="py-12 text-center text-slate-400">
-                                            <div class="w-12 h-12 mx-auto mb-2 text-slate-300">
-                                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-                                                </svg>
-                                            </div>
-                                            <span class="text-xs">No data</span>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                        <!-- Variants List (2-Row Cards) -->
+                        <div id="variantsTableBody" class="space-y-4">
+                            <div id="noVariantsRow" class="rounded border border-slate-200 bg-white py-12 text-center text-slate-400">
+                                <div class="w-12 h-12 mx-auto mb-2 text-slate-300">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                                    </svg>
+                                </div>
+                                <span class="text-xs">No data</span>
+                            </div>
                         </div>
 
                     </div>
@@ -566,23 +554,8 @@
 
                     </div>
 
-                    <!-- 6. Custom Fields, Tags & Description -->
+                    <!-- Description -->
                     <div class="space-y-4 pt-2">
-                        <div class="border-b border-slate-200 pb-2">
-                            <h3 class="text-sm font-bold text-slate-900">Custom Fields & Tags</h3>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Tags</label>
-                            <input 
-                                type="text" 
-                                name="tags" 
-                                placeholder="cotton, summer, electronics, sale" 
-                                class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]" value="{{ old('tags', $product->tags) }}"
-                            >
-                            <p class="text-[11px] text-slate-400 mt-1">Comma separated list of keywords for search and filtering.</p>
-                        </div>
-
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">Description</label>
                             <textarea 
@@ -676,194 +649,9 @@
                                 </label>
                             </div>
 
-                            <!-- Right: Gallery Images (Multiple) -->
-                            <div class="lg:col-span-8 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <label class="block text-xs font-semibold text-slate-800">
-                                        Gallery Images <span class="text-slate-400 font-normal">(Multiple Photos)</span>
-                                    </label>
-                                    <span id="galleryCountText" class="text-[11px] text-slate-400">0 files selected</span>
-                                </div>
-                                <div class="p-5 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl bg-slate-50/50 hover:bg-slate-50 transition-colors min-h-[192px] flex flex-col justify-between">
-                                    <input 
-                                        type="file" 
-                                        id="galleryImagesInput" 
-                                        name="gallery_images[]" 
-                                        multiple 
-                                        accept="image/*" 
-                                        class="hidden" 
-                                        onchange="handleGallerySelect(this)"
-                                    >
-                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                        <div>
-                                            <p class="text-xs font-semibold text-slate-700">Upload multiple angle shots or detail photos</p>
-                                            <p class="text-[11px] text-slate-400 mt-0.5">Images will be shown in the storefront gallery slider.</p>
-                                        </div>
-                                        <button 
-                                            type="button" 
-                                            onclick="document.getElementById('galleryImagesInput').click()" 
-                                            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-blue-50 text-blue-600 border border-blue-300 hover:border-blue-400 text-xs font-bold rounded-lg shadow-2xs transition-colors shrink-0 cursor-pointer"
-                                        >
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                            <span>Select Photos</span>
-                                        </button>
-                                    </div>
-
-                                    <!-- Gallery Preview Thumbnails -->
-                                    <div id="galleryPreviews" class="mt-4 flex flex-wrap gap-2.5 empty:hidden pt-2 border-t border-slate-200/80"></div>
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <!-- Additional Media: Product Video & PDF Brochure -->
-                        <div class="pt-4 border-t border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-5">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Product Video URL</label>
-                                <div class="relative">
-                                    <input 
-                                        type="text" 
-                                        name="video_url" 
-                                        placeholder="YouTube, Vimeo, or direct MP4 URL" 
-                                        class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]" value="{{ old('video_url', $product->video_url) }}"
-                                    >
-                                </div>
-                                <p class="text-[11px] text-slate-400 mt-1">Embed video player on the product page.</p>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Product Catalog (PDF)</label>
-                                <div class="flex items-center gap-3 p-2 bg-white border border-slate-300 rounded-lg shadow-2xs h-[42px]">
-                                    <input 
-                                        type="file" 
-                                        id="catalogPdfInput" 
-                                        name="catalog_pdf" 
-                                        accept="application/pdf" 
-                                        class="hidden" 
-                                        onchange="handleCatalogSelect(this)"
-                                    >
-                                    <button 
-                                        type="button" 
-                                        onclick="document.getElementById('catalogPdfInput').click()" 
-                                        class="px-3 py-1 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-semibold rounded shadow-2xs transition-colors cursor-pointer shrink-0"
-                                    >
-                                        Browse PDF...
-                                    </button>
-                                    <span id="catalogFileName" class="text-xs text-slate-500 truncate flex-1">No PDF selected.</span>
-                                    <button 
-                                        type="button" 
-                                        id="clearCatalogBtn" 
-                                        onclick="clearCatalogPdf()" 
-                                        class="hidden text-rose-500 hover:text-rose-700 p-1 cursor-pointer shrink-0"
-                                        title="Clear file"
-                                    >
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                    </button>
-                                </div>
-                                <p class="text-[11px] text-slate-400 mt-1">Downloadable spec sheet / product booklet for buyers.</p>
-                            </div>
-                        </div>
                     </div>
 
-                    <!-- 7. Publish & Highlights + Availability Cards -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-                        
-                        <!-- Publish & Highlights -->
-                        <div class="bg-white border border-slate-200 rounded-xl shadow-2xs p-6 space-y-4">
-                            <div class="border-b border-slate-200 pb-3">
-                                <h3 class="text-sm font-bold text-slate-900">Publish & Highlights</h3>
-                                <p class="text-[11px] text-slate-400 mt-0.5">Control visibility tags on storefront home & category pages.</p>
-                            </div>
 
-                            <div class="space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-slate-700">Product is active</span>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" name="status" value="1" checked class="sr-only peer">
-                                        <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                                    </label>
-                                </div>
-
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-slate-700">Featured product</span>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" name="is_featured" value="1" class="sr-only peer">
-                                        <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                                    </label>
-                                </div>
-
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-slate-700">Best seller</span>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" name="is_bestseller" value="1" class="sr-only peer">
-                                        <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                                    </label>
-                                </div>
-
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-slate-700">New arrival</span>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" name="is_new_arrival" value="1" class="sr-only peer">
-                                        <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                                    </label>
-                                </div>
-
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-semibold text-slate-700">Trending</span>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" name="is_trending" value="1" class="sr-only peer">
-                                        <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Availability & Return Policy -->
-                        <div class="bg-white border border-slate-200 rounded-xl shadow-2xs p-6 space-y-4">
-                            <div class="border-b border-slate-200 pb-3">
-                                <h3 class="text-sm font-bold text-slate-900">Availability & Policies</h3>
-                                <p class="text-[11px] text-slate-400 mt-0.5">Shipping, Cash on Delivery, and Customer Return policies.</p>
-                            </div>
-
-                            <div class="space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <span class="text-xs font-semibold text-slate-700 block">Cash on Delivery</span>
-                                        <span class="text-[11px] text-slate-400">Allow customers to pay at doorstep</span>
-                                    </div>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" name="cash_on_delivery" value="1" checked class="sr-only peer">
-                                        <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                                    </label>
-                                </div>
-
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <span class="text-xs font-semibold text-slate-700 block">Return Allowed</span>
-                                        <span class="text-[11px] text-slate-400">Permit exchange or return for this item</span>
-                                    </div>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" name="return_allowed" value="1" checked class="sr-only peer">
-                                        <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                                    </label>
-                                </div>
-
-                                <div class="pt-1">
-                                    <label class="block text-xs font-semibold text-slate-800 mb-1.5">Return Window (Days)</label>
-                                    <input 
-                                        type="number" 
-                                        name="return_window_days" 
-                                        value="7" 
-                                        min="0" 
-                                        max="365"
-                                        class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs h-[42px]"
-                                    >
-                                    <p class="text-[11px] text-slate-400 mt-1">Days eligible for return starting from delivery date.</p>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
 
                     <!-- 10. Footer Action Buttons: Create & Cancel -->
                     <div class="pt-8 border-t border-slate-200 flex items-center justify-end gap-3">
@@ -911,14 +699,14 @@
             }
         }
 
-        function addVariantRow() {
-            const varSelect = document.getElementById('variationSelect');
-            const valSelect = document.getElementById('variantValueSelect');
-            const variation = varSelect.value;
-            const value = valSelect.value;
+        let variantRowIndex = 0;
 
-            if (!variation || !value) {
-                alert('Please select both Variation and Variant Value first.');
+        function addVariantRow(prefill = null) {
+            const valInput = document.getElementById('variantValueSelect');
+            const value = prefill ? (prefill.size_name || '') : valInput.value.trim();
+
+            if (!value) {
+                alert('Please enter a Size Name first.');
                 return;
             }
 
@@ -926,44 +714,139 @@
             const noData = document.getElementById('noVariantsRow');
             if (noData) noData.remove();
 
-            const randomCode = Math.floor(100000000 + Math.random() * 900000000).toString();
+            const idx = variantRowIndex++;
+            const randomCode = prefill ? (prefill.item_code || '') : Math.floor(100000000 + Math.random() * 900000000).toString();
+            const vTotalMl = prefill ? (prefill.total_ml ?? '') : '';
+            const vMlPerUnit = prefill ? (prefill.ml_per_unit ?? '') : '';
+            const vTotalUnits = prefill ? (prefill.total_units ?? 0) : 0;
+            const vOpeningStock = prefill ? (prefill.opening_stock ?? 0) : 0;
+            const vSalesPrice = prefill ? (prefill.sales_price ?? '0.00') : '0.00';
+            const vMrp = prefill ? (prefill.mrp ?? '0.00') : '0.00';
 
-            const tr = document.createElement('tr');
-            tr.className = 'hover:bg-slate-50/80 transition-colors';
-            tr.innerHTML = `
-                <td class="py-3 px-3">
-                    <div class="w-8 h-8 rounded border border-dashed border-slate-300 flex items-center justify-center text-slate-400 bg-slate-50">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            const card = document.createElement('div');
+            card.className = 'variant-card rounded-lg border border-slate-200 bg-white p-4 space-y-4 shadow-2xs';
+            card.innerHTML = `
+                <input type="hidden" name="variants[${idx}][size_name]" value="${value}">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded border border-dashed border-slate-300 flex items-center justify-center text-slate-400 bg-slate-50">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-500">Size:</span>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">${value}</span>
                     </div>
-                </td>
-                <td class="py-3 px-3 font-semibold text-slate-800">${variation}</td>
-                <td class="py-3 px-3">
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                        ${value}
-                    </span>
-                </td>
-                <td class="py-3 px-3">
-                    <input type="text" value="${randomCode}" class="w-28 text-xs px-2.5 py-1.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
-                </td>
-                <td class="py-3 px-3">
-                    <input type="number" step="0.01" value="0.00" class="w-24 text-xs px-2.5 py-1.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
-                </td>
-                <td class="py-3 px-3">
-                    <input type="number" step="0.01" value="0.00" class="w-24 text-xs px-2.5 py-1.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
-                </td>
-                <td class="py-3 px-3">
-                    <input type="number" step="0.01" value="0.00" class="w-20 text-xs px-2.5 py-1.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
-                </td>
-                <td class="py-3 px-3">
-                    <input type="number" value="0" class="w-16 text-xs px-2.5 py-1.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
-                </td>
-                <td class="py-3 px-3 text-center">
-                    <button type="button" onclick="this.closest('tr').remove()" class="p-1.5 text-rose-500 hover:text-rose-700 transition-colors" title="Delete">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    <button type="button" onclick="this.closest('.variant-card').remove(); updateVariantBulkHints();" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-medium cursor-pointer" title="Delete">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        <span>Remove</span>
                     </button>
-                </td>
+                </div>
+
+                <!-- Row 1: Item Code, Total ML, ml per Unit, Total Units, Opening Stock -->
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Item Code</label>
+                        <input type="text" name="variants[${idx}][item_code]" value="${randomCode}" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Total ML</label>
+                        <input type="number" name="variants[${idx}][total_ml]" value="${vTotalMl}" step="0.01" min="0" placeholder="e.g. 1000" oninput="calcVariantRowUnits(this)" class="var-total-ml w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
+                        <span class="var-bulk-avail text-[10px] text-blue-600 font-medium mt-1 block"></span>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">ml per Unit</label>
+                        <input type="number" name="variants[${idx}][ml_per_unit]" value="${vMlPerUnit}" step="0.01" min="0" placeholder="e.g. 50" oninput="calcVariantRowUnits(this)" class="var-ml-unit w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Total Units</label>
+                        <input type="number" name="variants[${idx}][total_units]" value="${vTotalUnits}" min="0" class="var-total-units w-full text-xs px-3 py-2 rounded border border-slate-200 bg-slate-50 text-slate-700 font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Opening Stock</label>
+                        <input type="number" name="variants[${idx}][opening_stock]" value="${vOpeningStock}" min="0" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
+                    </div>
+                </div>
+
+                <!-- Row 2: Sales Price, MRP -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Sales Price (Rs)</label>
+                        <input type="number" name="variants[${idx}][sales_price]" value="${vSalesPrice}" step="0.01" min="0" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">MRP (Rs)</label>
+                        <input type="number" name="variants[${idx}][mrp]" value="${vMrp}" step="0.01" min="0" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
+                    </div>
+                </div>
             `;
-            tbody.appendChild(tr);
+            tbody.appendChild(card);
+            if (!prefill) valInput.value = '';
+            updateVariantBulkHints();
+        }
+
+        @php
+            $existingProductMl = 0;
+            if ($product->product_type === 'variant' && !empty($product->variants) && is_array($product->variants)) {
+                foreach ($product->variants as $v) {
+                    $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
+                    $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
+                    $existingProductMl += ($vUnits > 0 && $vMlPerUnit > 0) ? ($vUnits * $vMlPerUnit) : (float) ($v['total_ml'] ?? 0);
+                }
+            } else {
+                $existingProductMl = (float) ($product->opening_stock ?? 0) * (float) ($product->ml_per_unit ?? 0);
+            }
+        @endphp
+
+        function updateVariantBulkHints() {
+            const bulkSelect = document.getElementById('bulk_product_id');
+            const bulkRemaining = bulkSelect && bulkSelect.value ? parseFloat(bulkSelect.options[bulkSelect.selectedIndex].getAttribute('data-remaining') || 0) : 0;
+            const existingProductBulkId = '{{ $product->bulk_product_id ?? '' }}';
+            const existingProductCurrentMl = {{ $existingProductMl }};
+            const totalPool = bulkRemaining + ((bulkSelect && bulkSelect.value == existingProductBulkId) ? existingProductCurrentMl : 0);
+
+            const rows = document.querySelectorAll('#variantsTableBody .variant-card');
+            let totalUsed = 0;
+            rows.forEach(r => {
+                const inp = r.querySelector('.var-total-ml');
+                if (inp) totalUsed += parseFloat(inp.value) || 0;
+            });
+            rows.forEach(r => {
+                const span = r.querySelector('.var-bulk-avail');
+                const inp = r.querySelector('.var-total-ml');
+                if (!span || !inp) return;
+                if (totalPool > 0) {
+                    const left = Math.max(0, totalPool - totalUsed);
+                    span.textContent = 'Available: ' + left.toLocaleString() + ' ml';
+                } else {
+                    span.textContent = '';
+                }
+            });
+        }
+
+        function calcVariantRowUnits(el) {
+            const tr = el.closest('.variant-card');
+            const mlInput = tr.querySelector('.var-total-ml');
+            const bulkSelect = document.getElementById('bulk_product_id');
+            const bulkRemaining = bulkSelect && bulkSelect.value ? parseFloat(bulkSelect.options[bulkSelect.selectedIndex].getAttribute('data-remaining') || 0) : 0;
+            const existingProductBulkId = '{{ $product->bulk_product_id ?? '' }}';
+            const existingProductCurrentMl = {{ $existingProductMl }};
+            const totalPool = bulkRemaining + ((bulkSelect && bulkSelect.value == existingProductBulkId) ? existingProductCurrentMl : 0);
+
+            if (totalPool > 0) {
+                let otherUsed = 0;
+                document.querySelectorAll('#variantsTableBody .var-total-ml').forEach(inp => {
+                    if (inp !== mlInput) otherUsed += parseFloat(inp.value) || 0;
+                });
+                const maxForRow = Math.max(0, totalPool - otherUsed);
+                if ((parseFloat(mlInput.value) || 0) > maxForRow) {
+                    mlInput.value = maxForRow;
+                }
+            }
+
+            const ml = parseFloat(mlInput.value) || 0;
+            const mlPerUnit = parseFloat(tr.querySelector('.var-ml-unit').value) || 0;
+            const unitsInput = tr.querySelector('.var-total-units');
+            unitsInput.value = (ml > 0 && mlPerUnit > 0) ? Math.floor(ml / mlPerUnit) : 0;
+            updateVariantBulkHints();
         }
 
         // Featured image live preview
@@ -1085,6 +968,81 @@
             fileNameSpan.classList.add('text-slate-500');
             clearBtn.classList.add('hidden');
         }
+        function onBulkProductSelect(select, skipOverwrite = false) {
+            const opt = select.options[select.selectedIndex];
+            const remaining = parseFloat(opt.getAttribute('data-remaining') || 0);
+            const existingProductBulkId = '{{ $product->bulk_product_id ?? '' }}';
+            const existingProductCurrentMl = {{ (float)($product->opening_stock ?? 0) * (float)($product->ml_per_unit ?? 0) }};
+            const productMl = (select.value == existingProductBulkId) ? existingProductCurrentMl : 0;
+            const totalPool = remaining + productMl;
+
+            const info = document.getElementById('bulkRemainingInfo');
+            const inlineInfo = document.getElementById('bulkAvailableInline');
+            const totalLitersInput = document.getElementById('total_liters');
+            if (select.value && totalPool > 0) {
+                const text = 'Available: ' + remaining.toLocaleString() + ' ml (' + (remaining / 1000).toFixed(2) + ' L)';
+                info.textContent = text;
+                info.classList.remove('hidden');
+                if (inlineInfo) {
+                    inlineInfo.textContent = text;
+                    inlineInfo.classList.remove('text-slate-500');
+                    inlineInfo.classList.add('text-blue-600');
+                }
+                if (totalLitersInput) {
+                    totalLitersInput.max = totalPool;
+                    if (!skipOverwrite) {
+                        totalLitersInput.value = totalPool;
+                        totalLitersInput.dispatchEvent(new Event('input'));
+                    }
+                }
+                const unitSelect = document.querySelector('select[name="unit_id"]');
+                if (unitSelect && !unitSelect.value) {
+                    const mlOption = Array.from(unitSelect.options).find(o => o.value && o.text.toLowerCase().includes('ml'));
+                    if (mlOption) {
+                        unitSelect.value = mlOption.value;
+                    } else if (unitSelect.options.length > 1) {
+                        unitSelect.selectedIndex = 1;
+                    }
+                }
+            } else {
+                info.classList.add('hidden');
+                if (inlineInfo) {
+                    inlineInfo.textContent = 'Available: —';
+                    inlineInfo.classList.remove('text-blue-600');
+                    inlineInfo.classList.add('text-slate-500');
+                }
+                if (totalLitersInput) totalLitersInput.removeAttribute('max');
+            }
+            if (typeof updateVariantBulkHints === 'function') updateVariantBulkHints();
+        }
+
+        function selectAllBulkMl() {
+            const select = document.getElementById('bulk_product_id');
+            if (!select || !select.value) {
+                alert('Please select a Bulk Product first.');
+                return;
+            }
+            const opt = select.options[select.selectedIndex];
+            const remaining = parseFloat(opt.getAttribute('data-remaining') || 0);
+            const existingProductBulkId = '{{ $product->bulk_product_id ?? '' }}';
+            const existingProductCurrentMl = {{ (float)($product->opening_stock ?? 0) * (float)($product->ml_per_unit ?? 0) }};
+            const totalPool = remaining + ((select.value == existingProductBulkId) ? existingProductCurrentMl : 0);
+            const totalLitersInput = document.getElementById('total_liters');
+            if (totalLitersInput && totalPool > 0) {
+                totalLitersInput.value = totalPool;
+                totalLitersInput.dispatchEvent(new Event('input'));
+            }
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            const typeSelect = document.getElementById('productTypeSelect');
+            if (typeSelect) {
+                onProductTypeChange(typeSelect.value);
+            }
+            const savedVariants = @json($product->variants ?? []);
+            if (Array.isArray(savedVariants) && savedVariants.length > 0) {
+                savedVariants.forEach(v => addVariantRow(v));
+            }
+        });
     </script>
 </body>
 </html>

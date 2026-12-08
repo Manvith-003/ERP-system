@@ -126,6 +126,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/{id}', [\App\Http\Controllers\Admin\ProductController::class, 'show'])->name('show');
         });
 
+        // Bulk Products
+        Route::prefix('bulk-products')->name('bulk-products.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\BulkProductController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Admin\BulkProductController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Admin\BulkProductController::class, 'store'])->name('store');
+            Route::get('/{id}/edit', [\App\Http\Controllers\Admin\BulkProductController::class, 'edit'])->name('edit');
+            Route::put('/{id}', [\App\Http\Controllers\Admin\BulkProductController::class, 'update'])->name('update');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\BulkProductController::class, 'destroy'])->name('destroy');
+        });
+
         Route::prefix('sales')->name('sales.')->group(function () {
             Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('index');
             Route::get('/payment-in', fn () => redirect()->route('admin.dashboard'))->name('payment-in');
@@ -149,6 +159,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/stock-adjustment', [\App\Http\Controllers\StockAdjustmentController::class, 'index'])->name('stock-adjustment');
         Route::post('/stock-adjustment', [\App\Http\Controllers\StockAdjustmentController::class, 'store'])->name('stock-adjustment.store');
         Route::delete('/stock-adjustment/{id}', [\App\Http\Controllers\StockAdjustmentController::class, 'destroy'])->name('stock-adjustment.destroy');
+        // Stock Overview
+        Route::get('/stock', [\App\Http\Controllers\Admin\StockController::class, 'index'])->name('stock');
+        Route::post('/stock/bulk/{id}', [\App\Http\Controllers\Admin\StockController::class, 'updateBulk'])->name('stock.update-bulk');
+        Route::post('/stock/product/{id}', [\App\Http\Controllers\Admin\StockController::class, 'updateProduct'])->name('stock.update-product');
+
         // POS (Point of Sale) Routes
         Route::get('/pos', [\App\Http\Controllers\Admin\PosController::class, 'index'])->name('pos');
         Route::post('/pos/store', [\App\Http\Controllers\Admin\PosController::class, 'store'])->name('pos.store');

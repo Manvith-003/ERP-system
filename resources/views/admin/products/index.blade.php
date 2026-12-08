@@ -161,7 +161,7 @@
                                     <th class="py-3 px-4 min-w-[240px]">Product Name & SKU</th>
                                     <th class="py-3 px-4 min-w-[140px]">Category</th>
                                     <th class="py-3 px-4 min-w-[130px]">Brand</th>
-                                    <th class="py-3 px-4 min-w-[130px]">Purchase Price</th>
+                                    <th class="py-3 px-4 min-w-[110px]">MRP</th>
                                     <th class="py-3 px-4 min-w-[130px]">Selling Price</th>
                                     <th class="py-3 px-4 min-w-[100px]">Current Stock</th>
                                     <th class="py-3 px-4 min-w-[110px]">Status</th>
@@ -200,7 +200,7 @@
                                         {{ $product->brand ? $product->brand->name : '-' }}
                                     </td>
                                     <td class="py-4 px-4 text-slate-600 font-medium">
-                                        Rs {{ number_format($product->purchase_price, 2) }}
+                                        Rs {{ number_format((float)($product->mrp ?? 0), 2) }}
                                     </td>
                                     <td class="py-4 px-4 font-bold text-slate-900">
                                         Rs {{ number_format($product->sales_price, 2) }}
@@ -210,8 +210,11 @@
                                             $isLow = $product->quantity_alert && $product->opening_stock <= $product->quantity_alert;
                                         @endphp
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $isLow ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
-                                            {{ $product->opening_stock }} {{ $product->unit ? $product->unit->short_name : 'Units' }} {{ $isLow ? '(Low)' : '' }}
+                                            {{ $product->opening_stock }} Units {{ $isLow ? '(Low)' : '' }}
                                         </span>
+                                        @if(($product->ml_per_unit ?? 0) > 0)
+                                            <span class="text-[11px] text-slate-400 block mt-0.5">{{ number_format((float)$product->opening_stock * (float)$product->ml_per_unit, 0) }} ml</span>
+                                        @endif
                                     </td>
                                     <td class="py-4 px-4">
                                         @if($product->status)

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bulk Products | Product Manager | ERP System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+        .sidebar-item { color: #94a3b8; background-color: transparent; transition: all 0.15s ease-in-out; cursor: pointer; }
+        .sidebar-item:hover { color: #ffffff !important; background-color: rgba(255, 255, 255, 0.08) !important; }
+        .sidebar-item.active { background-color: #2563eb !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35); }
+        .sidebar-subitem { color: #94a3b8; background-color: transparent; transition: all 0.15s ease-in-out; }
+        .sidebar-subitem:hover { color: #ffffff !important; background-color: rgba(255, 255, 255, 0.07) !important; }
+        .sidebar-subitem.active { background-color: #2563eb !important; color: #ffffff !important; font-weight: 600; }
+    </style>
+</head>
+<body class="h-full bg-white text-slate-800 antialiased flex overflow-hidden">
+
+    @include('admin.sidebar')
+
+    <div class="flex-1 flex flex-col min-h-screen overflow-hidden bg-white">
+        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0"></header>
+
+        <main class="flex-1 overflow-y-auto bg-white p-8 lg:p-10">
+            <div class="max-w-[1300px] space-y-6">
+
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs">
+                            <span>← BACK</span>
+                        </a>
+                        <div>
+                            <h1 class="text-2xl font-bold text-slate-900 leading-tight">Bulk Products</h1>
+                            <p class="text-xs text-slate-500 mt-0.5">Manage bulk liquid/material stock (ml / liters) used to produce finished products.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <form action="{{ route('admin.bulk-products.index') }}" method="GET" class="flex items-center">
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Name / SKU..." class="text-xs px-3.5 py-2 border border-slate-200 rounded-l-md focus:outline-none focus:border-blue-500 w-56">
+                            <button type="submit" class="px-3 py-2 bg-[#2563eb] text-white text-xs rounded-r-md hover:bg-blue-700 cursor-pointer">Search</button>
+                        </form>
+                        <a href="{{ route('admin.bulk-products.create') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs">
+                            + Add Bulk Product
+                        </a>
+                    </div>
+                </div>
+
+                @if(session('success'))
+                    <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+                        {{ session('success') }}
+                    </div>
+                @endif
+
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-[#2563eb] text-white text-[11px] font-bold uppercase tracking-wider">
+                                    <th class="py-3.5 px-4">SL</th>
+                                    <th class="py-3.5 px-4">Bulk Product & SKU</th>
+                                    <th class="py-3.5 px-4">Remaining ML / Liters</th>
+                                    <th class="py-3.5 px-4">Status</th>
+                                    <th class="py-3.5 px-4 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-xs">
+                                @forelse($bulkProducts as $index => $bp)
+                                <tr class="hover:bg-slate-50/70 transition-colors">
+                                    <td class="py-4 px-4 text-slate-500">{{ $bulkProducts->firstItem() + $index }}</td>
+                                    <td class="py-4 px-4">
+                                        <div class="font-bold text-slate-800">{{ $bp->name }}</div>
+                                        <div class="text-[11px] text-slate-400 font-mono">SKU: {{ $bp->sku }}</div>
+                                    </td>
+                                    <td class="py-4 px-4">
+                                        <span class="px-2.5 py-1 rounded-full font-bold {{ $bp->remaining_ml > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600' }}">
+                                            {{ number_format((float)$bp->remaining_ml, 0) }} ml ({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-4">
+                                        @if($bp->status)
+                                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">Enabled</span>
+                                        @else
+                                            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-semibold text-[11px]">Disabled</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-4 px-4">
+                                        <div class="flex items-center justify-center gap-1.5">
+                                            <a href="{{ route('admin.bulk-products.edit', $bp->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium">Edit</a>
+                                            <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST" onsubmit="return confirm('Delete this bulk product?');" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 hover:bg-rose-50 text-[11px] font-medium cursor-pointer">Delete</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="5" class="py-12 text-center text-slate-400">No bulk products found. Click "+ Add Bulk Product" to create one.</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>{{ $bulkProducts->links() }}</div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

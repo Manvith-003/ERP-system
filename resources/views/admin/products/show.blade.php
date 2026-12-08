@@ -165,6 +165,47 @@
                             </div>
                         </div>
 
+                        @if($product->product_type === 'variant')
+                        <!-- Product Variants -->
+                        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-2xs">
+                            <h3 class="text-sm font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">
+                                Product Variants {{ !empty($product->variants) ? '(' . count($product->variants) . ')' : '' }}
+                            </h3>
+                            @if(!empty($product->variants) && is_array($product->variants))
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse text-xs">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-slate-600 text-[11px] font-bold uppercase border-b border-slate-200">
+                                            <th class="py-2.5 px-3">Size</th>
+                                            <th class="py-2.5 px-3">Item Code</th>
+                                            <th class="py-2.5 px-3">Total ML</th>
+                                            <th class="py-2.5 px-3">ml / Unit</th>
+                                            <th class="py-2.5 px-3">Units</th>
+                                            <th class="py-2.5 px-3">Sales Price</th>
+                                            <th class="py-2.5 px-3">MRP</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        @foreach($product->variants as $v)
+                                        <tr class="hover:bg-slate-50/70">
+                                            <td class="py-2.5 px-3 font-bold text-blue-700">{{ $v['size_name'] ?? '—' }}</td>
+                                            <td class="py-2.5 px-3 font-mono text-slate-600">{{ $v['item_code'] ?? '—' }}</td>
+                                            <td class="py-2.5 px-3 font-semibold text-slate-800">{{ number_format((float)($v['total_ml'] ?? 0), 0) }} ml</td>
+                                            <td class="py-2.5 px-3 text-slate-600">{{ number_format((float)($v['ml_per_unit'] ?? 0), 0) }} ml</td>
+                                            <td class="py-2.5 px-3 font-bold text-emerald-700">{{ $v['total_units'] ?? $v['opening_stock'] ?? 0 }} Units</td>
+                                            <td class="py-2.5 px-3 font-semibold text-slate-800">Rs {{ number_format((float)($v['sales_price'] ?? 0), 2) }}</td>
+                                            <td class="py-2.5 px-3 text-slate-600">Rs {{ number_format((float)($v['mrp'] ?? 0), 2) }}</td>
+                                        </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            @else
+                            <p class="text-xs text-slate-400">No variant breakdown saved for this product yet. Create a new variant product or edit &amp; save variants to view them here.</p>
+                            @endif
+                        </div>
+                        @endif
+
                         <!-- Pricing & Stock -->
                         <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-2xs">
                             <h3 class="text-sm font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Pricing & Inventory</h3>

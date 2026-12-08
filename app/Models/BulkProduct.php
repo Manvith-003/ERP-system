@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class BulkProduct extends Model
+{
+    protected $fillable = [
+        'name',
+        'sku',
+        'category_id',
+        'brand_id',
+        'total_ml',
+        'remaining_ml',
+        'purchase_price',
+        'status',
+        'notes',
+    ];
+
+    protected $casts = [
+        'total_ml' => 'decimal:2',
+        'remaining_ml' => 'decimal:2',
+        'purchase_price' => 'decimal:2',
+        'status' => 'boolean',
+    ];
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function brand()
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
+    public function products()
+    {
+        return $this->hasMany(Product::class, 'bulk_product_id');
+    }
+}

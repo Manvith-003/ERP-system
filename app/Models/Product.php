@@ -18,6 +18,7 @@ class Product extends Model
         'category_id',
         'brand_id',
         'unit_id',
+        'bulk_product_id',
         'purchase_price',
         'purchase_tax_type',
         'sales_price',
@@ -36,6 +37,7 @@ class Product extends Model
         'tags',
         'description',
         'specifications',
+        'variants',
         'status',
         'is_featured',
         'is_bestseller',
@@ -63,6 +65,7 @@ class Product extends Model
         'return_allowed' => 'boolean',
         'return_window_days' => 'integer',
         'specifications' => 'array',
+        'variants' => 'array',
         'gallery_images' => 'array',
         'opening_stock_date' => 'date',
     ];
@@ -80,6 +83,11 @@ class Product extends Model
     public function unit()
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    public function bulkProduct()
+    {
+        return $this->belongsTo(BulkProduct::class, 'bulk_product_id');
     }
 
     public function getImageUrlAttribute(): ?string
