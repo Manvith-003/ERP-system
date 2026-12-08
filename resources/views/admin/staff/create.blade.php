@@ -124,36 +124,8 @@
                             </label>
                         </div>
 
-                        <!-- Right: Warehouse & Role -->
+                        <!-- Right: Role -->
                         <div class="lg:col-span-9 space-y-5">
-                            <!-- Warehouse -->
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                    Warehouse
-                                </label>
-                                <div class="flex items-center gap-2">
-                                    <div class="relative flex-1">
-                                        <select name="warehouse_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]">
-                                            <option value="">Select Warehouse...</option>
-                                            @foreach($warehouses as $wh)
-                                                <option value="{{ $wh->id }}" {{ old('warehouse_id') == $wh->id ? 'selected' : '' }}>
-                                                    {{ $wh->name }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                        <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <a href="{{ route('admin.settings.warehouses.create') }}" class="w-[42px] h-[42px] border border-slate-300 rounded hover:border-blue-500 hover:bg-blue-50/30 flex items-center justify-center text-slate-700 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer" title="Add Warehouse">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                        </svg>
-                                    </a>
-                                </div>
-                            </div>
 
                             <!-- Role -->
                             <div>

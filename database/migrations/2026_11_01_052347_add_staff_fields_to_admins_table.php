@@ -14,7 +14,6 @@ return new class extends Migration
         Schema::table('admins', function (Blueprint $table) {
             $table->string('staff_code')->nullable()->unique()->after('id');
             $table->foreignId('role_id')->nullable()->constrained('roles')->nullOnDelete()->after('address');
-            $table->foreignId('warehouse_id')->nullable()->constrained('warehouses')->nullOnDelete()->after('role_id');
         });
     }
 
@@ -25,8 +24,7 @@ return new class extends Migration
     {
         Schema::table('admins', function (Blueprint $table) {
             $table->dropForeign(['role_id']);
-            $table->dropForeign(['warehouse_id']);
-            $table->dropColumn(['staff_code', 'role_id', 'warehouse_id']);
+            $table->dropColumn(['staff_code', 'role_id']);
         });
     }
 };

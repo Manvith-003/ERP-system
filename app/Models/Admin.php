@@ -32,7 +32,6 @@ class Admin extends Authenticatable
         'profile_image',
         'address',
         'role_id',
-        'warehouse_id',
         'is_active',
     ];
 
@@ -66,14 +65,6 @@ class Admin extends Authenticatable
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role_id');
-    }
-
-    /**
-     * Assigned Warehouse relationship.
-     */
-    public function warehouse(): BelongsTo
-    {
-        return $this->belongsTo(Warehouse::class, 'warehouse_id');
     }
 
     /**

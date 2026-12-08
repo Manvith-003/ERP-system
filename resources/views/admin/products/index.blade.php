@@ -45,8 +45,8 @@
         </header>
 
         <!-- Main Content Area -->
-        <main class="flex-1 overflow-y-auto bg-slate-50 p-6 sm:p-8">
-            <div class="max-w-[1400px] mx-auto space-y-6">
+        <main class="flex-1 overflow-y-auto bg-slate-50 py-6 px-0">
+            <div class="w-full space-y-6">
 
                 <!-- Flash Message Alerts -->
                 @if(session('success'))

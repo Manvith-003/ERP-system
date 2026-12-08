@@ -110,19 +110,6 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Warehouse</label>
-                                    <div class="relative">
-                                        <select id="posWarehouseSelect" class="w-full h-10 px-3.5 pr-9 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 font-medium appearance-none cursor-pointer">
-                                            @foreach($warehouses as $wh)
-                                                <option value="{{ $wh->id }}">{{ $wh->name }}</option>
-                                            @endforeach
-                                        </select>
-                                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
 
                             <!-- Product Barcode / Name Search Input -->
@@ -714,7 +701,6 @@
             const totals = calculateCartTotals();
             const payload = {
                 customer_id: document.getElementById('posCustomerSelect').value || null,
-                warehouse_id: document.getElementById('posWarehouseSelect').value || null,
                 payment_method: document.getElementById('posPaymentMethod').value || 'cash',
                 tax_rate: totals.taxPercent,
                 discount_rate: totals.discountPercent,

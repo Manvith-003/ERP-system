@@ -274,6 +274,7 @@
             </div>
         </div>
 
+        {{-- Hidden for now: Online Orders & HRM
         <!-- 13. Online Orders -->
         <a href="{{ route('admin.online-orders') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.online-orders*') ? 'active font-semibold' : '' }}">
             <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -308,6 +309,7 @@
                 </a>
             </div>
         </div>
+        --}}
 
         <!-- 16. Settings -->
         <div class="menu-item" data-menu="settings">
@@ -327,10 +329,12 @@
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                     <span>General Settings</span>
                 </a>
+                {{-- Hidden for now: Frontend Setup
                 <a href="{{ Route::has('admin.settings.frontend') ? route('admin.settings.frontend') : url('/admin/settings/frontend') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.settings.frontend*') ? 'active' : '' }}">
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                     <span>Frontend Setup</span>
                 </a>
+                --}}
             </div>
         </div>
 

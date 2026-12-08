@@ -36,8 +36,8 @@
     <div class="receipt-card">
         <div class="receipt-header">
             <h2>{{ config('app.name', 'ERP SYSTEM') }}</h2>
-            <p>{{ $sale->warehouse->name ?? 'Main Retail Store' }}</p>
-            <p>{{ $sale->warehouse->city ?? 'Retail Point' }}</p>
+            <p>Main Retail Store</p>
+            <p>Retail Point</p>
         </div>
 
         <div class="info-row">

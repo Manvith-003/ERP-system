@@ -220,17 +220,6 @@
                 @csrf
                 <div class="p-6 space-y-4">
                     
-                    <!-- Warehouse Selection -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Warehouse</label>
-                        <select name="warehouse_id" class="w-full h-10 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500">
-                            <option value="">Default Warehouse</option>
-                            @foreach($warehouses as $wh)
-                                <option value="{{ $wh->id }}">{{ $wh->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
                     <!-- Product Selection -->
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">

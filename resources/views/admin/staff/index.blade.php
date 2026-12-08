@@ -95,7 +95,7 @@
                         </a>
                         <div>
                             <h1 class="text-2xl font-bold text-slate-900 leading-tight">Staff Members</h1>
-                            <p class="text-xs text-slate-500 mt-0.5">Manage employees, assigned roles, warehouses, and account access.</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Manage employees, assigned roles, and account access.</p>
                         </div>
                     </div>
 
@@ -165,7 +165,6 @@
                                     <th class="py-3 px-4 min-w-[220px]">Staff Member</th>
                                     <th class="py-3 px-4 min-w-[180px]">Contact Info</th>
                                     <th class="py-3 px-4 min-w-[140px]">Role</th>
-                                    <th class="py-3 px-4 min-w-[200px]">Warehouse</th>
                                     <th class="py-3 px-4 min-w-[110px]">Status</th>
                                     <th class="py-3 px-4 text-center min-w-[160px]">Actions</th>
                                 </tr>
@@ -205,9 +204,6 @@
                                                     Administrator
                                                 </span>
                                             @endif
-                                        </td>
-                                        <td class="py-4 px-4 font-medium text-slate-700">
-                                            {{ $staff->warehouse->name ?? 'All Warehouses / Default' }}
                                         </td>
                                         <td class="py-4 px-4">
                                             @if($staff->is_active)

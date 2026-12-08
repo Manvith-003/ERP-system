@@ -68,7 +68,7 @@
                         </a>
                         <div>
                             <h1 class="text-2xl font-bold text-slate-900 leading-tight">Create Stock Transfer</h1>
-                            <p class="text-xs text-slate-500 mt-0.5">Transfer inventory stocks between storage warehouses.</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Transfer inventory stocks.</p>
                         </div>
                     </div>
                     <button type="submit" form="transferCreateForm" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-xs font-bold transition-all shadow-xs hover:shadow cursor-pointer">
@@ -81,7 +81,7 @@
                 <form id="transferCreateForm" method="POST" action="{{ route('admin.stock-transfer.store') }}" class="space-y-6">
                     @csrf
                     
-                    <!-- Top 3 Fields Row: Invoice Number, Warehouse, Stock Transfer Date -->
+                    <!-- Top Fields Row: Invoice Number, Stock Transfer Date -->
                     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                             
@@ -96,26 +96,6 @@
                                     class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors"
                                 >
                                 <p class="text-[11px] text-slate-400 mt-1">Leave it blank or use auto-generated</p>
-                            </div>
-
-                            <!-- Warehouse (From) -->
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                    <span class="text-rose-500 mr-0.5">*</span> From Warehouse
-                                </label>
-                                <div class="relative">
-                                    <select name="warehouse_id" required class="w-full h-10 px-3.5 pr-8 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer appearance-none">
-                                        <option value="">Select Warehouse...</option>
-                                        @foreach($warehouses as $wh)
-                                            <option value="{{ $wh->id }}" {{ old('warehouse_id') == $wh->id ? 'selected' : '' }}>
-                                                {{ $wh->name }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                    </div>
-                                </div>
                             </div>
 
                             <!-- Stock Transfer Date -->
@@ -230,7 +210,7 @@
                                         name="terms_and_conditions"
                                         rows="3" 
                                         class="w-full p-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 transition-colors"
-                                    >1. Goods once transferred will be inspected by receiving warehouse.
+                                    >1. Goods once transferred will be inspected upon receipt.
 2. All disputes subject to jurisdiction only.</textarea>
                                 </div>
                                 <div>

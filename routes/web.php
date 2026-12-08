@@ -8,10 +8,12 @@ use App\Http\Controllers\Frontend\UserController;
 
 /*
 |--------------------------------------------------------------------------
-| Storefront (Frontend User Side) Routes
+| Storefront (Frontend User Side) Routes - Hidden for now
 |--------------------------------------------------------------------------
 */
-Route::get('/', [ShopController::class, 'home'])->name('home');
+Route::get('/', fn () => redirect()->route('admin.login'))->name('home');
+
+/*
 Route::get('/shop', [ShopController::class, 'index'])->name('shop');
 Route::get('/product/{slug}', [ShopController::class, 'show'])->name('product.show');
 Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
@@ -44,6 +46,7 @@ Route::prefix('user')->name('user.')->group(function () {
 Route::post('/user/profile', [UserController::class, 'updateProfile'])->name('profile.update');
 Route::post('/user/addresses', [UserController::class, 'storeAddress'])->name('addresses.store');
 Route::post('/user/addresses/{id}/default', [UserController::class, 'setDefaultAddress'])->name('addresses.setDefault');
+*/
 
 Route::prefix('admin')->name('admin.')->group(function () {
     // Guest Admin Auth Routes
@@ -199,16 +202,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/units', [\App\Http\Controllers\Admin\UnitController::class, 'store'])->name('units.store');
             Route::put('/units/{unit}', [\App\Http\Controllers\Admin\UnitController::class, 'update'])->name('units.update');
             Route::delete('/units/{unit}', [\App\Http\Controllers\Admin\UnitController::class, 'destroy'])->name('units.destroy');
-
-            // Warehouses (under Settings)
-            Route::prefix('warehouses')->name('warehouses.')->group(function () {
-                Route::get('/', [\App\Http\Controllers\Admin\WarehouseController::class, 'index'])->name('index');
-                Route::get('/create', [\App\Http\Controllers\Admin\WarehouseController::class, 'create'])->name('create');
-                Route::post('/', [\App\Http\Controllers\Admin\WarehouseController::class, 'store'])->name('store');
-                Route::get('/{warehouse}/edit', [\App\Http\Controllers\Admin\WarehouseController::class, 'edit'])->name('edit');
-                Route::put('/{warehouse}', [\App\Http\Controllers\Admin\WarehouseController::class, 'update'])->name('update');
-                Route::delete('/{warehouse}', [\App\Http\Controllers\Admin\WarehouseController::class, 'destroy'])->name('destroy');
-            });
 
             // Frontend CMS Settings
             Route::get('/frontend-hub', fn () => redirect()->route('admin.settings.frontend.index'))->name('frontend');

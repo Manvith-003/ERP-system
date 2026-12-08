@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
-use App\Models\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +18,7 @@ class CustomerController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = Customer::with('warehouse');
+        $query = Customer::query();
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
@@ -45,7 +44,7 @@ class CustomerController extends Controller
      */
     public function apiIndex(Request $request): JsonResponse
     {
-        $query = Customer::with('warehouse');
+        $query = Customer::query();
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
@@ -69,8 +68,7 @@ class CustomerController extends Controller
      */
     public function create(): View
     {
-        $warehouses = Warehouse::where('status', true)->orderBy('name')->get();
-        return view('admin.parties.create-customer', compact('warehouses'));
+        return view('admin.parties.create-customer');
     }
 
     /**
@@ -79,7 +77,6 @@ class CustomerController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'warehouse_id' => 'nullable|exists:warehouses,id',
             'name' => 'required|string|max:255',
             'phone_number' => 'required|string|max:50',
             'email' => 'nullable|email|max:255',
@@ -120,7 +117,6 @@ class CustomerController extends Controller
      */
     public function show(Customer $customer): View
     {
-        $customer->load('warehouse');
         return view('admin.parties.show-customer', compact('customer'));
     }
 
@@ -129,8 +125,7 @@ class CustomerController extends Controller
      */
     public function edit(Customer $customer): View
     {
-        $warehouses = Warehouse::where('status', true)->orderBy('name')->get();
-        return view('admin.parties.edit-customer', compact('customer', 'warehouses'));
+        return view('admin.parties.edit-customer', compact('customer'));
     }
 
     /**
@@ -139,7 +134,6 @@ class CustomerController extends Controller
     public function update(Request $request, Customer $customer): RedirectResponse
     {
         $validated = $request->validate([
-            'warehouse_id' => 'nullable|exists:warehouses,id',
             'name' => 'required|string|max:255',
             'phone_number' => 'required|string|max:50',
             'email' => 'nullable|email|max:255',

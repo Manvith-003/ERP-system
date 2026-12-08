@@ -4,14 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\StockAdjustment;
-use App\Models\Warehouse;
 use Illuminate\Http\Request;
 
 class StockAdjustmentController extends Controller
 {
     public function index(Request $request)
     {
-        $query = StockAdjustment::with(['product', 'warehouse'])->latest();
+        $query = StockAdjustment::with(['product'])->latest();
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -23,16 +22,13 @@ class StockAdjustmentController extends Controller
 
         $adjustments = $query->paginate(15)->withQueryString();
         $products = Product::where('status', true)->get();
-        $warehouses = Warehouse::where('status', true)->get();
-
-        return view('admin.stock.adjustments', compact('adjustments', 'products', 'warehouses'));
+        return view('admin.stock.adjustments', compact('adjustments', 'products'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'product_id' => 'required|exists:products,id',
-            'warehouse_id' => 'nullable|exists:warehouses,id',
             'type' => 'required|in:Add,Subtract',
             'quantity' => 'required|integer|min:1',
             'notes' => 'nullable|string|max:1000',
@@ -43,7 +39,6 @@ class StockAdjustmentController extends Controller
 
         $adjustment = StockAdjustment::create([
             'product_id' => $product->id,
-            'warehouse_id' => $validated['warehouse_id'] ?? null,
             'previous_stock' => $previousStock,
             'type' => $validated['type'],
             'quantity' => $validated['quantity'],

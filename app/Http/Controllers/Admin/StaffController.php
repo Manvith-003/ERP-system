@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\Role;
-use App\Models\Warehouse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -20,7 +19,7 @@ class StaffController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = Admin::with(['role', 'warehouse']);
+        $query = Admin::with(['role']);
 
         if ($search = trim($request->input('search', ''))) {
             $query->where(function ($q) use ($search) {
@@ -42,9 +41,7 @@ class StaffController extends Controller
     public function create(): View
     {
         $roles = Role::orderBy('display_name')->get();
-        $warehouses = Warehouse::where('status', true)->orderBy('name')->get();
-
-        return view('admin.staff.create', compact('roles', 'warehouses'));
+        return view('admin.staff.create', compact('roles'));
     }
 
     /**
@@ -58,7 +55,6 @@ class StaffController extends Controller
             'phone' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'min:6'],
             'role_id' => ['nullable', 'exists:roles,id'],
-            'warehouse_id' => ['nullable', 'exists:warehouses,id'],
             'status' => ['required', 'in:enabled,disabled'],
             'address' => ['nullable', 'string', 'max:1000'],
             'profile_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
@@ -84,7 +80,6 @@ class StaffController extends Controller
             'phone_number' => $validated['phone'],
             'password' => $validated['password'],
             'role_id' => $validated['role_id'] ?? null,
-            'warehouse_id' => $validated['warehouse_id'] ?? null,
             'is_active' => $validated['status'] === 'enabled',
             'address' => $validated['address'] ?? null,
             'profile_image' => $profileImagePath,
@@ -99,9 +94,7 @@ class StaffController extends Controller
     public function edit(Admin $staff): View
     {
         $roles = Role::orderBy('display_name')->get();
-        $warehouses = Warehouse::where('status', true)->orderBy('name')->get();
-
-        return view('admin.staff.edit', compact('staff', 'roles', 'warehouses'));
+        return view('admin.staff.edit', compact('staff', 'roles'));
     }
 
     /**
@@ -115,7 +108,6 @@ class StaffController extends Controller
             'phone' => ['required', 'string', 'max:50'],
             'password' => ['nullable', 'string', 'min:6'],
             'role_id' => ['nullable', 'exists:roles,id'],
-            'warehouse_id' => ['nullable', 'exists:warehouses,id'],
             'status' => ['required', 'in:enabled,disabled'],
             'address' => ['nullable', 'string', 'max:1000'],
             'profile_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
@@ -126,7 +118,6 @@ class StaffController extends Controller
             'email' => $validated['email'],
             'phone_number' => $validated['phone'],
             'role_id' => $validated['role_id'] ?? null,
-            'warehouse_id' => $validated['warehouse_id'] ?? null,
             'is_active' => $validated['status'] === 'enabled',
             'address' => $validated['address'] ?? null,
         ];

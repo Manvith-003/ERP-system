@@ -14,7 +14,6 @@ return new class extends Migration
         Schema::create('customers', function (Blueprint $table) {
             $table->id();
             $table->string('profile_image')->nullable();
-            $table->foreignId('warehouse_id')->nullable()->constrained('warehouses')->nullOnDelete();
             $table->string('name');
             $table->string('phone_number');
             $table->string('email')->nullable();
@@ -33,7 +32,6 @@ return new class extends Migration
         Schema::create('suppliers', function (Blueprint $table) {
             $table->id();
             $table->string('profile_image')->nullable();
-            $table->foreignId('warehouse_id')->nullable()->constrained('warehouses')->nullOnDelete();
             $table->string('name');
             $table->string('phone_number');
             $table->string('email')->nullable();

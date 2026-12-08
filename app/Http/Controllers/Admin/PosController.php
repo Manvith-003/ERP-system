@@ -9,7 +9,6 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Tax;
-use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +19,6 @@ class PosController extends Controller
         $categories = Category::where('status', true)->get();
         $customers = Customer::where('status', true)->get();
         $taxes = Tax::all();
-        $warehouses = Warehouse::where('status', true)->get();
 
         $products = Product::where('status', true)
             ->with(['category', 'brand'])
@@ -40,14 +38,13 @@ class PosController extends Controller
 
         $recentSales = Sale::with('items')->latest()->take(10)->get();
 
-        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'warehouses', 'products', 'recentSales'));
+        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'customer_id' => 'nullable|exists:customers,id',
-            'warehouse_id' => 'nullable|exists:warehouses,id',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
@@ -113,7 +110,6 @@ class PosController extends Controller
                 'invoice_number' => $invoiceNumber,
                 'customer_id' => $validated['customer_id'] ?? null,
                 'customer_name' => $customerName,
-                'warehouse_id' => $validated['warehouse_id'] ?? null,
                 'sale_date' => now(),
                 'subtotal' => $subtotalSum,
                 'tax_rate' => $taxRate,
@@ -167,7 +163,7 @@ class PosController extends Controller
 
     public function receipt($id)
     {
-        $sale = Sale::with(['items.product', 'customer', 'warehouse'])->findOrFail($id);
+        $sale = Sale::with(['items.product', 'customer'])->findOrFail($id);
         return view('admin.pos.receipt', compact('sale'));
     }
 }

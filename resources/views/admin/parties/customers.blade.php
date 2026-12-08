@@ -320,10 +320,6 @@
                         <span class="text-slate-400 block text-[11px]">Credit Limit</span>
                         <span id="modalCreditLimit" class="font-semibold text-slate-800">₹0.00</span>
                     </div>
-                    <div>
-                        <span class="text-slate-400 block text-[11px]">Warehouse ID</span>
-                        <span id="modalWarehouse" class="font-semibold text-slate-800">1</span>
-                    </div>
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 space-y-2">
@@ -355,7 +351,6 @@
             document.getElementById('modalBalance').innerText = '₹' + parseFloat(customer.opening_balance || 0).toLocaleString('en-IN', {minimumFractionDigits: 2});
             document.getElementById('modalCreditPeriod').innerText = (customer.credit_period || 0) + ' Day(s)';
             document.getElementById('modalCreditLimit').innerText = '₹' + parseFloat(customer.credit_limit || 0).toLocaleString('en-IN', {minimumFractionDigits: 2});
-            document.getElementById('modalWarehouse').innerText = customer.warehouse_id || '1';
             document.getElementById('modalBillingAddress').innerText = customer.billing_address || '—';
             document.getElementById('modalShippingAddress').innerText = customer.shipping_address || '—';
 

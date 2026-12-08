@@ -12,7 +12,6 @@ class Customer extends Model
 
     protected $fillable = [
         'profile_image',
-        'warehouse_id',
         'name',
         'phone_number',
         'email',
@@ -31,20 +30,11 @@ class Customer extends Model
         'opening_balance' => 'decimal:2',
         'credit_limit' => 'decimal:2',
         'credit_period' => 'integer',
-        'warehouse_id' => 'integer',
     ];
 
     protected $hidden = [
         'password',
     ];
-
-    /**
-     * Associated warehouse
-     */
-    public function warehouse(): BelongsTo
-    {
-        return $this->belongsTo(Warehouse::class, 'warehouse_id');
-    }
 
     /**
      * Get image url or placeholder avatar

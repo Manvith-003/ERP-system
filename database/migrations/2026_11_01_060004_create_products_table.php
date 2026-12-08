@@ -21,7 +21,6 @@ return new class extends Migration
             $table->foreignId('category_id')->nullable()->constrained('categories')->nullOnDelete();
             $table->foreignId('brand_id')->nullable()->constrained('brands')->nullOnDelete();
             $table->foreignId('unit_id')->nullable()->constrained('units')->nullOnDelete();
-            $table->string('warehouse')->default('1');
             $table->decimal('purchase_price', 15, 2)->default(0);
             $table->string('purchase_tax_type')->default('without_tax');
             $table->decimal('sales_price', 15, 2)->default(0);

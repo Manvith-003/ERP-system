@@ -13,7 +13,6 @@ class Sale extends Model
         'invoice_number',
         'customer_id',
         'customer_name',
-        'warehouse_id',
         'sale_date',
         'subtotal',
         'tax_rate',
@@ -46,11 +45,6 @@ class Sale extends Model
     public function customer()
     {
         return $this->belongsTo(Customer::class);
-    }
-
-    public function warehouse()
-    {
-        return $this->belongsTo(Warehouse::class);
     }
 
     public function items()

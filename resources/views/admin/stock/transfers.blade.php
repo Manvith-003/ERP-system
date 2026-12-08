@@ -68,13 +68,13 @@
                     </a>
                     <div>
                         <h1 class="text-2xl font-bold text-slate-900 leading-tight">Stock Transfer</h1>
-                        <p class="text-xs text-slate-500 mt-0.5">Move inventory between regional warehouses, transit logs, and incoming receipts.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Move inventory, transit logs, and incoming receipts.</p>
                     </div>
                 </div>
 
                 <!-- Filters & Action Buttons (Below Title) -->
                 <div class="space-y-3">
-                    <!-- Filters Row: Search, Warehouse & Date Picker -->
+                    <!-- Filters Row: Search & Date Picker -->
                     <form method="GET" action="{{ route('admin.stock-transfer') }}" class="flex flex-wrap items-center gap-2.5">
                         <!-- Search by Invoice Number -->
                         <div class="relative w-full sm:w-56">
@@ -93,24 +93,7 @@
                             </div>
                         </div>
 
-                        <!-- Select Warehouse -->
-                        <div class="relative w-full sm:w-44" id="warehouseFilterWrapper">
-                            <select name="warehouse_id" onchange="this.form.submit()" class="w-full h-9 pl-3 pr-8 text-xs rounded-md border border-slate-300 bg-white text-slate-700 focus:outline-none focus:border-blue-500 shadow-2xs cursor-pointer appearance-none">
-                                <option value="">Select Warehouse...</option>
-                                @foreach($warehouses as $wh)
-                                    <option value="{{ $wh->id }}" {{ request('warehouse_id') == $wh->id ? 'selected' : '' }}>
-                                        {{ $wh->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                </svg>
-                            </div>
-                        </div>
-
-                        @if(request()->anyFilled(['search', 'warehouse_id', 'start_date', 'end_date']))
+                        @if(request()->anyFilled(['search', 'start_date', 'end_date']))
                         <a href="{{ route('admin.stock-transfer') }}" class="text-xs text-rose-600 hover:text-rose-800 font-semibold px-2 py-1">
                             Reset Filters
                         </a>
@@ -161,7 +144,6 @@
                                         <input type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer">
                                     </th>
                                     <th class="py-3 px-4 min-w-[150px]">Invoice Number</th>
-                                    <th class="py-3 px-4 min-w-[160px]">Warehouse</th>
                                     <th class="py-3 px-4 min-w-[150px]">Stock Transfer Date</th>
                                     <th class="py-3 px-4 min-w-[160px]">Stock Transfer Status</th>
                                     <th class="py-3 px-4 min-w-[130px] text-right">Total Amount</th>
@@ -179,12 +161,6 @@
                                     </td>
                                     <td class="py-4 px-4 font-mono font-bold text-blue-600">
                                         {{ $transfer->invoice_number }}
-                                    </td>
-                                    <td class="py-4 px-4 font-medium text-slate-800">
-                                        {{ $transfer->fromWarehouse->name ?? 'Default Warehouse' }}
-                                        @if($transfer->toWarehouse)
-                                            <span class="text-slate-400 font-normal"> &rarr; {{ $transfer->toWarehouse->name }}</span>
-                                        @endif
                                     </td>
                                     <td class="py-4 px-4 text-slate-600 whitespace-nowrap">
                                         {{ $transfer->transfer_date ? $transfer->transfer_date->format('d-m-Y h:i a') : '-' }}
@@ -272,11 +248,9 @@
             btn.classList.add('active');
 
             const addBtn = document.getElementById('btnAddNewTransfer');
-            const whFilter = document.getElementById('warehouseFilterWrapper');
 
             if (tab === 'received') {
                 if (addBtn) addBtn.style.display = 'none';
-                if (whFilter) whFilter.style.display = 'none';
             } else {
                 if (addBtn) addBtn.style.display = '';
                 if (whFilter) whFilter.style.display = '';

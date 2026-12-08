@@ -16,7 +16,6 @@ return new class extends Migration
             $table->string('invoice_number')->unique();
             $table->foreignId('customer_id')->nullable()->constrained()->nullOnDelete();
             $table->string('customer_name')->default('Walk In Customer');
-            $table->foreignId('warehouse_id')->nullable()->constrained()->nullOnDelete();
             $table->dateTime('sale_date');
             $table->decimal('subtotal', 15, 2)->default(0);
             $table->decimal('tax_rate', 8, 2)->default(0);

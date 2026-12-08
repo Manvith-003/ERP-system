@@ -11,7 +11,6 @@ class StockAdjustment extends Model
 
     protected $fillable = [
         'product_id',
-        'warehouse_id',
         'previous_stock',
         'type',
         'quantity',
@@ -23,8 +22,4 @@ class StockAdjustment extends Model
         return $this->belongsTo(Product::class);
     }
 
-    public function warehouse()
-    {
-        return $this->belongsTo(Warehouse::class);
-    }
 }

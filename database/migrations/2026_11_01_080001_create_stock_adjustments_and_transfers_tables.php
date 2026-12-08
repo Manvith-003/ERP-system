@@ -14,7 +14,6 @@ return new class extends Migration
         Schema::create('stock_adjustments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained()->cascadeOnDelete();
-            $table->unsignedBigInteger('warehouse_id')->nullable();
             $table->integer('previous_stock')->default(0);
             $table->enum('type', ['Add', 'Subtract'])->default('Add');
             $table->integer('quantity')->default(1);
@@ -25,8 +24,6 @@ return new class extends Migration
         Schema::create('stock_transfers', function (Blueprint $table) {
             $table->id();
             $table->string('invoice_number')->unique();
-            $table->unsignedBigInteger('from_warehouse_id')->nullable();
-            $table->unsignedBigInteger('to_warehouse_id')->nullable();
             $table->dateTime('transfer_date');
             $table->string('status')->default('completed'); // pending, completed, in_transit
             $table->decimal('total_amount', 15, 2)->default(0);

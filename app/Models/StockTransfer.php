@@ -11,8 +11,6 @@ class StockTransfer extends Model
 
     protected $fillable = [
         'invoice_number',
-        'from_warehouse_id',
-        'to_warehouse_id',
         'transfer_date',
         'status',
         'total_amount',
@@ -38,16 +36,6 @@ class StockTransfer extends Model
         'shipping' => 'decimal:2',
         'grand_total' => 'decimal:2',
     ];
-
-    public function fromWarehouse()
-    {
-        return $this->belongsTo(Warehouse::class, 'from_warehouse_id');
-    }
-
-    public function toWarehouse()
-    {
-        return $this->belongsTo(Warehouse::class, 'to_warehouse_id');
-    }
 
     public function items()
     {

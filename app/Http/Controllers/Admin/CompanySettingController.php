@@ -17,10 +17,9 @@ class CompanySettingController extends Controller
     public function edit(): View
     {
         $settings = Setting::pluck('value', 'key')->toArray();
-        $warehouses = \App\Models\Warehouse::orderBy('name')->get();
         $currencies = \App\Models\Currency::orderBy('name')->get();
 
-        return view('admin.settings.company', compact('settings', 'warehouses', 'currencies'));
+        return view('admin.settings.company', compact('settings', 'currencies'));
     }
 
     /**
@@ -37,7 +36,6 @@ class CompanySettingController extends Controller
             'left_sidebar_theme' => ['nullable', 'string', 'in:dark,light'],
             'primary_color' => ['nullable', 'string', 'max:20'],
             'currency' => ['required', 'string', 'max:20'],
-            'warehouse' => ['required', 'string', 'max:50'],
             'auto_detect_timezone' => ['nullable', 'boolean'],
             'default_timezone' => ['required', 'string', 'max:100'],
             'date_format' => ['required', 'string', 'max:50'],
@@ -70,7 +68,6 @@ class CompanySettingController extends Controller
             'left_sidebar_theme',
             'primary_color',
             'currency',
-            'warehouse',
             'default_timezone',
             'date_format',
             'time_format',

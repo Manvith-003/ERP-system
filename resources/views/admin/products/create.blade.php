@@ -93,30 +93,6 @@
 
                     <!-- 2. Basic Information Details -->
                     <div class="space-y-5">
-                        <!-- Warehouse -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                <span class="text-rose-500">*</span> Warehouse
-                            </label>
-                            <div class="flex items-center gap-2">
-                                <div class="relative flex-1">
-                                    <select name="warehouse" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]">
-                                        <option value="1" selected>One Planet Technologies LLP</option>
-                                        <option value="2">Main Central Warehouse</option>
-                                    </select>
-                                    <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                        </svg>
-                                    </div>
-                                </div>
-                                <button type="button" class="w-[42px] h-[42px] border border-slate-300 rounded hover:border-blue-500 hover:bg-blue-50/30 flex items-center justify-center text-slate-700 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer" title="Add Warehouse">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
 
                         <!-- Name & Slug -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -295,8 +271,8 @@
                             <h3 class="text-sm font-bold text-slate-900">Price & Tax</h3>
                         </div>
 
-                        <!-- Row 1: Tax, Opening Stock, Opening Stock Date -->
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <!-- Row 1: Tax, Total Liters, ml per Unit, Total Units, Opening Stock Date -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-800 mb-1.5">Tax</label>
                                 <div class="flex items-center gap-2">
@@ -322,12 +298,38 @@
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Opening Stock</label>
+                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Total Liters</label>
+                                <input 
+                                    type="number" 
+                                    name="total_liters" 
+                                    id="total_liters"
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="e.g. 10" 
+                                    class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
+                                >
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">ml per Unit</label>
+                                <input 
+                                    type="number" 
+                                    name="ml_per_unit" 
+                                    id="ml_per_unit"
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="e.g. 500" 
+                                    class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
+                                >
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Total Units</label>
                                 <input 
                                     type="number" 
                                     name="opening_stock" 
+                                    id="opening_stock"
                                     value="0" 
-                                    class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
+                                    readonly
+                                    class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none placeholder:text-slate-400 text-slate-800 bg-slate-50 font-semibold shadow-2xs transition-colors h-[42px] cursor-not-allowed"
                                 >
                             </div>
                             <div>
@@ -347,6 +349,26 @@
                                 </div>
                             </div>
                         </div>
+                        <script>
+                            document.addEventListener('DOMContentLoaded', function () {
+                                const totalLitersInput = document.getElementById('total_liters');
+                                const mlPerUnitInput = document.getElementById('ml_per_unit');
+                                const totalUnitsInput = document.getElementById('opening_stock');
+
+                                function calculateTotalUnits() {
+                                    const liters = parseFloat(totalLitersInput.value) || 0;
+                                    const mlPerUnit = parseFloat(mlPerUnitInput.value) || 0;
+                                    if (liters > 0 && mlPerUnit > 0) {
+                                        totalUnitsInput.value = Math.floor((liters * 1000) / mlPerUnit);
+                                    } else {
+                                        totalUnitsInput.value = 0;
+                                    }
+                                }
+
+                                totalLitersInput.addEventListener('input', calculateTotalUnits);
+                                mlPerUnitInput.addEventListener('input', calculateTotalUnits);
+                            });
+                        </script>
 
                         <!-- Row 2: Purchase Price, Sales Price, MRP -->
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">

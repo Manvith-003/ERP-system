@@ -58,7 +58,7 @@
                     </a>
                     <div>
                         <h1 class="text-2xl font-bold text-slate-900 leading-tight">General Settings</h1>
-                        <p class="text-xs text-slate-500 mt-0.5">Manage global business configurations, company profile, warehouses, and system parameters.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Manage global business configurations, company profile, and system parameters.</p>
                     </div>
                 </div>
 
@@ -104,19 +104,6 @@
                         <div class="min-w-0 flex-1">
                             <h3 class="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Profile</h3>
                             <p class="text-xs text-slate-500 mt-1 leading-relaxed">Manage your personal admin account, credentials, and profile details.</p>
-                        </div>
-                    </a>
-
-                    <!-- 3. Warehouses -->
-                    <a href="{{ route('admin.settings.warehouses.index') }}" class="settings-card group flex items-start gap-4 p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-blue-300 transition-all cursor-pointer">
-                        <div class="w-12 h-12 rounded-xl bg-[#2563eb] text-white flex items-center justify-center shrink-0 group-hover:bg-[#1d4ed8] group-hover:scale-105 transition-all shadow-xs">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                            </svg>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <h3 class="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Warehouses</h3>
-                            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Set up, organize and monitor physical storage warehouses and branches.</p>
                         </div>
                     </a>
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
-use App\Models\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +18,7 @@ class SupplierController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = Supplier::with('warehouse');
+        $query = Supplier::query();
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
@@ -45,7 +44,7 @@ class SupplierController extends Controller
      */
     public function apiIndex(Request $request): JsonResponse
     {
-        $query = Supplier::with('warehouse');
+        $query = Supplier::query();
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
@@ -69,8 +68,7 @@ class SupplierController extends Controller
      */
     public function create(): View
     {
-        $warehouses = Warehouse::where('status', true)->orderBy('name')->get();
-        return view('admin.parties.create-supplier', compact('warehouses'));
+        return view('admin.parties.create-supplier');
     }
 
     /**
@@ -79,7 +77,6 @@ class SupplierController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'warehouse_id' => 'nullable|exists:warehouses,id',
             'name' => 'required|string|max:255',
             'phone_number' => 'required|string|max:50',
             'email' => 'nullable|email|max:255',
@@ -120,7 +117,6 @@ class SupplierController extends Controller
      */
     public function show(Supplier $supplier): View
     {
-        $supplier->load('warehouse');
         return view('admin.parties.show-supplier', compact('supplier'));
     }
 
@@ -129,8 +125,7 @@ class SupplierController extends Controller
      */
     public function edit(Supplier $supplier): View
     {
-        $warehouses = Warehouse::where('status', true)->orderBy('name')->get();
-        return view('admin.parties.edit-supplier', compact('supplier', 'warehouses'));
+        return view('admin.parties.edit-supplier', compact('supplier'));
     }
 
     /**
@@ -139,7 +134,6 @@ class SupplierController extends Controller
     public function update(Request $request, Supplier $supplier): RedirectResponse
     {
         $validated = $request->validate([
-            'warehouse_id' => 'nullable|exists:warehouses,id',
             'name' => 'required|string|max:255',
             'phone_number' => 'required|string|max:50',
             'email' => 'nullable|email|max:255',

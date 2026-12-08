@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\StockTransfer;
 use App\Models\StockTransferItem;
-use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -13,15 +12,11 @@ class StockTransferController extends Controller
 {
     public function index(Request $request)
     {
-        $query = StockTransfer::with(['fromWarehouse', 'toWarehouse', 'items.product'])->latest('transfer_date');
+        $query = StockTransfer::with(['items.product'])->latest('transfer_date');
 
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where('invoice_number', 'like', "%{$search}%");
-        }
-
-        if ($request->filled('warehouse_id')) {
-            $query->where('from_warehouse_id', $request->warehouse_id);
         }
 
         if ($request->filled('start_date') && $request->filled('end_date')) {
@@ -29,30 +24,26 @@ class StockTransferController extends Controller
         }
 
         $transfers = $query->paginate(15)->withQueryString();
-        $warehouses = Warehouse::where('status', true)->get();
 
         $totalAmountSum = $transfers->sum('grand_total');
         $paidAmountSum = $transfers->sum('paid_amount');
         $dueAmountSum = $transfers->sum('due_amount');
 
-        return view('admin.stock.transfers', compact('transfers', 'warehouses', 'totalAmountSum', 'paidAmountSum', 'dueAmountSum'));
+        return view('admin.stock.transfers', compact('transfers', 'totalAmountSum', 'paidAmountSum', 'dueAmountSum'));
     }
 
     public function create()
     {
-        $warehouses = Warehouse::where('status', true)->get();
         $products = Product::where('status', true)->get();
         $nextInvoice = 'ST-' . strtoupper(uniqid());
 
-        return view('admin.stock.create-transfer', compact('warehouses', 'products', 'nextInvoice'));
+        return view('admin.stock.create-transfer', compact('products', 'nextInvoice'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'invoice_number' => 'nullable|string|max:100|unique:stock_transfers,invoice_number',
-            'warehouse_id' => 'required|exists:warehouses,id',
-            'to_warehouse_id' => 'nullable|exists:warehouses,id',
             'transfer_date' => 'required',
             'status' => 'required|in:pending,completed,in_transit',
             'items' => 'required|array|min:1',
@@ -110,8 +101,6 @@ class StockTransferController extends Controller
 
             $transfer = StockTransfer::create([
                 'invoice_number' => $invoiceNumber,
-                'from_warehouse_id' => $validated['warehouse_id'],
-                'to_warehouse_id' => $validated['to_warehouse_id'] ?? null,
                 'transfer_date' => $transferDate,
                 'status' => $validated['status'],
                 'total_amount' => $subtotalSum,
