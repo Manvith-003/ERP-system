@@ -147,13 +147,14 @@
             </div>
         </div>
 
-        <!-- 6. Stock Transfer -->
+        {{-- 6. Stock Transfer (hidden - not using warehouses)
         <a href="{{ route('admin.stock-transfer') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.stock-transfer*') ? 'active font-semibold' : '' }}">
             <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
             </svg>
             <span>Stock Transfer</span>
         </a>
+        --}}
 
         <!-- 7. Stock Adjustment -->
         <a href="{{ route('admin.stock-adjustment') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.stock-adjustment*') ? 'active font-semibold' : '' }}">

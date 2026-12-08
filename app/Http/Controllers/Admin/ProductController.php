@@ -140,7 +140,12 @@ class ProductController extends Controller
     public function show($id)
     {
         $product = Product::with(['category', 'brand', 'unit'])->findOrFail($id);
-        return response()->json($product);
+
+        if (request()->wantsJson()) {
+            return response()->json($product);
+        }
+
+        return view('admin.products.show', compact('product'));
     }
 
     public function edit($id)
@@ -148,7 +153,7 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
         $categories = Category::where('status', true)->orderBy('name')->get();
         $brands = Brand::where('status', true)->orderBy('name')->get();
-        $units = Unit::where('status', true)->orderBy('name')->get();
+        $units = Unit::orderBy('name')->get();
 
         return view('admin.products.edit', compact('product', 'categories', 'brands', 'units'));
     }
@@ -243,6 +248,14 @@ class ProductController extends Controller
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Product updated successfully', 'product' => $product]);
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Product updated successfully',
+                'redirect' => route('admin.products.index'),
+            ]);
         }
 
         return redirect()->route('admin.products.index')->with('success', 'Product updated successfully');

@@ -1,0 +1,2 @@
+mkdir -p storage/app/public
+ln -s ../storage/app/public public_html/storage

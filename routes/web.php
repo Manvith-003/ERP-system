@@ -121,6 +121,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
             // Products JSON API (Search, Barcode picker, etc.)
             Route::get('/api/products', [\App\Http\Controllers\Admin\ProductController::class, 'apiIndex'])->name('api');
+
+            // Product Details (JSON for modal)
+            Route::get('/{id}', [\App\Http\Controllers\Admin\ProductController::class, 'show'])->name('show');
         });
 
         Route::prefix('sales')->name('sales.')->group(function () {
