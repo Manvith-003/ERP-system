@@ -67,42 +67,45 @@
                     @csrf
                     @method('PUT')
                     
-                    <!-- 1. Product Type Selector (Dropdown matching screenshot) -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                            <span class="text-rose-500">*</span> Product Type
-                        </label>
-                        <div class="relative w-full">
-                            <select 
-                                id="productTypeSelect" 
-                                name="product_type" 
-                                class="w-full text-xs px-3.5 py-2.5 rounded border border-blue-400 focus:outline-none focus:border-blue-600 text-slate-800 bg-white shadow-2xs appearance-none pr-8 cursor-pointer h-[42px]"
-                                onchange="onProductTypeChange(this.value)"
-                                required
-                            >
-                                <option value="single" {{ old('product_type', $product->product_type) === 'single' ? 'selected' : '' }}>Single Type Product</option>
-                                <option value="variant" {{ old('product_type', $product->product_type) === 'variant' ? 'selected' : '' }}>Variant Type Product</option>
-                            </select>
-                            <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                </svg>
+                    <!-- 1. Product Type & Bulk Product Selector -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
+                                <span class="text-rose-500">*</span> Product Type
+                            </label>
+                            <div class="relative w-full">
+                                <select 
+                                    id="productTypeSelect" 
+                                    name="product_type" 
+                                    class="w-full text-xs px-3.5 py-2.5 rounded border border-blue-400 focus:outline-none focus:border-blue-600 text-slate-800 bg-white shadow-2xs appearance-none pr-8 cursor-pointer h-[42px]"
+                                    onchange="onProductTypeChange(this.value)"
+                                    required
+                                >
+                                    <option value="single" {{ old('product_type', $product->product_type) === 'single' ? 'selected' : '' }}>Single Type Product</option>
+                                    <option value="variant" {{ old('product_type', $product->product_type) === 'variant' ? 'selected' : '' }}>Variant Type Product</option>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- 1b. Bulk Product Selector -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-800 mb-1.5">Bulk Product (Optional)</label>
-                        <select name="bulk_product_id" id="bulk_product_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs h-[42px]" onchange="onBulkProductSelect(this)">
-                            <option value="" data-remaining="0">-- None (Manual Stock) --</option>
-                            @foreach($bulkProducts ?? [] as $bp)
-                                <option value="{{ $bp->id }}" data-remaining="{{ $bp->remaining_ml }}" {{ old('bulk_product_id', $product->bulk_product_id) == $bp->id ? 'selected' : '' }}>
-                                    {{ $bp->name }} ({{ number_format((float)$bp->remaining_ml, 0) }} ml / {{ number_format((float)$bp->remaining_ml / 1000, 2) }} L left)
-                                </option>
-                            @endforeach
-                        </select>
-                        <span id="bulkRemainingInfo" class="text-[11px] text-blue-600 mt-1 block hidden"></span>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
+                                <span class="text-rose-500">*</span> Bulk Product
+                            </label>
+                            <select name="bulk_product_id" id="bulk_product_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs h-[42px]" onchange="onBulkProductSelect(this)" required>
+                                <option value="" data-remaining="0" disabled>Select Bulk Product...</option>
+                                @foreach($bulkProducts ?? [] as $bp)
+                                    <option value="{{ $bp->id }}" data-remaining="{{ $bp->remaining_ml }}" {{ old('bulk_product_id', $product->bulk_product_id) == $bp->id ? 'selected' : '' }}>
+                                        {{ $bp->name }} ({{ number_format((float)$bp->remaining_ml, 0) }} ml / {{ number_format((float)$bp->remaining_ml / 1000, 2) }} L left)
+                                    </option>
+                                @endforeach
+                            </select>
+                            <span id="bulkRemainingInfo" class="text-[11px] text-blue-600 mt-1 block hidden"></span>
+                        </div>
                     </div>
 
                     <!-- 2. Basic Information Details -->
