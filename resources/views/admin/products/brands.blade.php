@@ -174,17 +174,18 @@
                                         {{ $brand->created_at ? $brand->created_at->format('d M Y') : '—' }}
                                     </td>
                                     <td class="py-4 px-4">
-                                        @if($brand->status === 'enabled')
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                                Enabled
-                                            </span>
-                                        @else
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                                <svg class="w-3 h-3 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
-                                                Disabled
-                                            </span>
-                                        @endif
+                                        @php $isEnabled = $brand->status === 'enabled'; @endphp
+                                        <form action="{{ route('admin.products.brands.toggle-status', $brand->id) }}" method="POST" class="inline-flex items-center">
+                                            @csrf
+                                            <button type="submit" title="{{ $isEnabled ? 'Click to Disable' : 'Click to Enable' }}" class="inline-flex items-center gap-2 cursor-pointer focus:outline-none">
+                                                <span class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 {{ $isEnabled ? 'bg-emerald-500' : 'bg-slate-300' }}">
+                                                    <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 {{ $isEnabled ? 'translate-x-4.5' : 'translate-x-0.5' }}"></span>
+                                                </span>
+                                                <span class="text-[11px] font-semibold {{ $isEnabled ? 'text-emerald-700' : 'text-slate-500' }}">
+                                                    {{ $isEnabled ? 'Enabled' : 'Disabled' }}
+                                                </span>
+                                            </button>
+                                        </form>
                                     </td>
                                     <td class="py-4 px-4">
                                         <div class="flex items-center justify-center gap-1.5">

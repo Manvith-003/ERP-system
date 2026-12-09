@@ -54,7 +54,13 @@
         </div>
         <div class="info-row">
             <span class="label">Payment:</span>
-            <span class="val">{{ strtoupper($sale->payment_method) }}</span>
+            <span class="val">
+                @if($sale->payment_method === 'split' && !empty($sale->payment_details))
+                    SPLIT (@foreach($sale->payment_details as $idx => $pd){{ $idx > 0 ? ' + ' : '' }}{{ strtoupper($pd['method']) }}: Rs {{ number_format((float)$pd['amount'], 2) }}@endforeach)
+                @else
+                    {{ strtoupper($sale->payment_method) }}
+                @endif
+            </span>
         </div>
 
         <table>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\Offer;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -32,13 +33,16 @@ class PosController extends Controller
                     'category_name' => $p->category ? $p->category->name : 'General',
                     'sales_price' => (float) ($p->sales_price ?? 0),
                     'stock' => (int) ($p->opening_stock ?? 0),
+                    'product_type' => $p->product_type ?? 'single',
+                    'variants' => is_array($p->variants) ? $p->variants : [],
                     'image' => $p->image ? asset('storage/' . $p->image) : null,
                 ];
             });
 
         $recentSales = Sale::with('items')->latest()->take(10)->get();
+        $offers = Offer::where('status', true)->orderBy('buy_qty')->get();
 
-        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales'));
+        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers'));
     }
 
     public function store(Request $request)
@@ -48,11 +52,16 @@ class PosController extends Controller
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
+            'items.*.variant_index' => 'nullable|integer|min:0',
             'tax_rate' => 'nullable|numeric|min:0',
             'discount_rate' => 'nullable|numeric|min:0',
             'shipping_cost' => 'nullable|numeric|min:0',
             'paid_amount' => 'nullable|numeric|min:0',
-            'payment_method' => 'nullable|string|in:cash,card,upi,bank',
+            'offer_id' => 'nullable|exists:offers,id',
+            'payment_method' => 'nullable|string|in:cash,card,upi,bank,split',
+            'payment_details' => 'nullable|array',
+            'payment_details.*.method' => 'required_with:payment_details|string|in:cash,card,upi,bank',
+            'payment_details.*.amount' => 'required_with:payment_details|numeric|min:0',
             'notes' => 'nullable|string|max:1000',
         ]);
 
@@ -72,36 +81,101 @@ class PosController extends Controller
             foreach ($validated['items'] as $item) {
                 $product = Product::findOrFail($item['product_id']);
                 $qty = (int) $item['quantity'];
+                $vIdx = isset($item['variant_index']) ? (int) $item['variant_index'] : null;
 
-                if (($product->opening_stock ?? 0) < $qty) {
-                    throw new \Exception("Insufficient stock for {$product->name}. Available: {$product->opening_stock}");
+                if ($vIdx !== null && $product->product_type === 'variant' && is_array($product->variants) && isset($product->variants[$vIdx])) {
+                    $variants = $product->variants;
+                    $v = $variants[$vIdx];
+                    $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
+
+                    if ($vUnits < $qty) {
+                        throw new \Exception("Insufficient stock for {$product->name} ({$v['size_name']}). Available: {$vUnits}");
+                    }
+
+                    $price = (float) ($v['sales_price'] ?? $product->sales_price);
+                    $rowSubtotal = $price * $qty;
+                    $subtotalSum += $rowSubtotal;
+
+                    $itemsData[] = [
+                        'product_id' => $product->id,
+                        'product_name' => $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')',
+                        'item_code' => $v['item_code'] ?? $product->item_code,
+                        'quantity' => $qty,
+                        'unit_price' => $price,
+                        'subtotal' => $rowSubtotal,
+                    ];
+
+                    $newVUnits = $vUnits - $qty;
+                    $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
+                    $variants[$vIdx]['total_units'] = $newVUnits;
+                    if ($vMlPerUnit > 0) {
+                        $variants[$vIdx]['total_ml'] = $newVUnits * $vMlPerUnit;
+                    }
+                    $product->variants = $variants;
+                    $product->opening_stock = max(0, (int) $product->opening_stock - $qty);
+                    $product->save();
+                } else {
+                    if (($product->opening_stock ?? 0) < $qty) {
+                        throw new \Exception("Insufficient stock for {$product->name}. Available: {$product->opening_stock}");
+                    }
+
+                    $price = (float) $product->sales_price;
+                    $rowSubtotal = $price * $qty;
+                    $subtotalSum += $rowSubtotal;
+
+                    $itemsData[] = [
+                        'product_id' => $product->id,
+                        'product_name' => $product->name,
+                        'item_code' => $product->item_code,
+                        'quantity' => $qty,
+                        'unit_price' => $price,
+                        'subtotal' => $rowSubtotal,
+                    ];
+
+                    // Decrement stock
+                    $product->decrement('opening_stock', $qty);
                 }
-
-                $price = (float) $product->sales_price;
-                $rowSubtotal = $price * $qty;
-                $subtotalSum += $rowSubtotal;
-
-                $itemsData[] = [
-                    'product_id' => $product->id,
-                    'product_name' => $product->name,
-                    'item_code' => $product->item_code,
-                    'quantity' => $qty,
-                    'unit_price' => $price,
-                    'subtotal' => $rowSubtotal,
-                ];
-
-                // Decrement stock
-                $product->decrement('opening_stock', $qty);
             }
 
             $taxRate = (float) ($validated['tax_rate'] ?? 0);
             $taxAmount = ($subtotalSum * $taxRate) / 100;
             $discountRate = (float) ($validated['discount_rate'] ?? 0);
             $discountAmount = ($subtotalSum * $discountRate) / 100;
+
+            if (!empty($validated['offer_id'])) {
+                $offer = Offer::where('status', true)->find($validated['offer_id']);
+                if ($offer) {
+                    $unitPrices = [];
+                    foreach ($itemsData as $row) {
+                        if ($offer->product_id && (int)$row['product_id'] !== (int)$offer->product_id) {
+                            continue;
+                        }
+                        for ($k = 0; $k < (int)$row['quantity']; $k++) {
+                            $unitPrices[] = (float)$row['unit_price'];
+                        }
+                    }
+                    sort($unitPrices);
+                    $groupSize = $offer->buy_qty + $offer->get_qty;
+                    $freeCount = $groupSize > 0 ? (int)(floor(count($unitPrices) / $groupSize) * $offer->get_qty) : 0;
+                    $offerDiscount = 0;
+                    for ($i = 0; $i < $freeCount && $i < count($unitPrices); $i++) {
+                        $offerDiscount += $unitPrices[$i];
+                    }
+                    $discountAmount += $offerDiscount;
+                }
+            }
+
             $shippingCost = (float) ($validated['shipping_cost'] ?? 0);
 
             $grandTotal = max(0, $subtotalSum + $taxAmount + $shippingCost - $discountAmount);
-            $paidAmount = isset($validated['paid_amount']) ? (float) $validated['paid_amount'] : $grandTotal;
+
+            $paymentDetails = null;
+            if (($validated['payment_method'] ?? 'cash') === 'split' && !empty($validated['payment_details'])) {
+                $paymentDetails = array_values(array_filter($validated['payment_details'], fn ($p) => (float) ($p['amount'] ?? 0) > 0));
+                $paidAmount = array_reduce($paymentDetails, fn ($carry, $p) => $carry + (float) $p['amount'], 0.0);
+            } else {
+                $paidAmount = isset($validated['paid_amount']) ? (float) $validated['paid_amount'] : $grandTotal;
+            }
             $changeAmount = max(0, $paidAmount - $grandTotal);
 
             $invoiceNumber = 'POS-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
@@ -121,6 +195,7 @@ class PosController extends Controller
                 'paid_amount' => $paidAmount,
                 'change_amount' => $changeAmount,
                 'payment_method' => $validated['payment_method'] ?? 'cash',
+                'payment_details' => $paymentDetails,
                 'payment_status' => $paidAmount >= $grandTotal ? 'paid' : 'partial',
                 'status' => 'completed',
                 'notes' => $validated['notes'] ?? null,
@@ -150,6 +225,7 @@ class PosController extends Controller
                     'paid_amount' => $sale->paid_amount,
                     'change_amount' => $sale->change_amount,
                     'payment_method' => strtoupper($sale->payment_method),
+                    'payment_details' => $sale->payment_details,
                 ]
             ]);
         } catch (\Exception $e) {

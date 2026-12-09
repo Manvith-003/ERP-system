@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\BulkProduct;
 use App\Models\Category;
 use App\Models\Brand;
 use App\Models\Unit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
@@ -42,8 +44,9 @@ class ProductController extends Controller
         $categories = Category::where('status', 'enabled')->orWhere('status', 1)->orderBy('name')->get();
         $brands = Brand::where('status', 'enabled')->orWhere('status', 1)->orderBy('name')->get();
         $units = Unit::orderBy('name')->get();
+        $bulkProducts = BulkProduct::where('status', true)->where('remaining_ml', '>', 0)->orderBy('name')->get();
 
-        return view('admin.products.create', compact('categories', 'brands', 'units'));
+        return view('admin.products.create', compact('categories', 'brands', 'units', 'bulkProducts'));
     }
 
     public function printBarcode()
@@ -62,6 +65,7 @@ class ProductController extends Controller
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
+            'bulk_product_id' => 'required|exists:bulk_products,id',
             'purchase_price' => 'nullable|numeric|min:0',
             'purchase_tax_type' => 'nullable|string',
             'sales_price' => 'nullable|numeric|min:0',
@@ -128,7 +132,51 @@ class ProductController extends Controller
         $validated['return_allowed'] = $request->has('return_allowed') ? $request->boolean('return_allowed') : true;
         $validated['return_window_days'] = $request->filled('return_window_days') ? (int)$request->input('return_window_days') : 7;
 
-        $product = Product::create($validated);
+        $product = DB::transaction(function () use ($validated, $request) {
+            $variants = $request->input('variants', []);
+            $isVariant = ($validated['product_type'] ?? 'single') === 'variant' && is_array($variants) && count($variants) > 0;
+
+            if ($isVariant) {
+                $totalUnitsSum = 0;
+                $totalMlSum = 0;
+                foreach ($variants as $v) {
+                    $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
+                    $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
+                    $vMl = ($vUnits > 0 && $vMlPerUnit > 0) ? ($vUnits * $vMlPerUnit) : (float) ($v['total_ml'] ?? 0);
+                    $totalUnitsSum += $vUnits;
+                    $totalMlSum += $vMl;
+                }
+                $validated['opening_stock'] = $totalUnitsSum;
+                $validated['total_liters'] = $totalMlSum > 0 ? round($totalMlSum / 1000, 2) : ($validated['total_liters'] ?? 0);
+                $validated['variants'] = array_values($variants);
+                if (empty($validated['sales_price']) && isset($variants[0]['sales_price'])) {
+                    $validated['sales_price'] = (float) $variants[0]['sales_price'];
+                }
+                if (empty($validated['mrp']) && isset($variants[0]['mrp'])) {
+                    $validated['mrp'] = (float) $variants[0]['mrp'];
+                }
+                $requiredMl = $totalMlSum;
+            } else {
+                $mlPerUnit = (float) ($request->input('ml_per_unit', 0));
+                $unitsCount = (int) ($request->input('opening_stock', 0));
+                $requiredMl = $mlPerUnit * $unitsCount;
+            }
+
+            if (!empty($validated['bulk_product_id'])) {
+                $bulk = BulkProduct::lockForUpdate()->findOrFail($validated['bulk_product_id']);
+
+                if ($requiredMl <= 0) {
+                    throw new \InvalidArgumentException('Please enter valid ML per Unit and Quantity for the selected bulk product.');
+                }
+                if ($bulk->remaining_ml < $requiredMl) {
+                    throw new \InvalidArgumentException("Insufficient bulk stock. Available: {$bulk->remaining_ml} ml, Required: {$requiredMl} ml.");
+                }
+
+                $bulk->decrement('remaining_ml', $requiredMl);
+            }
+
+            return Product::create($validated);
+        });
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Product created successfully', 'product' => $product]);
@@ -154,8 +202,9 @@ class ProductController extends Controller
         $categories = Category::where('status', true)->orderBy('name')->get();
         $brands = Brand::where('status', true)->orderBy('name')->get();
         $units = Unit::orderBy('name')->get();
+        $bulkProducts = BulkProduct::where('status', true)->orderBy('name')->get();
 
-        return view('admin.products.edit', compact('product', 'categories', 'brands', 'units'));
+        return view('admin.products.edit', compact('product', 'categories', 'brands', 'units', 'bulkProducts'));
     }
 
     public function update(Request $request, $id)
@@ -171,6 +220,7 @@ class ProductController extends Controller
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
+            'bulk_product_id' => 'required|exists:bulk_products,id',
             'purchase_price' => 'nullable|numeric|min:0',
             'purchase_tax_type' => 'nullable|string',
             'sales_price' => 'nullable|numeric|min:0',
@@ -233,18 +283,73 @@ class ProductController extends Controller
             }
         }
 
-        $validated['status'] = $request->boolean('status');
-        $validated['is_featured'] = $request->boolean('is_featured');
-        $validated['is_bestseller'] = $request->boolean('is_bestseller');
-        $validated['is_new_arrival'] = $request->boolean('is_new_arrival');
-        $validated['is_trending'] = $request->boolean('is_trending');
-        $validated['cash_on_delivery'] = $request->boolean('cash_on_delivery');
-        $validated['return_allowed'] = $request->boolean('return_allowed');
+        $validated['status'] = $request->has('status') ? $request->boolean('status') : ($product->status ?: true);
+        if ($request->has('is_featured')) $validated['is_featured'] = $request->boolean('is_featured');
+        if ($request->has('is_bestseller')) $validated['is_bestseller'] = $request->boolean('is_bestseller');
+        if ($request->has('is_new_arrival')) $validated['is_new_arrival'] = $request->boolean('is_new_arrival');
+        if ($request->has('is_trending')) $validated['is_trending'] = $request->boolean('is_trending');
+        if ($request->has('cash_on_delivery')) $validated['cash_on_delivery'] = $request->boolean('cash_on_delivery');
+        if ($request->has('return_allowed')) $validated['return_allowed'] = $request->boolean('return_allowed');
         if ($request->filled('return_window_days')) {
             $validated['return_window_days'] = (int)$request->input('return_window_days');
         }
 
-        $product->update($validated);
+        DB::transaction(function () use ($product, $validated, $request) {
+            $variants = $request->input('variants', []);
+            if (($validated['product_type'] ?? $product->product_type) === 'variant' && is_array($variants) && count($variants) > 0) {
+                $totalUnitsSum = 0;
+                $totalMlSum = 0;
+                foreach ($variants as $v) {
+                    $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
+                    $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
+                    $vMl = ($vUnits > 0 && $vMlPerUnit > 0) ? ($vUnits * $vMlPerUnit) : (float) ($v['total_ml'] ?? 0);
+                    $totalUnitsSum += $vUnits;
+                    $totalMlSum += $vMl;
+                }
+                $validated['opening_stock'] = $totalUnitsSum;
+                $validated['total_liters'] = $totalMlSum > 0 ? round($totalMlSum / 1000, 2) : ($validated['total_liters'] ?? 0);
+                $validated['variants'] = array_values($variants);
+            }
+
+            if (!empty($validated['bulk_product_id'])) {
+                if ($product->product_type === 'variant' && !empty($product->variants) && is_array($product->variants)) {
+                    $oldProductMl = 0;
+                    foreach ($product->variants as $ov) {
+                        $ovUnits = (int) ($ov['total_units'] ?? $ov['opening_stock'] ?? 0);
+                        $ovMlPerUnit = (float) ($ov['ml_per_unit'] ?? 0);
+                        $oldProductMl += ($ovUnits > 0 && $ovMlPerUnit > 0) ? ($ovUnits * $ovMlPerUnit) : (float) ($ov['total_ml'] ?? 0);
+                    }
+                } else {
+                    $oldUnits = (int) ($product->opening_stock ?? 0);
+                    $oldMlPerUnit = (float) ($product->ml_per_unit ?? 0);
+                    $oldProductMl = $oldUnits * $oldMlPerUnit;
+                }
+
+                if (($validated['product_type'] ?? $product->product_type) === 'variant' && is_array($variants) && count($variants) > 0) {
+                    $newProductMl = $totalMlSum ?? 0;
+                } else {
+                    $newUnits = (int) ($request->input('opening_stock', $product->opening_stock ?? 0));
+                    $newMlPerUnit = (float) ($request->input('ml_per_unit', $product->ml_per_unit ?? 0));
+                    $newProductMl = $newUnits * $newMlPerUnit;
+                }
+
+                $deltaMl = $newProductMl - $oldProductMl;
+
+                if ($deltaMl != 0) {
+                    $bulk = BulkProduct::lockForUpdate()->findOrFail($validated['bulk_product_id']);
+                    if ($deltaMl > 0) {
+                        if ($bulk->remaining_ml < $deltaMl) {
+                            throw new \InvalidArgumentException("Insufficient bulk stock. Available: {$bulk->remaining_ml} ml, Additional Required: {$deltaMl} ml.");
+                        }
+                        $bulk->decrement('remaining_ml', $deltaMl);
+                    } else {
+                        $bulk->increment('remaining_ml', abs($deltaMl));
+                    }
+                }
+            }
+
+            $product->update($validated);
+        });
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'message' => 'Product updated successfully', 'product' => $product]);
@@ -259,6 +364,15 @@ class ProductController extends Controller
         }
 
         return redirect()->route('admin.products.index')->with('success', 'Product updated successfully');
+    }
+
+    public function toggleStatus($id)
+    {
+        $product = Product::findOrFail($id);
+        $product->status = !$product->status;
+        $product->save();
+
+        return redirect()->back()->with('success', 'Product status updated successfully.');
     }
 
     public function destroy($id)

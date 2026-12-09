@@ -82,6 +82,16 @@
                         </svg>
                         <span>Recent Bills</span>
                     </button>
+                    @if(isset($offers) && $offers->count() > 0)
+                    <select id="posOfferSelect" onchange="calculateCartTotals()" class="text-xs px-3 py-2 rounded-lg border border-blue-200 bg-blue-50/50 text-blue-800 font-semibold focus:outline-none focus:border-blue-500 cursor-pointer ml-2">
+                        <option value="">-- No Offer --</option>
+                        @foreach($offers as $offer)
+                            <option value="{{ $offer->id }}" data-buy="{{ $offer->buy_qty }}" data-get="{{ $offer->get_qty }}" data-product="{{ $offer->product_id ?? '' }}">
+                                {{ $offer->name }} (Buy {{ $offer->buy_qty }} Get {{ $offer->get_qty }})
+                            </option>
+                        @endforeach
+                    </select>
+                    @endif
                 </div>
 
                 <!-- POS Dual Panel Grid Layout -->
@@ -207,12 +217,24 @@
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Method</label>
-                                    <select id="posPaymentMethod" class="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer">
-                                        <option value="cash" selected>Cash</option>
-                                        <option value="card">Card</option>
-                                        <option value="upi">UPI / QR</option>
-                                        <option value="bank">Bank Transfer</option>
-                                    </select>
+                                    <div class="flex items-center gap-1.5">
+                                        <select id="posPaymentMethod" class="flex-1 h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer">
+                                            <option value="cash" selected>Cash</option>
+                                            <option value="card">Card</option>
+                                            <option value="upi">UPI / QR</option>
+                                            <option value="bank">Bank Transfer</option>
+                                        </select>
+                                        <button type="button" id="posSplitToggleBtn" onclick="togglePosSplit()" class="h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer shrink-0">Split</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Inline Split Payment Row (Dynamic 2-4 Methods) -->
+                            <div id="posInlineSplitBox" class="hidden space-y-2.5 p-3 rounded-lg bg-blue-50/50 border border-blue-200">
+                                <div id="posSplitRowsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                                <div class="flex items-center justify-between pt-1">
+                                    <button type="button" id="posAddSplitRowBtn" onclick="addPosSplitRow()" class="px-2.5 py-1 rounded border border-blue-300 bg-white text-blue-700 hover:bg-blue-50 text-[11px] font-semibold cursor-pointer">+ Add Method</button>
+                                    <span id="posSplitSummaryText" class="text-[11px] font-semibold text-slate-600"></span>
                                 </div>
                             </div>
 
@@ -284,6 +306,9 @@
                         <!-- Product Cards Grid (Populated dynamically from backend product data) -->
                         <div id="posProductCatalog" class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 max-h-[620px] overflow-y-auto pos-scroll pr-1">
                             @forelse($products as $p)
+                            @php
+                                $hasVariants = ($p['product_type'] ?? 'single') === 'variant' && !empty($p['variants']);
+                            @endphp
                             <div 
                                 class="pos-product-item group bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-blue-400 p-3 transition-all cursor-pointer flex flex-col justify-between"
                                 data-id="{{ $p['id'] }}"
@@ -292,13 +317,20 @@
                                 data-price="{{ $p['sales_price'] }}"
                                 data-stock="{{ $p['stock'] }}"
                                 data-category="{{ $p['category_id'] }}"
-                                onclick="addProductToCart({{ $p['id'] }}, '{{ addslashes($p['name']) }}', {{ $p['sales_price'] }}, {{ $p['stock'] }}, '{{ $p['item_code'] }}')"
+                                @if($hasVariants)
+                                    onclick="openPosVariantModal({{ $p['id'] }})"
+                                @else
+                                    onclick="addProductToCart({{ $p['id'] }}, '{{ addslashes($p['name']) }}', {{ $p['sales_price'] }}, {{ $p['stock'] }}, '{{ $p['item_code'] }}')"
+                                @endif
                             >
                                 <div>
                                     <div class="flex items-center justify-between mb-2">
                                         <span class="text-[10px] font-bold {{ $p['stock'] > 5 ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50' }} px-2 py-0.5 rounded">
                                             {{ $p['stock'] }} In Stock
                                         </span>
+                                        @if($hasVariants)
+                                            <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">{{ count($p['variants']) }} Sizes</span>
+                                        @endif
                                     </div>
                                     <div class="h-28 rounded-lg bg-slate-50 flex items-center justify-center p-2 mb-2.5 overflow-hidden border border-slate-100">
                                         @if($p['image'])
@@ -311,10 +343,28 @@
                                     </div>
                                     <h4 class="text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors line-clamp-1" title="{{ $p['name'] }}">{{ $p['name'] }}</h4>
                                     <p class="text-[10px] text-slate-400 font-mono mt-0.5">SKU: {{ $p['item_code'] }}</p>
+                                    @if($hasVariants)
+                                        <p class="text-[10px] font-semibold text-emerald-700 mt-1 line-clamp-1">
+                                            @foreach($p['variants'] as $vIdx => $v)
+                                                {{ $vIdx > 0 ? ' · ' : '' }}{{ $v['size_name'] ?? 'Size' }}: {{ (int)($v['total_units'] ?? $v['opening_stock'] ?? 0) }}
+                                            @endforeach
+                                        </p>
+                                    @endif
                                 </div>
                                 <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
-                                    <span class="text-xs font-extrabold text-slate-900">Rs {{ number_format($p['sales_price'], 2) }}</span>
-                                    <span class="text-[10px] text-blue-600 font-bold group-hover:underline">+ Add</span>
+                                    @if($hasVariants)
+                                        @php
+                                            $vPrices = array_map(fn($v) => (float)($v['sales_price'] ?? $p['sales_price']), $p['variants']);
+                                            $minP = min($vPrices);
+                                            $maxP = max($vPrices);
+                                        @endphp
+                                        <span class="text-xs font-extrabold text-slate-900">
+                                            {{ $minP === $maxP ? 'Rs ' . number_format($minP, 2) : 'Rs ' . number_format($minP, 0) . ' - ' . number_format($maxP, 0) }}
+                                        </span>
+                                    @else
+                                        <span class="text-xs font-extrabold text-slate-900">Rs {{ number_format($p['sales_price'], 2) }}</span>
+                                    @endif
+                                    <span class="text-[10px] text-blue-600 font-bold group-hover:underline">{{ $hasVariants ? 'Select Size' : '+ Add' }}</span>
                                 </div>
                             </div>
                             @empty
@@ -351,6 +401,31 @@
                     <div class="text-right">
                         <span class="text-[11px] text-blue-600 block">Items Count</span>
                         <span id="modalItemsCount" class="text-sm font-bold text-blue-900">0</span>
+                    </div>
+                </div>
+
+                <div id="modalSplitPaymentBox" class="hidden space-y-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">Split Payment Breakdown</span>
+                        <span class="text-[11px] text-slate-500">Enter amounts per method</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cash (Rs)</label>
+                            <input type="number" id="splitCash" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">UPI / QR (Rs)</label>
+                            <input type="number" id="splitUpi" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Card (Rs)</label>
+                            <input type="number" id="splitCard" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bank (Rs)</label>
+                            <input type="number" id="splitBank" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                        </div>
                     </div>
                 </div>
 
@@ -499,8 +574,43 @@
         setInterval(updateLiveClock, 1000);
         updateLiveClock();
 
-        function addProductToCart(id, name, price, stock, sku) {
-            const existingItem = cartItems.find(item => item.id === id);
+        function openPosVariantModal(productId) {
+            const p = catalogProducts.find(item => item.id === productId);
+            if (!p || !Array.isArray(p.variants) || p.variants.length === 0) return;
+            const modal = document.getElementById('posVariantModal');
+            document.getElementById('posVariantModalTitle').textContent = p.name + ' — Select Size';
+            const list = document.getElementById('posVariantModalList');
+            list.innerHTML = '';
+            p.variants.forEach((v, idx) => {
+                const vUnits = parseInt(v.total_units ?? v.opening_stock ?? 0);
+                const vPrice = parseFloat(v.sales_price ?? p.sales_price);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.disabled = vUnits < 1;
+                btn.className = 'w-full flex items-center justify-between p-3 rounded-lg border text-xs transition-colors ' + (vUnits > 0 ? 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 cursor-pointer' : 'border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed');
+                btn.innerHTML = `
+                    <div class="text-left">
+                        <span class="font-bold text-slate-800">${v.size_name || 'Size'}</span>
+                        <span class="text-[11px] text-slate-400 block">SKU: ${v.item_code || p.item_code} · ${vUnits} in stock</span>
+                    </div>
+                    <span class="font-extrabold text-blue-600">Rs ${vPrice.toFixed(2)}</span>
+                `;
+                btn.onclick = () => {
+                    addProductToCart(p.id, p.name + ' (' + (v.size_name || 'Size') + ')', vPrice, vUnits, v.item_code || p.item_code, idx);
+                    closePosVariantModal();
+                };
+                list.appendChild(btn);
+            });
+            modal.classList.remove('hidden');
+        }
+
+        function closePosVariantModal() {
+            document.getElementById('posVariantModal').classList.add('hidden');
+        }
+
+        function addProductToCart(id, name, price, stock, sku, variantIndex = null) {
+            const cartKey = variantIndex !== null ? `${id}-${variantIndex}` : `${id}`;
+            const existingItem = cartItems.find(item => item.cartKey === cartKey);
             if (existingItem) {
                 if (existingItem.qty < stock) {
                     existingItem.qty += 1;
@@ -514,7 +624,9 @@
                     return;
                 }
                 cartItems.push({
+                    cartKey: cartKey,
                     id: id,
+                    variantIndex: variantIndex,
                     name: name,
                     sku: sku,
                     price: parseFloat(price),
@@ -525,13 +637,13 @@
             renderPosCart();
         }
 
-        function updateCartQty(id, change) {
-            const item = cartItems.find(i => i.id === id);
+        function updateCartQty(cartKey, change) {
+            const item = cartItems.find(i => i.cartKey === String(cartKey));
             if (!item) return;
 
             item.qty += change;
             if (item.qty <= 0) {
-                removeCartItem(id);
+                removeCartItem(cartKey);
                 return;
             }
             if (item.qty > item.stock) {
@@ -541,8 +653,8 @@
             renderPosCart();
         }
 
-        function removeCartItem(id) {
-            cartItems = cartItems.filter(i => i.id !== id);
+        function removeCartItem(cartKey) {
+            cartItems = cartItems.filter(i => i.cartKey !== String(cartKey));
             renderPosCart();
         }
 
@@ -580,14 +692,14 @@
                         </td>
                         <td class="py-3 px-4 text-center">
                             <div class="inline-flex items-center border border-slate-200 rounded-md bg-white overflow-hidden shadow-2xs">
-                                <button type="button" onclick="updateCartQty(${item.id}, -1)" class="w-6 h-6 flex items-center justify-center hover:bg-slate-100 text-slate-600 font-bold transition-colors cursor-pointer">-</button>
+                                <button type="button" onclick="updateCartQty('${item.cartKey}', -1)" class="w-6 h-6 flex items-center justify-center hover:bg-slate-100 text-slate-600 font-bold transition-colors cursor-pointer">-</button>
                                 <span class="w-8 text-center text-xs font-bold text-slate-800">${item.qty}</span>
-                                <button type="button" onclick="updateCartQty(${item.id}, 1)" class="w-6 h-6 flex items-center justify-center hover:bg-slate-100 text-slate-600 font-bold transition-colors cursor-pointer">+</button>
+                                <button type="button" onclick="updateCartQty('${item.cartKey}', 1)" class="w-6 h-6 flex items-center justify-center hover:bg-slate-100 text-slate-600 font-bold transition-colors cursor-pointer">+</button>
                             </div>
                         </td>
                         <td class="py-3 px-4 text-right font-extrabold text-slate-900">Rs ${subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                         <td class="py-3 px-4 text-center">
-                            <button type="button" onclick="removeCartItem(${item.id})" title="Remove item" class="p-1 rounded text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer">
+                            <button type="button" onclick="removeCartItem('${item.cartKey}')" title="Remove item" class="p-1 rounded text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                 </svg>
@@ -609,7 +721,31 @@
             const shippingCost = parseFloat(document.getElementById('posShippingCost').value) || 0;
 
             const taxAmount = (subtotal * taxPercent) / 100;
-            const discountAmount = (subtotal * discountPercent) / 100;
+            let discountAmount = (subtotal * discountPercent) / 100;
+
+            const offerSelect = document.getElementById('posOfferSelect');
+            if (offerSelect && offerSelect.value) {
+                const opt = offerSelect.options[offerSelect.selectedIndex];
+                const buyQty = parseInt(opt.getAttribute('data-buy') || 0);
+                const getQty = parseInt(opt.getAttribute('data-get') || 0);
+                const targetProductId = opt.getAttribute('data-product') || '';
+
+                const unitPrices = [];
+                cartItems.forEach(item => {
+                    if (targetProductId && String(item.id) !== String(targetProductId)) return;
+                    for (let k = 0; k < item.qty; k++) {
+                        unitPrices.push(parseFloat(item.price) || 0);
+                    }
+                });
+                unitPrices.sort((a, b) => a - b);
+
+                const groupSize = buyQty + getQty;
+                const freeCount = groupSize > 0 ? Math.floor(unitPrices.length / groupSize) * getQty : 0;
+                for (let i = 0; i < freeCount && i < unitPrices.length; i++) {
+                    discountAmount += unitPrices[i];
+                }
+            }
+
             const grandTotal = Math.max(0, subtotal + taxAmount + shippingCost - discountAmount);
 
             document.getElementById('posTaxAmountDisplay').textContent = 'Rs ' + taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -676,14 +812,111 @@
             document.getElementById('modalItemsCount').textContent = cartItems.reduce((acc, i) => acc + i.qty, 0);
             
             const cashInput = document.getElementById('modalCashTendered');
-            cashInput.value = totals.grandTotal.toFixed(2);
-            calculateChangeAmount();
+            const splitBox = document.getElementById('modalSplitPaymentBox');
+            if (splitBox) splitBox.classList.add('hidden');
+
+            if (isPosSplitActive) {
+                const splitSum = getSplitPaymentDetails().reduce((acc, p) => acc + p.amount, 0);
+                if (Math.abs(totals.grandTotal - splitSum) > 0.01) {
+                    alert('Split payment total (Rs ' + splitSum.toFixed(2) + ') must equal Grand Total (Rs ' + totals.grandTotal.toFixed(2) + ').');
+                    return;
+                }
+                cashInput.readOnly = true;
+                cashInput.value = splitSum.toFixed(2);
+                calculateChangeAmount();
+            } else {
+                cashInput.readOnly = false;
+                cashInput.value = totals.grandTotal.toFixed(2);
+                calculateChangeAmount();
+            }
 
             document.getElementById('checkoutModal').classList.remove('hidden');
         }
 
         function closeCheckoutModal() {
             document.getElementById('checkoutModal').classList.add('hidden');
+        }
+
+        let isPosSplitActive = false;
+
+        function togglePosSplit() {
+            isPosSplitActive = !isPosSplitActive;
+            const box = document.getElementById('posInlineSplitBox');
+            const btn = document.getElementById('posSplitToggleBtn');
+            const select = document.getElementById('posPaymentMethod');
+            const container = document.getElementById('posSplitRowsContainer');
+            const totals = calculateCartTotals();
+
+            if (isPosSplitActive) {
+                box.classList.remove('hidden');
+                btn.className = 'w-full h-9 px-3 rounded-lg border border-blue-600 bg-blue-600 text-white text-xs font-bold cursor-pointer';
+                btn.textContent = 'Split Active (Click to Cancel)';
+                select.classList.add('hidden');
+                select.disabled = true;
+                container.innerHTML = '';
+                addPosSplitRow('cash', '');
+                addPosSplitRow('upi', '');
+            } else {
+                box.classList.add('hidden');
+                btn.className = 'h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer shrink-0';
+                btn.textContent = 'Split';
+                select.classList.remove('hidden');
+                select.disabled = false;
+                const payBtn = document.getElementById('posPayNowBtn');
+                if (payBtn) payBtn.disabled = cartItems.length === 0;
+            }
+        }
+
+        function addPosSplitRow(defaultMethod = 'card', defaultAmount = '') {
+            const container = document.getElementById('posSplitRowsContainer');
+            const count = container.querySelectorAll('.split-payment-row').length;
+            if (count >= 4) return;
+
+            const row = document.createElement('div');
+            row.className = 'split-payment-row flex items-center gap-2 min-w-0';
+            row.innerHTML = `
+                <select class="split-method w-28 shrink-0 h-9 px-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-blue-500">
+                    <option value="cash" ${defaultMethod === 'cash' ? 'selected' : ''}>Cash</option>
+                    <option value="upi" ${defaultMethod === 'upi' ? 'selected' : ''}>UPI / QR</option>
+                    <option value="card" ${defaultMethod === 'card' ? 'selected' : ''}>Card</option>
+                    <option value="bank" ${defaultMethod === 'bank' ? 'selected' : ''}>Bank</option>
+                </select>
+                <input type="number" step="0.01" min="0" value="${defaultAmount}" placeholder="Amount (Rs)" oninput="updateSplitSummary()" class="split-amount min-w-0 flex-1 h-9 px-2.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                ${count >= 2 ? '<button type="button" onclick="this.closest(\'.split-payment-row\').remove(); updateSplitSummary();" class="h-9 px-2 shrink-0 text-rose-500 hover:text-rose-700 text-sm font-bold cursor-pointer">✕</button>' : ''}
+            `;
+            container.appendChild(row);
+            updateSplitSummary();
+        }
+
+        function updateSplitSummary() {
+            const container = document.getElementById('posSplitRowsContainer');
+            const addBtn = document.getElementById('posAddSplitRowBtn');
+            const summary = document.getElementById('posSplitSummaryText');
+            const count = container.querySelectorAll('.split-payment-row').length;
+            if (addBtn) addBtn.classList.toggle('hidden', count >= 4);
+
+            const totals = calculateCartTotals();
+            const sum = getSplitPaymentDetails().reduce((acc, p) => acc + p.amount, 0);
+            const rem = totals.grandTotal - sum;
+            if (summary) {
+                summary.textContent = 'Split Total: Rs ' + sum.toFixed(2) + (Math.abs(rem) > 0.01 ? ' | Remaining: Rs ' + rem.toFixed(2) : ' ✓');
+                summary.className = Math.abs(rem) > 0.01 ? 'text-[11px] font-semibold text-amber-600' : 'text-[11px] font-semibold text-emerald-600';
+            }
+            const payBtn = document.getElementById('posPayNowBtn');
+            if (payBtn && isPosSplitActive) {
+                payBtn.disabled = cartItems.length === 0 || (Math.abs(rem) > 0.01);
+            }
+        }
+
+        function getSplitPaymentDetails() {
+            const rows = document.querySelectorAll('#posSplitRowsContainer .split-payment-row');
+            const list = [];
+            rows.forEach(r => {
+                const method = r.querySelector('.split-method').value;
+                const amount = parseFloat(r.querySelector('.split-amount').value) || 0;
+                if (amount > 0) list.push({ method, amount });
+            });
+            return list;
         }
 
         function calculateChangeAmount() {
@@ -701,7 +934,9 @@
             const totals = calculateCartTotals();
             const payload = {
                 customer_id: document.getElementById('posCustomerSelect').value || null,
-                payment_method: document.getElementById('posPaymentMethod').value || 'cash',
+                offer_id: document.getElementById('posOfferSelect') ? (document.getElementById('posOfferSelect').value || null) : null,
+                payment_method: isPosSplitActive ? 'split' : (document.getElementById('posPaymentMethod').value || 'cash'),
+                payment_details: isPosSplitActive ? getSplitPaymentDetails() : null,
                 tax_rate: totals.taxPercent,
                 discount_rate: totals.discountPercent,
                 shipping_cost: totals.shippingCost,
@@ -709,6 +944,7 @@
                 notes: document.getElementById('modalSaleNotes').value || null,
                 items: cartItems.map(i => ({
                     product_id: i.id,
+                    variant_index: i.variantIndex,
                     quantity: i.qty
                 }))
             };
@@ -804,5 +1040,16 @@
             }
         });
     </script>
+    <!-- Variant Size Picker Modal -->
+    <div id="posVariantModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-sm w-full border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900" id="posVariantModalTitle">Select Size</h3>
+                <button type="button" onclick="closePosVariantModal()" class="text-slate-400 hover:text-slate-600 text-base cursor-pointer">✕</button>
+            </div>
+            <div id="posVariantModalList" class="p-4 space-y-2"></div>
+        </div>
+    </div>
+
 </body>
 </html>
