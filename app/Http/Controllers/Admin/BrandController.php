@@ -118,6 +118,15 @@ class BrandController extends Controller
     /**
      * Delete a brand.
      */
+    public function toggleStatus($id)
+    {
+        $brand = Brand::findOrFail($id);
+        $brand->status = $brand->status === 'enabled' ? 'disabled' : 'enabled';
+        $brand->save();
+
+        return redirect()->back()->with('success', 'Brand status updated successfully.');
+    }
+
     public function destroy(Brand $brand)
     {
         if ($brand->logo && Storage::disk('public')->exists($brand->logo)) {

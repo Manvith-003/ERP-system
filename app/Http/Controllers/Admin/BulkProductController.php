@@ -104,6 +104,15 @@ class BulkProductController extends Controller
         return redirect()->route('admin.bulk-products.index')->with('success', 'Bulk product updated successfully.');
     }
 
+    public function toggleStatus($id)
+    {
+        $bulkProduct = BulkProduct::findOrFail($id);
+        $bulkProduct->status = !$bulkProduct->status;
+        $bulkProduct->save();
+
+        return redirect()->back()->with('success', 'Bulk product status updated successfully.');
+    }
+
     public function destroy($id)
     {
         $bulkProduct = BulkProduct::findOrFail($id);

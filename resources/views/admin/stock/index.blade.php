@@ -28,8 +28,8 @@
     <div class="flex-1 flex flex-col min-h-screen overflow-hidden bg-white">
         <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0"></header>
 
-        <main class="flex-1 overflow-y-auto bg-white p-8 lg:p-10">
-            <div class="max-w-[1300px] space-y-8">
+        <main class="flex-1 overflow-y-auto bg-white p-6 lg:px-10 lg:py-6">
+            <div class="w-full space-y-6">
 
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
@@ -60,6 +60,9 @@
                     </button>
                     <button type="button" id="tabProductsBtn" onclick="switchStockTab('products')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
                         Product ({{ $products->total() }})
+                    </button>
+                    <button type="button" id="tabHistoryBtn" onclick="switchStockTab('history')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
+                        History ({{ $histories->count() }})
                     </button>
                 </div>
 
@@ -126,7 +129,6 @@
                                     <th class="py-3.5 px-4">Category / Brand</th>
                                     <th class="py-3.5 px-4">Current Stock (Units)</th>
                                     <th class="py-3.5 px-4">Total Volume (ml / L)</th>
-                                    <th class="py-3.5 px-4">Alert Level</th>
                                     <th class="py-3.5 px-4">Status</th>
                                     <th class="py-3.5 px-4 text-center">Action</th>
                                 </tr>
@@ -136,7 +138,16 @@
                                 @php
                                     $stock = (int) ($p->opening_stock ?? 0);
                                     $mlPerUnit = (float) ($p->ml_per_unit ?? 0);
-                                    $totalMl = $stock * $mlPerUnit;
+                                    if ($p->product_type === 'variant' && !empty($p->variants) && is_array($p->variants)) {
+                                        $totalMl = 0;
+                                        foreach ($p->variants as $v) {
+                                            $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
+                                            $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
+                                            $totalMl += ($vUnits > 0 && $vMlPerUnit > 0) ? ($vUnits * $vMlPerUnit) : (float) ($v['total_ml'] ?? 0);
+                                        }
+                                    } else {
+                                        $totalMl = $stock * $mlPerUnit;
+                                    }
                                     $alert = $p->quantity_alert;
                                     $isLow = $alert !== null && $stock <= $alert;
                                 @endphp
@@ -160,7 +171,6 @@
                                             —
                                         @endif
                                     </td>
-                                    <td class="py-3.5 px-4 text-slate-500">{{ $alert ?? 'N/A' }}</td>
                                     <td class="py-3.5 px-4">
                                         @if($stock <= 0)
                                             <span class="text-rose-600 font-semibold">Out of Stock</span>
@@ -179,13 +189,69 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="7" class="py-8 text-center text-slate-400">No products found.</td>
+                                    <td colspan="6" class="py-8 text-center text-slate-400">No products found.</td>
                                 </tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
                     <div>{{ $products->links() }}</div>
+                </div>
+
+                <!-- Stock History Section -->
+                <div id="historyStockSection" class="space-y-3 hidden">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800">Stock Update History</h2>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-800 text-white text-[11px] font-bold uppercase tracking-wider">
+                                    <th class="py-3 px-4">Date &amp; Time</th>
+                                    <th class="py-3 px-4">Type</th>
+                                    <th class="py-3 px-4">Item</th>
+                                    <th class="py-3 px-4">Action</th>
+                                    <th class="py-3 px-4">Quantity</th>
+                                    <th class="py-3 px-4">Before → After</th>
+                                    <th class="py-3 px-4">Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-xs">
+                                @forelse($histories as $h)
+                                <tr class="hover:bg-slate-50/70">
+                                    <td class="py-3.5 px-4 text-slate-500">{{ $h->created_at->format('d M Y, h:i A') }}</td>
+                                    <td class="py-3.5 px-4">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $h->type === 'bulk' ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700' }}">{{ $h->type }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-semibold text-slate-800">
+                                        {{ $h->item_name }}
+                                        @if($h->variant_name)
+                                            <span class="text-[11px] text-blue-600 font-medium">({{ $h->variant_name }})</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-3.5 px-4">
+                                        @if($h->action === 'add')
+                                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px]">+ Added</span>
+                                        @else
+                                            <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 font-bold text-[11px]">- Removed</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-3.5 px-4 font-bold {{ $h->action === 'add' ? 'text-emerald-700' : 'text-rose-600' }}">
+                                        {{ $h->action === 'add' ? '+' : '-' }}{{ number_format((float)$h->quantity, $h->unit === 'ml' ? 0 : 0) }} {{ $h->unit }}
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-600">
+                                        {{ number_format((float)$h->before_stock, 0) }} → <strong class="text-slate-900">{{ number_format((float)$h->after_stock, 0) }}</strong> {{ $h->unit }}
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-500">{{ $h->notes ?? '—' }}</td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="7" class="py-8 text-center text-slate-400">No stock history recorded yet.</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
             </div>
@@ -342,19 +408,30 @@
         function switchStockTab(tab) {
             const bulkSec = document.getElementById('bulkStockSection');
             const prodSec = document.getElementById('productsStockSection');
+            const histSec = document.getElementById('historyStockSection');
             const bulkBtn = document.getElementById('tabBulkBtn');
             const prodBtn = document.getElementById('tabProductsBtn');
+            const histBtn = document.getElementById('tabHistoryBtn');
+
+            const activeCls = 'pb-3 text-xs font-bold border-b-2 border-blue-600 text-blue-600 cursor-pointer';
+            const inactiveCls = 'pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer';
+
+            bulkSec.classList.add('hidden');
+            prodSec.classList.add('hidden');
+            histSec.classList.add('hidden');
+            bulkBtn.className = inactiveCls;
+            prodBtn.className = inactiveCls;
+            histBtn.className = inactiveCls;
 
             if (tab === 'bulk') {
                 bulkSec.classList.remove('hidden');
-                prodSec.classList.add('hidden');
-                bulkBtn.className = 'pb-3 text-xs font-bold border-b-2 border-blue-600 text-blue-600 cursor-pointer';
-                prodBtn.className = 'pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer';
-            } else {
-                bulkSec.classList.add('hidden');
+                bulkBtn.className = activeCls;
+            } else if (tab === 'products') {
                 prodSec.classList.remove('hidden');
-                prodBtn.className = 'pb-3 text-xs font-bold border-b-2 border-blue-600 text-blue-600 cursor-pointer';
-                bulkBtn.className = 'pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer';
+                prodBtn.className = activeCls;
+            } else {
+                histSec.classList.remove('hidden');
+                histBtn.className = activeCls;
             }
         }
     </script>

@@ -32,6 +32,8 @@ class PosController extends Controller
                     'category_name' => $p->category ? $p->category->name : 'General',
                     'sales_price' => (float) ($p->sales_price ?? 0),
                     'stock' => (int) ($p->opening_stock ?? 0),
+                    'product_type' => $p->product_type ?? 'single',
+                    'variants' => is_array($p->variants) ? $p->variants : [],
                     'image' => $p->image ? asset('storage/' . $p->image) : null,
                 ];
             });
@@ -48,6 +50,7 @@ class PosController extends Controller
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
+            'items.*.variant_index' => 'nullable|integer|min:0',
             'tax_rate' => 'nullable|numeric|min:0',
             'discount_rate' => 'nullable|numeric|min:0',
             'shipping_cost' => 'nullable|numeric|min:0',
@@ -72,26 +75,60 @@ class PosController extends Controller
             foreach ($validated['items'] as $item) {
                 $product = Product::findOrFail($item['product_id']);
                 $qty = (int) $item['quantity'];
+                $vIdx = isset($item['variant_index']) ? (int) $item['variant_index'] : null;
 
-                if (($product->opening_stock ?? 0) < $qty) {
-                    throw new \Exception("Insufficient stock for {$product->name}. Available: {$product->opening_stock}");
+                if ($vIdx !== null && $product->product_type === 'variant' && is_array($product->variants) && isset($product->variants[$vIdx])) {
+                    $variants = $product->variants;
+                    $v = $variants[$vIdx];
+                    $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
+
+                    if ($vUnits < $qty) {
+                        throw new \Exception("Insufficient stock for {$product->name} ({$v['size_name']}). Available: {$vUnits}");
+                    }
+
+                    $price = (float) ($v['sales_price'] ?? $product->sales_price);
+                    $rowSubtotal = $price * $qty;
+                    $subtotalSum += $rowSubtotal;
+
+                    $itemsData[] = [
+                        'product_id' => $product->id,
+                        'product_name' => $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')',
+                        'item_code' => $v['item_code'] ?? $product->item_code,
+                        'quantity' => $qty,
+                        'unit_price' => $price,
+                        'subtotal' => $rowSubtotal,
+                    ];
+
+                    $newVUnits = $vUnits - $qty;
+                    $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
+                    $variants[$vIdx]['total_units'] = $newVUnits;
+                    if ($vMlPerUnit > 0) {
+                        $variants[$vIdx]['total_ml'] = $newVUnits * $vMlPerUnit;
+                    }
+                    $product->variants = $variants;
+                    $product->opening_stock = max(0, (int) $product->opening_stock - $qty);
+                    $product->save();
+                } else {
+                    if (($product->opening_stock ?? 0) < $qty) {
+                        throw new \Exception("Insufficient stock for {$product->name}. Available: {$product->opening_stock}");
+                    }
+
+                    $price = (float) $product->sales_price;
+                    $rowSubtotal = $price * $qty;
+                    $subtotalSum += $rowSubtotal;
+
+                    $itemsData[] = [
+                        'product_id' => $product->id,
+                        'product_name' => $product->name,
+                        'item_code' => $product->item_code,
+                        'quantity' => $qty,
+                        'unit_price' => $price,
+                        'subtotal' => $rowSubtotal,
+                    ];
+
+                    // Decrement stock
+                    $product->decrement('opening_stock', $qty);
                 }
-
-                $price = (float) $product->sales_price;
-                $rowSubtotal = $price * $qty;
-                $subtotalSum += $rowSubtotal;
-
-                $itemsData[] = [
-                    'product_id' => $product->id,
-                    'product_name' => $product->name,
-                    'item_code' => $product->item_code,
-                    'quantity' => $qty,
-                    'unit_price' => $price,
-                    'subtotal' => $rowSubtotal,
-                ];
-
-                // Decrement stock
-                $product->decrement('opening_stock', $qty);
             }
 
             $taxRate = (float) ($validated['tax_rate'] ?? 0);

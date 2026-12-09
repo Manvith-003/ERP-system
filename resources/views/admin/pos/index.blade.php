@@ -284,6 +284,9 @@
                         <!-- Product Cards Grid (Populated dynamically from backend product data) -->
                         <div id="posProductCatalog" class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 max-h-[620px] overflow-y-auto pos-scroll pr-1">
                             @forelse($products as $p)
+                            @php
+                                $hasVariants = ($p['product_type'] ?? 'single') === 'variant' && !empty($p['variants']);
+                            @endphp
                             <div 
                                 class="pos-product-item group bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-blue-400 p-3 transition-all cursor-pointer flex flex-col justify-between"
                                 data-id="{{ $p['id'] }}"
@@ -292,13 +295,20 @@
                                 data-price="{{ $p['sales_price'] }}"
                                 data-stock="{{ $p['stock'] }}"
                                 data-category="{{ $p['category_id'] }}"
-                                onclick="addProductToCart({{ $p['id'] }}, '{{ addslashes($p['name']) }}', {{ $p['sales_price'] }}, {{ $p['stock'] }}, '{{ $p['item_code'] }}')"
+                                @if($hasVariants)
+                                    onclick="openPosVariantModal({{ $p['id'] }})"
+                                @else
+                                    onclick="addProductToCart({{ $p['id'] }}, '{{ addslashes($p['name']) }}', {{ $p['sales_price'] }}, {{ $p['stock'] }}, '{{ $p['item_code'] }}')"
+                                @endif
                             >
                                 <div>
                                     <div class="flex items-center justify-between mb-2">
                                         <span class="text-[10px] font-bold {{ $p['stock'] > 5 ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50' }} px-2 py-0.5 rounded">
                                             {{ $p['stock'] }} In Stock
                                         </span>
+                                        @if($hasVariants)
+                                            <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">{{ count($p['variants']) }} Sizes</span>
+                                        @endif
                                     </div>
                                     <div class="h-28 rounded-lg bg-slate-50 flex items-center justify-center p-2 mb-2.5 overflow-hidden border border-slate-100">
                                         @if($p['image'])
@@ -311,10 +321,28 @@
                                     </div>
                                     <h4 class="text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors line-clamp-1" title="{{ $p['name'] }}">{{ $p['name'] }}</h4>
                                     <p class="text-[10px] text-slate-400 font-mono mt-0.5">SKU: {{ $p['item_code'] }}</p>
+                                    @if($hasVariants)
+                                        <p class="text-[10px] font-semibold text-emerald-700 mt-1 line-clamp-1">
+                                            @foreach($p['variants'] as $vIdx => $v)
+                                                {{ $vIdx > 0 ? ' · ' : '' }}{{ $v['size_name'] ?? 'Size' }}: {{ (int)($v['total_units'] ?? $v['opening_stock'] ?? 0) }}
+                                            @endforeach
+                                        </p>
+                                    @endif
                                 </div>
                                 <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
-                                    <span class="text-xs font-extrabold text-slate-900">Rs {{ number_format($p['sales_price'], 2) }}</span>
-                                    <span class="text-[10px] text-blue-600 font-bold group-hover:underline">+ Add</span>
+                                    @if($hasVariants)
+                                        @php
+                                            $vPrices = array_map(fn($v) => (float)($v['sales_price'] ?? $p['sales_price']), $p['variants']);
+                                            $minP = min($vPrices);
+                                            $maxP = max($vPrices);
+                                        @endphp
+                                        <span class="text-xs font-extrabold text-slate-900">
+                                            {{ $minP === $maxP ? 'Rs ' . number_format($minP, 2) : 'Rs ' . number_format($minP, 0) . ' - ' . number_format($maxP, 0) }}
+                                        </span>
+                                    @else
+                                        <span class="text-xs font-extrabold text-slate-900">Rs {{ number_format($p['sales_price'], 2) }}</span>
+                                    @endif
+                                    <span class="text-[10px] text-blue-600 font-bold group-hover:underline">{{ $hasVariants ? 'Select Size' : '+ Add' }}</span>
                                 </div>
                             </div>
                             @empty
@@ -499,8 +527,43 @@
         setInterval(updateLiveClock, 1000);
         updateLiveClock();
 
-        function addProductToCart(id, name, price, stock, sku) {
-            const existingItem = cartItems.find(item => item.id === id);
+        function openPosVariantModal(productId) {
+            const p = catalogProducts.find(item => item.id === productId);
+            if (!p || !Array.isArray(p.variants) || p.variants.length === 0) return;
+            const modal = document.getElementById('posVariantModal');
+            document.getElementById('posVariantModalTitle').textContent = p.name + ' — Select Size';
+            const list = document.getElementById('posVariantModalList');
+            list.innerHTML = '';
+            p.variants.forEach((v, idx) => {
+                const vUnits = parseInt(v.total_units ?? v.opening_stock ?? 0);
+                const vPrice = parseFloat(v.sales_price ?? p.sales_price);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.disabled = vUnits < 1;
+                btn.className = 'w-full flex items-center justify-between p-3 rounded-lg border text-xs transition-colors ' + (vUnits > 0 ? 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 cursor-pointer' : 'border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed');
+                btn.innerHTML = `
+                    <div class="text-left">
+                        <span class="font-bold text-slate-800">${v.size_name || 'Size'}</span>
+                        <span class="text-[11px] text-slate-400 block">SKU: ${v.item_code || p.item_code} · ${vUnits} in stock</span>
+                    </div>
+                    <span class="font-extrabold text-blue-600">Rs ${vPrice.toFixed(2)}</span>
+                `;
+                btn.onclick = () => {
+                    addProductToCart(p.id, p.name + ' (' + (v.size_name || 'Size') + ')', vPrice, vUnits, v.item_code || p.item_code, idx);
+                    closePosVariantModal();
+                };
+                list.appendChild(btn);
+            });
+            modal.classList.remove('hidden');
+        }
+
+        function closePosVariantModal() {
+            document.getElementById('posVariantModal').classList.add('hidden');
+        }
+
+        function addProductToCart(id, name, price, stock, sku, variantIndex = null) {
+            const cartKey = variantIndex !== null ? `${id}-${variantIndex}` : `${id}`;
+            const existingItem = cartItems.find(item => item.cartKey === cartKey);
             if (existingItem) {
                 if (existingItem.qty < stock) {
                     existingItem.qty += 1;
@@ -514,7 +577,9 @@
                     return;
                 }
                 cartItems.push({
+                    cartKey: cartKey,
                     id: id,
+                    variantIndex: variantIndex,
                     name: name,
                     sku: sku,
                     price: parseFloat(price),
@@ -525,13 +590,13 @@
             renderPosCart();
         }
 
-        function updateCartQty(id, change) {
-            const item = cartItems.find(i => i.id === id);
+        function updateCartQty(cartKey, change) {
+            const item = cartItems.find(i => i.cartKey === String(cartKey));
             if (!item) return;
 
             item.qty += change;
             if (item.qty <= 0) {
-                removeCartItem(id);
+                removeCartItem(cartKey);
                 return;
             }
             if (item.qty > item.stock) {
@@ -541,8 +606,8 @@
             renderPosCart();
         }
 
-        function removeCartItem(id) {
-            cartItems = cartItems.filter(i => i.id !== id);
+        function removeCartItem(cartKey) {
+            cartItems = cartItems.filter(i => i.cartKey !== String(cartKey));
             renderPosCart();
         }
 
@@ -580,14 +645,14 @@
                         </td>
                         <td class="py-3 px-4 text-center">
                             <div class="inline-flex items-center border border-slate-200 rounded-md bg-white overflow-hidden shadow-2xs">
-                                <button type="button" onclick="updateCartQty(${item.id}, -1)" class="w-6 h-6 flex items-center justify-center hover:bg-slate-100 text-slate-600 font-bold transition-colors cursor-pointer">-</button>
+                                <button type="button" onclick="updateCartQty('${item.cartKey}', -1)" class="w-6 h-6 flex items-center justify-center hover:bg-slate-100 text-slate-600 font-bold transition-colors cursor-pointer">-</button>
                                 <span class="w-8 text-center text-xs font-bold text-slate-800">${item.qty}</span>
-                                <button type="button" onclick="updateCartQty(${item.id}, 1)" class="w-6 h-6 flex items-center justify-center hover:bg-slate-100 text-slate-600 font-bold transition-colors cursor-pointer">+</button>
+                                <button type="button" onclick="updateCartQty('${item.cartKey}', 1)" class="w-6 h-6 flex items-center justify-center hover:bg-slate-100 text-slate-600 font-bold transition-colors cursor-pointer">+</button>
                             </div>
                         </td>
                         <td class="py-3 px-4 text-right font-extrabold text-slate-900">Rs ${subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                         <td class="py-3 px-4 text-center">
-                            <button type="button" onclick="removeCartItem(${item.id})" title="Remove item" class="p-1 rounded text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer">
+                            <button type="button" onclick="removeCartItem('${item.cartKey}')" title="Remove item" class="p-1 rounded text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                 </svg>
@@ -709,6 +774,7 @@
                 notes: document.getElementById('modalSaleNotes').value || null,
                 items: cartItems.map(i => ({
                     product_id: i.id,
+                    variant_index: i.variantIndex,
                     quantity: i.qty
                 }))
             };
@@ -804,5 +870,16 @@
             }
         });
     </script>
+    <!-- Variant Size Picker Modal -->
+    <div id="posVariantModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-sm w-full border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900" id="posVariantModalTitle">Select Size</h3>
+                <button type="button" onclick="closePosVariantModal()" class="text-slate-400 hover:text-slate-600 text-base cursor-pointer">✕</button>
+            </div>
+            <div id="posVariantModalList" class="p-4 space-y-2"></div>
+        </div>
+    </div>
+
 </body>
 </html>

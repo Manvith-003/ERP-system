@@ -28,8 +28,8 @@
     <div class="flex-1 flex flex-col min-h-screen overflow-hidden bg-white">
         <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0"></header>
 
-        <main class="flex-1 overflow-y-auto bg-white p-8 lg:p-10">
-            <div class="max-w-[1300px] space-y-6">
+        <main class="flex-1 overflow-y-auto bg-white p-4 lg:p-6">
+            <div class="w-full space-y-6">
 
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
@@ -85,11 +85,17 @@
                                         </span>
                                     </td>
                                     <td class="py-4 px-4">
-                                        @if($bp->status)
-                                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">Enabled</span>
-                                        @else
-                                            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-semibold text-[11px]">Disabled</span>
-                                        @endif
+                                        <form action="{{ route('admin.bulk-products.toggle-status', $bp->id) }}" method="POST" class="inline-flex items-center">
+                                            @csrf
+                                            <button type="submit" title="{{ $bp->status ? 'Click to Disable' : 'Click to Enable' }}" class="inline-flex items-center gap-2 cursor-pointer focus:outline-none">
+                                                <span class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 {{ $bp->status ? 'bg-emerald-500' : 'bg-slate-300' }}">
+                                                    <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 {{ $bp->status ? 'translate-x-4.5' : 'translate-x-0.5' }}"></span>
+                                                </span>
+                                                <span class="text-[11px] font-semibold {{ $bp->status ? 'text-emerald-700' : 'text-slate-500' }}">
+                                                    {{ $bp->status ? 'Enabled' : 'Disabled' }}
+                                                </span>
+                                            </button>
+                                        </form>
                                     </td>
                                     <td class="py-4 px-4">
                                         <div class="flex items-center justify-center gap-1.5">

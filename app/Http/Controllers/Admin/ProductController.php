@@ -366,6 +366,15 @@ class ProductController extends Controller
         return redirect()->route('admin.products.index')->with('success', 'Product updated successfully');
     }
 
+    public function toggleStatus($id)
+    {
+        $product = Product::findOrFail($id);
+        $product->status = !$product->status;
+        $product->save();
+
+        return redirect()->back()->with('success', 'Product status updated successfully.');
+    }
+
     public function destroy($id)
     {
         $product = Product::findOrFail($id);

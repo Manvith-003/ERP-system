@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BulkProduct;
 use App\Models\Product;
+use App\Models\StockHistory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -32,7 +33,9 @@ class StockController extends Controller
         }
         $bulkProducts = $bulkQuery->get();
 
-        return view('admin.stock.index', compact('products', 'bulkProducts', 'search'));
+        $histories = StockHistory::latest()->take(100)->get();
+
+        return view('admin.stock.index', compact('products', 'bulkProducts', 'histories', 'search'));
     }
 
     public function updateBulk(Request $request, $id)
@@ -54,6 +57,18 @@ class StockController extends Controller
         $bulk->update([
             'remaining_ml' => $newRemaining,
             'total_ml' => $validated['action'] === 'add' ? ((float) $bulk->total_ml + $qty) : $bulk->total_ml,
+        ]);
+
+        StockHistory::create([
+            'type' => 'bulk',
+            'reference_id' => $bulk->id,
+            'item_name' => $bulk->name,
+            'action' => $validated['action'],
+            'quantity' => $qty,
+            'unit' => 'ml',
+            'before_stock' => $current,
+            'after_stock' => $newRemaining,
+            'notes' => 'Manual bulk stock update',
         ]);
 
         return redirect()->route('admin.stock')->with('success', "Updated bulk stock for {$bulk->name} ({$newRemaining} ml available).");
@@ -117,6 +132,19 @@ class StockController extends Controller
                         'opening_stock' => $totalUnitsSum,
                         'total_liters' => $totalMlSum > 0 ? round($totalMlSum / 1000, 2) : $product->total_liters,
                     ]);
+
+                    StockHistory::create([
+                        'type' => 'product',
+                        'reference_id' => $product->id,
+                        'item_name' => $product->name,
+                        'variant_name' => $v['size_name'] ?? 'Size',
+                        'action' => $validated['action'],
+                        'quantity' => $qty,
+                        'unit' => 'units',
+                        'before_stock' => $oldUnits,
+                        'after_stock' => $newUnits,
+                        'notes' => $product->bulk_product_id ? 'Adjusted with linked bulk product' : 'Manual variant stock update',
+                    ]);
                     return;
                 }
 
@@ -143,6 +171,18 @@ class StockController extends Controller
                 }
 
                 $product->update(['opening_stock' => $newUnits]);
+
+                StockHistory::create([
+                    'type' => 'product',
+                    'reference_id' => $product->id,
+                    'item_name' => $product->name,
+                    'action' => $validated['action'],
+                    'quantity' => $qty,
+                    'unit' => 'units',
+                    'before_stock' => $oldUnits,
+                    'after_stock' => $newUnits,
+                    'notes' => $product->bulk_product_id ? 'Adjusted with linked bulk product' : 'Manual product stock update',
+                ]);
             });
         } catch (\InvalidArgumentException $e) {
             return redirect()->route('admin.stock')->with('error', $e->getMessage());

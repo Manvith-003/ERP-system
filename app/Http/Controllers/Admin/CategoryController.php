@@ -127,6 +127,15 @@ class CategoryController extends Controller
     /**
      * Remove the specified category.
      */
+    public function toggleStatus($id)
+    {
+        $category = Category::findOrFail($id);
+        $category->status = $category->status === 'enabled' ? 'disabled' : 'enabled';
+        $category->save();
+
+        return redirect()->back()->with('success', 'Category status updated successfully.');
+    }
+
     public function destroy(Category $category)
     {
         if ($category->logo && Storage::disk('public')->exists($category->logo)) {

@@ -90,6 +90,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/brands', [\App\Http\Controllers\Admin\BrandController::class, 'index'])->name('brands');
             Route::post('/brands', [\App\Http\Controllers\Admin\BrandController::class, 'store'])->name('brands.store');
             Route::put('/brands/{id}', [\App\Http\Controllers\Admin\BrandController::class, 'update'])->name('brands.update');
+            Route::post('/brands/{id}/toggle-status', [\App\Http\Controllers\Admin\BrandController::class, 'toggleStatus'])->name('brands.toggle-status');
             Route::delete('/brands/{id}', [\App\Http\Controllers\Admin\BrandController::class, 'destroy'])->name('brands.destroy');
             Route::get('/api/brands', [\App\Http\Controllers\Admin\BrandController::class, 'apiIndex'])->name('brands.api');
 
@@ -97,6 +98,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/categories', [\App\Http\Controllers\Admin\CategoryController::class, 'index'])->name('categories');
             Route::post('/categories', [\App\Http\Controllers\Admin\CategoryController::class, 'store'])->name('categories.store');
             Route::put('/categories/{id}', [\App\Http\Controllers\Admin\CategoryController::class, 'update'])->name('categories.update');
+            Route::post('/categories/{id}/toggle-status', [\App\Http\Controllers\Admin\CategoryController::class, 'toggleStatus'])->name('categories.toggle-status');
             Route::delete('/categories/{id}', [\App\Http\Controllers\Admin\CategoryController::class, 'destroy'])->name('categories.destroy');
             Route::get('/api/categories', [\App\Http\Controllers\Admin\CategoryController::class, 'apiIndex'])->name('categories.api');
 
@@ -114,6 +116,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/', [\App\Http\Controllers\Admin\ProductController::class, 'store'])->name('store');
             Route::get('/{product}/edit', [\App\Http\Controllers\Admin\ProductController::class, 'edit'])->name('edit');
             Route::put('/{product}', [\App\Http\Controllers\Admin\ProductController::class, 'update'])->name('update');
+            Route::post('/{id}/toggle-status', [\App\Http\Controllers\Admin\ProductController::class, 'toggleStatus'])->name('toggle-status');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\ProductController::class, 'destroy'])->name('destroy');
 
             // 5. Print Barcode
@@ -133,6 +136,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/', [\App\Http\Controllers\Admin\BulkProductController::class, 'store'])->name('store');
             Route::get('/{id}/edit', [\App\Http\Controllers\Admin\BulkProductController::class, 'edit'])->name('edit');
             Route::put('/{id}', [\App\Http\Controllers\Admin\BulkProductController::class, 'update'])->name('update');
+            Route::post('/{id}/toggle-status', [\App\Http\Controllers\Admin\BulkProductController::class, 'toggleStatus'])->name('toggle-status');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\BulkProductController::class, 'destroy'])->name('destroy');
         });
 
