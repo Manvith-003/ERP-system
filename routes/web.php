@@ -56,6 +56,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Authenticated Admin Routes
     Route::middleware('auth:admin')->group(function () {
         Route::get('/dashboard', function () {
+            if (auth('admin')->id() !== 1) {
+                return view('admin.staff-dashboard');
+            }
             return view('admin.dashboard');
         })->name('dashboard');
 
@@ -180,6 +183,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('/{id}', [\App\Http\Controllers\Admin\OfferController::class, 'update'])->name('update');
             Route::post('/{id}/toggle-status', [\App\Http\Controllers\Admin\OfferController::class, 'toggleStatus'])->name('toggle-status');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\OfferController::class, 'destroy'])->name('destroy');
+        });
+
+        // Sales Persons (No login)
+        Route::prefix('sales-persons')->name('sales-persons.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\SalesPersonController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\SalesPersonController::class, 'store'])->name('store');
+            Route::put('/{id}', [\App\Http\Controllers\Admin\SalesPersonController::class, 'update'])->name('update');
+            Route::post('/{id}/toggle-status', [\App\Http\Controllers\Admin\SalesPersonController::class, 'toggleStatus'])->name('toggle-status');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\SalesPersonController::class, 'destroy'])->name('destroy');
         });
 
         Route::prefix('expenses')->name('expenses.')->group(function () {

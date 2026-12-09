@@ -106,60 +106,21 @@
                 <form action="{{ route('admin.staff.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6 pt-2">
                     @csrf
                     
-                    <!-- Top Split: Profile Image (Left) + Warehouse & Role (Right) -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                        
-                        <!-- Left: Profile Image Upload Box -->
-                        <div class="lg:col-span-3">
-                            <label class="block text-xs font-semibold text-slate-800 mb-2">Profile Image</label>
-                            <label class="flex flex-col items-center justify-center w-36 h-36 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-slate-50/50 transition-colors group relative overflow-hidden bg-white">
-                                <div id="imagePlaceholder" class="flex flex-col items-center justify-center text-slate-400 group-hover:text-blue-600">
-                                    <svg class="w-6 h-6 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                    </svg>
-                                    <span class="text-xs font-medium">Upload</span>
-                                </div>
-                                <img id="imagePreview" src="" alt="Profile Preview" class="hidden absolute inset-0 w-full h-full object-cover">
-                                <input type="file" name="profile_image" class="hidden" accept="image/*" onchange="previewProfileImage(this)">
-                            </label>
-                        </div>
-
-                        <!-- Right: Role -->
-                        <div class="lg:col-span-9 space-y-5">
-
-                            <!-- Role -->
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                    Role
-                                </label>
-                                <div class="flex items-center gap-2">
-                                    <div class="relative flex-1">
-                                        <select name="role_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]">
-                                            <option value="">Select Role...</option>
-                                            @foreach($roles as $r)
-                                                <option value="{{ $r->id }}" {{ old('role_id') == $r->id ? 'selected' : '' }}>
-                                                    {{ $r->display_name }} ({{ $r->name }})
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                        <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <a href="{{ route('admin.settings.roles.create') }}" class="w-[42px] h-[42px] border border-slate-300 rounded hover:border-blue-500 hover:bg-blue-50/30 flex items-center justify-center text-slate-700 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer" title="Add Role">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                        </svg>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
 
                     <!-- Row 2: Name & Phone Number -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Staff ID</label>
+                            <input 
+                                type="text" 
+                                name="staff_code" 
+                                value="{{ old('staff_code') }}"
+                                placeholder="e.g. EMP-1002 (leave blank for auto)" 
+                                class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
+                            >
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">
@@ -185,11 +146,11 @@
                                 placeholder="Please Enter Phone Number" 
                                 class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
                                 required
+                                class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
                             >
                         </div>
                     </div>
 
-                    <!-- Row 3: Email & Status -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">
@@ -248,15 +209,16 @@
                         </div>
                     </div>
 
-                    <!-- Row 5: Address -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-800 mb-1.5">Address</label>
-                        <textarea 
-                            name="address" 
-                            rows="3" 
-                            placeholder="Please Enter Address" 
-                            class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors resize-y"
-                        >{{ old('address') }}</textarea>
+                    <!-- Row 6: Target Sale & Multiple Incentives -->
+                    <div class="space-y-3 pt-2">
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Target Sale &amp; Incentives</h3>
+                                <p class="text-[11px] text-slate-500">Add one or more target sale ranges and incentive percentages.</p>
+                            </div>
+                            <button type="button" onclick="addIncentiveRow()" class="px-3 py-1.5 rounded-md border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer">+ Add Incentive</button>
+                        </div>
+                        <div id="incentivesContainer" class="space-y-2.5"></div>
                     </div>
 
                     <!-- Footer Action Buttons: Create & Cancel -->
@@ -311,6 +273,34 @@
                 reader.readAsDataURL(input.files[0]);
             }
         }
+    </script>
+    <script>
+        let incentiveIdx = 0;
+        function addIncentiveRow(fromVal = '', toVal = '', pctVal = '') {
+            const container = document.getElementById('incentivesContainer');
+            const idx = incentiveIdx++;
+            const row = document.createElement('div');
+            row.className = 'grid grid-cols-1 sm:grid-cols-4 gap-3 items-end p-3 rounded-lg border border-slate-200 bg-slate-50/50';
+            row.innerHTML = `
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Target Sale From (Rs)</label>
+                    <input type="number" step="0.01" min="0" name="incentives[${idx}][from_amount]" value="${fromVal}" placeholder="e.g. 10000" class="w-full text-xs px-3 py-2 rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Target Sale To (Rs)</label>
+                    <input type="number" step="0.01" min="0" name="incentives[${idx}][to_amount]" value="${toVal}" placeholder="e.g. 50000" class="w-full text-xs px-3 py-2 rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Incentive (%)</label>
+                    <input type="number" step="0.01" min="0" max="100" name="incentives[${idx}][percent]" value="${pctVal}" placeholder="e.g. 5" class="w-full text-xs px-3 py-2 rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <button type="button" onclick="this.closest('.grid').remove()" class="px-3 py-2 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium cursor-pointer">Remove</button>
+                </div>
+            `;
+            container.appendChild(row);
+        }
+        document.addEventListener('DOMContentLoaded', () => addIncentiveRow());
     </script>
 </body>
 </html>

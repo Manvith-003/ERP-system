@@ -25,6 +25,7 @@ class Admin extends Authenticatable
      */
     protected $fillable = [
         'staff_code',
+        'incentives',
         'name',
         'email',
         'password',
@@ -53,6 +54,7 @@ class Admin extends Authenticatable
     protected function casts(): array
     {
         return [
+            'incentives' => 'array',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
