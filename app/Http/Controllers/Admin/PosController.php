@@ -41,14 +41,16 @@ class PosController extends Controller
 
         $recentSales = Sale::with('items')->latest()->take(10)->get();
         $offers = Offer::where('status', true)->orderBy('buy_qty')->get();
+        $salesPersons = \App\Models\SalesPerson::where('created_by', auth('admin')->id())->orderBy('name')->get();
 
-        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers'));
+        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers', 'salesPersons'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'customer_id' => 'nullable|exists:customers,id',
+            'sales_person_id' => 'nullable|integer',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
@@ -184,6 +186,7 @@ class PosController extends Controller
                 'invoice_number' => $invoiceNumber,
                 'customer_id' => $validated['customer_id'] ?? null,
                 'customer_name' => $customerName,
+                'sales_person_id' => $validated['sales_person_id'] ?? null,
                 'sale_date' => now(),
                 'subtotal' => $subtotalSum,
                 'tax_rate' => $taxRate,

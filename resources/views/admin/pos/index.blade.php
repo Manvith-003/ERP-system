@@ -120,6 +120,24 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sales Person</label>
+                                    <div class="relative">
+                                        <select id="posSalesPersonSelect" class="w-full h-10 px-3.5 pr-9 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 font-medium appearance-none cursor-pointer">
+                                            <option value="">-- Select Sales Person --</option>
+                                            @if(isset($salesPersons))
+                                                @foreach($salesPersons as $sp)
+                                                    <option value="{{ $sp->id }}">
+                                                        {{ $sp->name }} ({{ $sp->sales_person_code ?: $sp->mobile }})
+                                                    </option>
+                                                @endforeach
+                                            @endif
+                                        </select>
+                                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- Product Barcode / Name Search Input -->
@@ -184,22 +202,7 @@
                                         @endforeach
                                     </select>
                                 </div>
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Discount</label>
-                                    <div class="flex items-center">
-                                        <span class="h-9 px-2.5 bg-slate-50 border border-r-0 border-slate-200 rounded-l-lg text-slate-500 text-xs flex items-center justify-center font-semibold">%</span>
-                                        <input 
-                                            type="number" 
-                                            id="posDiscountPercent"
-                                            value="0" 
-                                            min="0"
-                                            max="100"
-                                            step="0.5"
-                                            oninput="calculateCartTotals()"
-                                            class="w-full h-9 px-3 text-xs rounded-r-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500"
-                                        >
-                                    </div>
-                                </div>
+                                <input type="hidden" id="posDiscountPercent" value="0">
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Shipping</label>
                                     <div class="flex items-center">
@@ -934,6 +937,7 @@
             const totals = calculateCartTotals();
             const payload = {
                 customer_id: document.getElementById('posCustomerSelect').value || null,
+                sales_person_id: document.getElementById('posSalesPersonSelect') ? (document.getElementById('posSalesPersonSelect').value || null) : null,
                 offer_id: document.getElementById('posOfferSelect') ? (document.getElementById('posOfferSelect').value || null) : null,
                 payment_method: isPosSplitActive ? 'split' : (document.getElementById('posPaymentMethod').value || 'cash'),
                 payment_details: isPosSplitActive ? getSplitPaymentDetails() : null,
