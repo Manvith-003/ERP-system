@@ -82,6 +82,16 @@
                         </svg>
                         <span>Recent Bills</span>
                     </button>
+                    @if(isset($offers) && $offers->count() > 0)
+                    <select id="posOfferSelect" onchange="calculateCartTotals()" class="text-xs px-3 py-2 rounded-lg border border-blue-200 bg-blue-50/50 text-blue-800 font-semibold focus:outline-none focus:border-blue-500 cursor-pointer ml-2">
+                        <option value="">-- No Offer --</option>
+                        @foreach($offers as $offer)
+                            <option value="{{ $offer->id }}" data-buy="{{ $offer->buy_qty }}" data-get="{{ $offer->get_qty }}" data-product="{{ $offer->product_id ?? '' }}">
+                                {{ $offer->name }} (Buy {{ $offer->buy_qty }} Get {{ $offer->get_qty }})
+                            </option>
+                        @endforeach
+                    </select>
+                    @endif
                 </div>
 
                 <!-- POS Dual Panel Grid Layout -->
@@ -207,12 +217,24 @@
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Method</label>
-                                    <select id="posPaymentMethod" class="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer">
-                                        <option value="cash" selected>Cash</option>
-                                        <option value="card">Card</option>
-                                        <option value="upi">UPI / QR</option>
-                                        <option value="bank">Bank Transfer</option>
-                                    </select>
+                                    <div class="flex items-center gap-1.5">
+                                        <select id="posPaymentMethod" class="flex-1 h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer">
+                                            <option value="cash" selected>Cash</option>
+                                            <option value="card">Card</option>
+                                            <option value="upi">UPI / QR</option>
+                                            <option value="bank">Bank Transfer</option>
+                                        </select>
+                                        <button type="button" id="posSplitToggleBtn" onclick="togglePosSplit()" class="h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer shrink-0">Split</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Inline Split Payment Row (Dynamic 2-4 Methods) -->
+                            <div id="posInlineSplitBox" class="hidden space-y-2.5 p-3 rounded-lg bg-blue-50/50 border border-blue-200">
+                                <div id="posSplitRowsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                                <div class="flex items-center justify-between pt-1">
+                                    <button type="button" id="posAddSplitRowBtn" onclick="addPosSplitRow()" class="px-2.5 py-1 rounded border border-blue-300 bg-white text-blue-700 hover:bg-blue-50 text-[11px] font-semibold cursor-pointer">+ Add Method</button>
+                                    <span id="posSplitSummaryText" class="text-[11px] font-semibold text-slate-600"></span>
                                 </div>
                             </div>
 
@@ -379,6 +401,31 @@
                     <div class="text-right">
                         <span class="text-[11px] text-blue-600 block">Items Count</span>
                         <span id="modalItemsCount" class="text-sm font-bold text-blue-900">0</span>
+                    </div>
+                </div>
+
+                <div id="modalSplitPaymentBox" class="hidden space-y-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">Split Payment Breakdown</span>
+                        <span class="text-[11px] text-slate-500">Enter amounts per method</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cash (Rs)</label>
+                            <input type="number" id="splitCash" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">UPI / QR (Rs)</label>
+                            <input type="number" id="splitUpi" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Card (Rs)</label>
+                            <input type="number" id="splitCard" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bank (Rs)</label>
+                            <input type="number" id="splitBank" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                        </div>
                     </div>
                 </div>
 
@@ -674,7 +721,31 @@
             const shippingCost = parseFloat(document.getElementById('posShippingCost').value) || 0;
 
             const taxAmount = (subtotal * taxPercent) / 100;
-            const discountAmount = (subtotal * discountPercent) / 100;
+            let discountAmount = (subtotal * discountPercent) / 100;
+
+            const offerSelect = document.getElementById('posOfferSelect');
+            if (offerSelect && offerSelect.value) {
+                const opt = offerSelect.options[offerSelect.selectedIndex];
+                const buyQty = parseInt(opt.getAttribute('data-buy') || 0);
+                const getQty = parseInt(opt.getAttribute('data-get') || 0);
+                const targetProductId = opt.getAttribute('data-product') || '';
+
+                const unitPrices = [];
+                cartItems.forEach(item => {
+                    if (targetProductId && String(item.id) !== String(targetProductId)) return;
+                    for (let k = 0; k < item.qty; k++) {
+                        unitPrices.push(parseFloat(item.price) || 0);
+                    }
+                });
+                unitPrices.sort((a, b) => a - b);
+
+                const groupSize = buyQty + getQty;
+                const freeCount = groupSize > 0 ? Math.floor(unitPrices.length / groupSize) * getQty : 0;
+                for (let i = 0; i < freeCount && i < unitPrices.length; i++) {
+                    discountAmount += unitPrices[i];
+                }
+            }
+
             const grandTotal = Math.max(0, subtotal + taxAmount + shippingCost - discountAmount);
 
             document.getElementById('posTaxAmountDisplay').textContent = 'Rs ' + taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -741,14 +812,111 @@
             document.getElementById('modalItemsCount').textContent = cartItems.reduce((acc, i) => acc + i.qty, 0);
             
             const cashInput = document.getElementById('modalCashTendered');
-            cashInput.value = totals.grandTotal.toFixed(2);
-            calculateChangeAmount();
+            const splitBox = document.getElementById('modalSplitPaymentBox');
+            if (splitBox) splitBox.classList.add('hidden');
+
+            if (isPosSplitActive) {
+                const splitSum = getSplitPaymentDetails().reduce((acc, p) => acc + p.amount, 0);
+                if (Math.abs(totals.grandTotal - splitSum) > 0.01) {
+                    alert('Split payment total (Rs ' + splitSum.toFixed(2) + ') must equal Grand Total (Rs ' + totals.grandTotal.toFixed(2) + ').');
+                    return;
+                }
+                cashInput.readOnly = true;
+                cashInput.value = splitSum.toFixed(2);
+                calculateChangeAmount();
+            } else {
+                cashInput.readOnly = false;
+                cashInput.value = totals.grandTotal.toFixed(2);
+                calculateChangeAmount();
+            }
 
             document.getElementById('checkoutModal').classList.remove('hidden');
         }
 
         function closeCheckoutModal() {
             document.getElementById('checkoutModal').classList.add('hidden');
+        }
+
+        let isPosSplitActive = false;
+
+        function togglePosSplit() {
+            isPosSplitActive = !isPosSplitActive;
+            const box = document.getElementById('posInlineSplitBox');
+            const btn = document.getElementById('posSplitToggleBtn');
+            const select = document.getElementById('posPaymentMethod');
+            const container = document.getElementById('posSplitRowsContainer');
+            const totals = calculateCartTotals();
+
+            if (isPosSplitActive) {
+                box.classList.remove('hidden');
+                btn.className = 'w-full h-9 px-3 rounded-lg border border-blue-600 bg-blue-600 text-white text-xs font-bold cursor-pointer';
+                btn.textContent = 'Split Active (Click to Cancel)';
+                select.classList.add('hidden');
+                select.disabled = true;
+                container.innerHTML = '';
+                addPosSplitRow('cash', '');
+                addPosSplitRow('upi', '');
+            } else {
+                box.classList.add('hidden');
+                btn.className = 'h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer shrink-0';
+                btn.textContent = 'Split';
+                select.classList.remove('hidden');
+                select.disabled = false;
+                const payBtn = document.getElementById('posPayNowBtn');
+                if (payBtn) payBtn.disabled = cartItems.length === 0;
+            }
+        }
+
+        function addPosSplitRow(defaultMethod = 'card', defaultAmount = '') {
+            const container = document.getElementById('posSplitRowsContainer');
+            const count = container.querySelectorAll('.split-payment-row').length;
+            if (count >= 4) return;
+
+            const row = document.createElement('div');
+            row.className = 'split-payment-row flex items-center gap-2 min-w-0';
+            row.innerHTML = `
+                <select class="split-method w-28 shrink-0 h-9 px-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-blue-500">
+                    <option value="cash" ${defaultMethod === 'cash' ? 'selected' : ''}>Cash</option>
+                    <option value="upi" ${defaultMethod === 'upi' ? 'selected' : ''}>UPI / QR</option>
+                    <option value="card" ${defaultMethod === 'card' ? 'selected' : ''}>Card</option>
+                    <option value="bank" ${defaultMethod === 'bank' ? 'selected' : ''}>Bank</option>
+                </select>
+                <input type="number" step="0.01" min="0" value="${defaultAmount}" placeholder="Amount (Rs)" oninput="updateSplitSummary()" class="split-amount min-w-0 flex-1 h-9 px-2.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                ${count >= 2 ? '<button type="button" onclick="this.closest(\'.split-payment-row\').remove(); updateSplitSummary();" class="h-9 px-2 shrink-0 text-rose-500 hover:text-rose-700 text-sm font-bold cursor-pointer">✕</button>' : ''}
+            `;
+            container.appendChild(row);
+            updateSplitSummary();
+        }
+
+        function updateSplitSummary() {
+            const container = document.getElementById('posSplitRowsContainer');
+            const addBtn = document.getElementById('posAddSplitRowBtn');
+            const summary = document.getElementById('posSplitSummaryText');
+            const count = container.querySelectorAll('.split-payment-row').length;
+            if (addBtn) addBtn.classList.toggle('hidden', count >= 4);
+
+            const totals = calculateCartTotals();
+            const sum = getSplitPaymentDetails().reduce((acc, p) => acc + p.amount, 0);
+            const rem = totals.grandTotal - sum;
+            if (summary) {
+                summary.textContent = 'Split Total: Rs ' + sum.toFixed(2) + (Math.abs(rem) > 0.01 ? ' | Remaining: Rs ' + rem.toFixed(2) : ' ✓');
+                summary.className = Math.abs(rem) > 0.01 ? 'text-[11px] font-semibold text-amber-600' : 'text-[11px] font-semibold text-emerald-600';
+            }
+            const payBtn = document.getElementById('posPayNowBtn');
+            if (payBtn && isPosSplitActive) {
+                payBtn.disabled = cartItems.length === 0 || (Math.abs(rem) > 0.01);
+            }
+        }
+
+        function getSplitPaymentDetails() {
+            const rows = document.querySelectorAll('#posSplitRowsContainer .split-payment-row');
+            const list = [];
+            rows.forEach(r => {
+                const method = r.querySelector('.split-method').value;
+                const amount = parseFloat(r.querySelector('.split-amount').value) || 0;
+                if (amount > 0) list.push({ method, amount });
+            });
+            return list;
         }
 
         function calculateChangeAmount() {
@@ -766,7 +934,9 @@
             const totals = calculateCartTotals();
             const payload = {
                 customer_id: document.getElementById('posCustomerSelect').value || null,
-                payment_method: document.getElementById('posPaymentMethod').value || 'cash',
+                offer_id: document.getElementById('posOfferSelect') ? (document.getElementById('posOfferSelect').value || null) : null,
+                payment_method: isPosSplitActive ? 'split' : (document.getElementById('posPaymentMethod').value || 'cash'),
+                payment_details: isPosSplitActive ? getSplitPaymentDetails() : null,
                 tax_rate: totals.taxPercent,
                 discount_rate: totals.discountPercent,
                 shipping_cost: totals.shippingCost,

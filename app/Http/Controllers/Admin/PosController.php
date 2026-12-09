@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\Offer;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -39,8 +40,9 @@ class PosController extends Controller
             });
 
         $recentSales = Sale::with('items')->latest()->take(10)->get();
+        $offers = Offer::where('status', true)->orderBy('buy_qty')->get();
 
-        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales'));
+        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers'));
     }
 
     public function store(Request $request)
@@ -55,7 +57,11 @@ class PosController extends Controller
             'discount_rate' => 'nullable|numeric|min:0',
             'shipping_cost' => 'nullable|numeric|min:0',
             'paid_amount' => 'nullable|numeric|min:0',
-            'payment_method' => 'nullable|string|in:cash,card,upi,bank',
+            'offer_id' => 'nullable|exists:offers,id',
+            'payment_method' => 'nullable|string|in:cash,card,upi,bank,split',
+            'payment_details' => 'nullable|array',
+            'payment_details.*.method' => 'required_with:payment_details|string|in:cash,card,upi,bank',
+            'payment_details.*.amount' => 'required_with:payment_details|numeric|min:0',
             'notes' => 'nullable|string|max:1000',
         ]);
 
@@ -135,10 +141,41 @@ class PosController extends Controller
             $taxAmount = ($subtotalSum * $taxRate) / 100;
             $discountRate = (float) ($validated['discount_rate'] ?? 0);
             $discountAmount = ($subtotalSum * $discountRate) / 100;
+
+            if (!empty($validated['offer_id'])) {
+                $offer = Offer::where('status', true)->find($validated['offer_id']);
+                if ($offer) {
+                    $unitPrices = [];
+                    foreach ($itemsData as $row) {
+                        if ($offer->product_id && (int)$row['product_id'] !== (int)$offer->product_id) {
+                            continue;
+                        }
+                        for ($k = 0; $k < (int)$row['quantity']; $k++) {
+                            $unitPrices[] = (float)$row['unit_price'];
+                        }
+                    }
+                    sort($unitPrices);
+                    $groupSize = $offer->buy_qty + $offer->get_qty;
+                    $freeCount = $groupSize > 0 ? (int)(floor(count($unitPrices) / $groupSize) * $offer->get_qty) : 0;
+                    $offerDiscount = 0;
+                    for ($i = 0; $i < $freeCount && $i < count($unitPrices); $i++) {
+                        $offerDiscount += $unitPrices[$i];
+                    }
+                    $discountAmount += $offerDiscount;
+                }
+            }
+
             $shippingCost = (float) ($validated['shipping_cost'] ?? 0);
 
             $grandTotal = max(0, $subtotalSum + $taxAmount + $shippingCost - $discountAmount);
-            $paidAmount = isset($validated['paid_amount']) ? (float) $validated['paid_amount'] : $grandTotal;
+
+            $paymentDetails = null;
+            if (($validated['payment_method'] ?? 'cash') === 'split' && !empty($validated['payment_details'])) {
+                $paymentDetails = array_values(array_filter($validated['payment_details'], fn ($p) => (float) ($p['amount'] ?? 0) > 0));
+                $paidAmount = array_reduce($paymentDetails, fn ($carry, $p) => $carry + (float) $p['amount'], 0.0);
+            } else {
+                $paidAmount = isset($validated['paid_amount']) ? (float) $validated['paid_amount'] : $grandTotal;
+            }
             $changeAmount = max(0, $paidAmount - $grandTotal);
 
             $invoiceNumber = 'POS-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
@@ -158,6 +195,7 @@ class PosController extends Controller
                 'paid_amount' => $paidAmount,
                 'change_amount' => $changeAmount,
                 'payment_method' => $validated['payment_method'] ?? 'cash',
+                'payment_details' => $paymentDetails,
                 'payment_status' => $paidAmount >= $grandTotal ? 'paid' : 'partial',
                 'status' => 'completed',
                 'notes' => $validated['notes'] ?? null,
@@ -187,6 +225,7 @@ class PosController extends Controller
                     'paid_amount' => $sale->paid_amount,
                     'change_amount' => $sale->change_amount,
                     'payment_method' => strtoupper($sale->payment_method),
+                    'payment_details' => $sale->payment_details,
                 ]
             ]);
         } catch (\Exception $e) {

@@ -173,6 +173,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/pos/store', [\App\Http\Controllers\Admin\PosController::class, 'store'])->name('pos.store');
         Route::get('/pos/receipt/{id}', [\App\Http\Controllers\Admin\PosController::class, 'receipt'])->name('pos.receipt');
 
+        // Offers
+        Route::prefix('offers')->name('offers.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\OfferController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\OfferController::class, 'store'])->name('store');
+            Route::put('/{id}', [\App\Http\Controllers\Admin\OfferController::class, 'update'])->name('update');
+            Route::post('/{id}/toggle-status', [\App\Http\Controllers\Admin\OfferController::class, 'toggleStatus'])->name('toggle-status');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\OfferController::class, 'destroy'])->name('destroy');
+        });
+
         Route::prefix('expenses')->name('expenses.')->group(function () {
             Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('index');
             Route::get('/categories', fn () => redirect()->route('admin.dashboard'))->name('categories');

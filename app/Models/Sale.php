@@ -24,6 +24,7 @@ class Sale extends Model
         'paid_amount',
         'change_amount',
         'payment_method',
+        'payment_details',
         'payment_status',
         'status',
         'notes',
@@ -31,6 +32,7 @@ class Sale extends Model
 
     protected $casts = [
         'sale_date' => 'datetime',
+        'payment_details' => 'array',
         'subtotal' => 'decimal:2',
         'tax_rate' => 'decimal:2',
         'tax_amount' => 'decimal:2',
