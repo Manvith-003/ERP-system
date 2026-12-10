@@ -111,6 +111,22 @@ Route::prefix('admin')->name('admin.')->group(function () {
             $totalBulkProducts = \App\Models\BulkProduct::count();
             $lowStockCount = \App\Models\Product::where('opening_stock', '<=', 5)->count();
 
+            $incentivePercent = 0;
+            $incentiveEarned = 0;
+            if ($isStaff && !empty($user->incentives) && is_array($user->incentives)) {
+                foreach ($user->incentives as $slab) {
+                    $from = (float) ($slab['from_amount'] ?? $slab['target_from'] ?? 0);
+                    $rawTo = $slab['to_amount'] ?? $slab['target_to'] ?? null;
+                    $to = ($rawTo !== null && $rawTo !== '') ? (float) $rawTo : null;
+                    $pct = (float) ($slab['percent'] ?? $slab['incentive_percent'] ?? 0);
+                    if ($totalSalesAmount >= $from && ($to === null || $totalSalesAmount <= $to)) {
+                        $incentivePercent = $pct;
+                        break;
+                    }
+                }
+                $incentiveEarned = ($totalSalesAmount * $incentivePercent) / 100;
+            }
+
             $recentSales = (clone $salesBase)->with('salesPerson')->latest('sale_date')->take(5)->get();
             $lowStockProducts = \App\Models\Product::where('opening_stock', '<=', 5)->orderBy('opening_stock')->take(5)->get();
 
@@ -152,7 +168,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 'dailySalesData',
                 'activeRange',
                 'startDateStr',
-                'endDateStr'
+                'endDateStr',
+                'incentivePercent',
+                'incentiveEarned'
             ));
         })->name('dashboard');
 

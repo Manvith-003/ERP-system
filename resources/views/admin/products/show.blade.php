@@ -259,25 +259,6 @@
                             </div>
                         </div>
 
-                        <!-- Delivery & Return Policy -->
-                        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-2xs">
-                            <h3 class="text-sm font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Delivery & Return Policy</h3>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-5 text-xs">
-                                <div>
-                                    <span class="text-slate-400 block mb-1">Cash on Delivery</span>
-                                    <span class="font-semibold {{ $product->cash_on_delivery ? 'text-emerald-600' : 'text-slate-500' }}">{{ $product->cash_on_delivery ? 'Allowed' : 'Not Allowed' }}</span>
-                                </div>
-                                <div>
-                                    <span class="text-slate-400 block mb-1">Return Allowed</span>
-                                    <span class="font-semibold {{ $product->return_allowed ? 'text-emerald-600' : 'text-slate-500' }}">{{ $product->return_allowed ? 'Yes' : 'No' }}</span>
-                                </div>
-                                <div>
-                                    <span class="text-slate-400 block mb-1">Return Window</span>
-                                    <span class="font-semibold text-slate-800">{{ $product->return_window_days ? $product->return_window_days . ' Days' : '—' }}</span>
-                                </div>
-                            </div>
-                        </div>
-
                         <!-- Description -->
                         <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-2xs">
                             <h3 class="text-sm font-bold text-slate-800 mb-3 pb-2 border-b border-slate-100">Description</h3>

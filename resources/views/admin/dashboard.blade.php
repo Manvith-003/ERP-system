@@ -226,10 +226,10 @@
                         </div>
                     </div>
 
-                    <!-- 5. Bulk Products (Sky / Blue light tint) -->
+                    <!-- 5. Bulk Products / Incentive Earned (Sky / Blue light tint) -->
                     <div class="bg-[#f0f9ff] rounded-2xl p-4 border border-[#bae6fd] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
                         <div class="flex items-start justify-between">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">BULK PRODUCTS</span>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ ($isStaff ?? false) ? 'INCENTIVE EARNED' : 'BULK PRODUCTS' }}</span>
                             <div class="h-9 w-9 rounded-xl bg-white border border-[#bae6fd] flex items-center justify-center text-[#0284c7] shadow-2xs">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
@@ -237,11 +237,19 @@
                             </div>
                         </div>
                         <div class="mt-4">
-                            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ $totalBulkProducts ?? 0 }}</div>
-                            <div class="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                                <span class="text-slate-600 font-medium truncate">bulk inventory</span>
-                            </div>
+                            @if($isStaff ?? false)
+                                <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Rs {{ number_format((float)($incentiveEarned ?? 0), 2) }}</div>
+                                <div class="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                    <span class="text-slate-600 font-medium truncate">{{ $incentivePercent ?? 0 }}% incentive slab</span>
+                                </div>
+                            @else
+                                <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ $totalBulkProducts ?? 0 }}</div>
+                                <div class="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                    <span class="text-slate-600 font-medium truncate">bulk inventory</span>
+                                </div>
+                            @endif
                         </div>
                     </div>
 

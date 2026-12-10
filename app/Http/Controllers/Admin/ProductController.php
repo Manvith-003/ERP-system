@@ -159,7 +159,9 @@ class ProductController extends Controller
             } else {
                 $mlPerUnit = (float) ($request->input('ml_per_unit', 0));
                 $unitsCount = (int) ($request->input('opening_stock', 0));
-                $requiredMl = $mlPerUnit * $unitsCount;
+                $manualOpeningStock = max(0, (int) ($request->input('opening_stock_manual', 0)));
+                $bulkUnitsCount = max(0, $unitsCount - $manualOpeningStock);
+                $requiredMl = $mlPerUnit * $bulkUnitsCount;
             }
 
             if (!empty($validated['bulk_product_id'])) {

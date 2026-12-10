@@ -179,7 +179,7 @@
                             </div>
 
                             <!-- Unit & Quantity Alert -->
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-800 mb-1.5">
                                         <span class="text-rose-500">*</span> Unit
@@ -205,6 +205,7 @@
                                         </a>
                                     </div>
                                 </div>
+                                @if(false)
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-800 mb-1.5 flex items-center gap-1">
                                         Quantity Alert
@@ -219,6 +220,7 @@
                                         class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
                                     >
                                 </div>
+                                @endif
                             </div>
 
                             <!-- Barcode Symbology & Item Code -->
@@ -321,6 +323,7 @@
                                 <input 
                                     type="number" 
                                     name="opening_stock_manual" 
+                                    id="opening_stock_manual"
                                     min="0"
                                     value="0"
                                     placeholder="0" 
@@ -333,6 +336,7 @@
                                 const totalLitersInput = document.getElementById('total_liters');
                                 const mlPerUnitInput = document.getElementById('ml_per_unit');
                                 const totalUnitsInput = document.getElementById('opening_stock');
+                                const manualOpeningInput = document.getElementById('opening_stock_manual');
 
                                 function calculateTotalUnits() {
                                     const bulkSelect = document.getElementById('bulk_product_id');
@@ -343,15 +347,19 @@
                                         totalLitersInput.value = bulkRemaining;
                                     }
                                     const mlPerUnit = parseFloat(mlPerUnitInput.value) || 0;
+                                    const manualOpening = Math.max(0, parseInt(manualOpeningInput ? manualOpeningInput.value : 0) || 0);
                                     if (ml > 0 && mlPerUnit > 0) {
-                                        totalUnitsInput.value = Math.floor(ml / mlPerUnit);
+                                        totalUnitsInput.value = Math.floor(ml / mlPerUnit) + manualOpening;
                                     } else {
-                                        totalUnitsInput.value = 0;
+                                        totalUnitsInput.value = manualOpening;
                                     }
                                 }
 
                                 totalLitersInput.addEventListener('input', calculateTotalUnits);
                                 mlPerUnitInput.addEventListener('input', calculateTotalUnits);
+                                if (manualOpeningInput) {
+                                    manualOpeningInput.addEventListener('input', calculateTotalUnits);
+                                }
                                 totalUnitsInput.addEventListener('input', function () {
                                     const mlPerUnit = parseFloat(mlPerUnitInput.value) || 0;
                                     let units = parseInt(totalUnitsInput.value) || 0;
