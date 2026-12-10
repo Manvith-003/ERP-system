@@ -164,6 +164,7 @@
                             </button>
                         </form>
 
+                        @if(auth('admin')->id() === 1)
                         <!-- Add Product Button (Navigates to dedicated page) -->
                         <a href="{{ route('admin.products.create') }}"
                             class="inline-flex items-center gap-1 px-4 py-2 h-9 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer">
@@ -173,6 +174,7 @@
                             </svg>
                             <span>Add Product</span>
                         </a>
+                        @endif
                     </div>
                 </div>
 
@@ -285,6 +287,7 @@
                                             @endif
                                         </td>
                                         <td class="py-4 px-4">
+                                            @if(auth('admin')->id() === 1)
                                             <form action="{{ route('admin.products.toggle-status', $product->id) }}"
                                                 method="POST" class="inline-flex items-center">
                                                 @csrf
@@ -302,6 +305,11 @@
                                                     </span>
                                                 </button>
                                             </form>
+                                            @else
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $product->status ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
+                                                    {{ $product->status ? 'Enabled' : 'Disabled' }}
+                                                </span>
+                                            @endif
                                         </td>
                                         <td class="py-4 px-4">
                                             <div class="flex items-center justify-center gap-1.5">
@@ -318,6 +326,7 @@
                                                     Details
                                                 </a>
 
+                                                @if(auth('admin')->id() === 1)
                                                 <a href="{{ route('admin.products.edit', $product->id) }}"
                                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium transition-colors cursor-pointer">
                                                     <svg class="w-3 h-3" fill="none" stroke="currentColor"
@@ -346,6 +355,7 @@
                                                         Delete
                                                     </button>
                                                 </form>
+                                                @endif
                                             </div>
                                         </td>
                                     </tr>

@@ -55,11 +55,105 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     // Authenticated Admin Routes
     Route::middleware('auth:admin')->group(function () {
-        Route::get('/dashboard', function () {
-            if (auth('admin')->id() !== 1) {
-                return view('admin.staff-dashboard');
+        Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
+            $user = auth('admin')->user();
+            $isStaff = $user && $user->id !== 1;
+
+            $activeRange = $request->get('range', 'year');
+            if ($request->filled('start_date') && $request->filled('end_date')) {
+                $startDate = \Carbon\Carbon::parse($request->start_date)->startOfDay();
+                $endDate = \Carbon\Carbon::parse($request->end_date)->endOfDay();
+                $activeRange = 'custom';
+            } else {
+                $now = now();
+                switch ($activeRange) {
+                    case 'today':
+                        $startDate = $now->copy()->startOfDay();
+                        $endDate = $now->copy()->endOfDay();
+                        break;
+                    case 'yesterday':
+                        $startDate = $now->copy()->subDay()->startOfDay();
+                        $endDate = $now->copy()->subDay()->endOfDay();
+                        break;
+                    case '7days':
+                        $startDate = $now->copy()->subDays(6)->startOfDay();
+                        $endDate = $now->copy()->endOfDay();
+                        break;
+                    case 'month':
+                        $startDate = $now->copy()->startOfMonth();
+                        $endDate = $now->copy()->endOfDay();
+                        break;
+                    case 'year':
+                    default:
+                        $activeRange = 'year';
+                        $startDate = $now->copy()->startOfYear();
+                        $endDate = $now->copy()->endOfDay();
+                        break;
+                }
             }
-            return view('admin.dashboard');
+
+            $startDateStr = $startDate->format('Y-m-d');
+            $endDateStr = $endDate->format('Y-m-d');
+
+            $salesBase = \App\Models\Sale::whereBetween('sale_date', [$startDate, $endDate]);
+            if ($isStaff) {
+                $salesBase->where('created_by', $user->id);
+            }
+            $totalSalesAmount = (clone $salesBase)->sum('grand_total');
+            $totalSalesCount = (clone $salesBase)->count();
+            $totalProducts = \App\Models\Product::count();
+            $activeProducts = \App\Models\Product::where('status', true)->count();
+            $totalStaff = \App\Models\Admin::where('id', '!=', 1)->count();
+            $totalSalesPersons = $isStaff
+                ? \App\Models\SalesPerson::where('created_by', $user->id)->count()
+                : \App\Models\SalesPerson::count();
+            $totalCustomers = \App\Models\Customer::count();
+            $totalBulkProducts = \App\Models\BulkProduct::count();
+            $lowStockCount = \App\Models\Product::where('opening_stock', '<=', 5)->count();
+
+            $recentSales = (clone $salesBase)->with('salesPerson')->latest('sale_date')->take(5)->get();
+            $lowStockProducts = \App\Models\Product::where('opening_stock', '<=', 5)->orderBy('opening_stock')->take(5)->get();
+
+            $paymentBreakdown = [
+                'cash' => (float) (clone $salesBase)->where('payment_method', 'cash')->sum('grand_total'),
+                'upi' => (float) (clone $salesBase)->where('payment_method', 'upi')->sum('grand_total'),
+                'card' => (float) (clone $salesBase)->where('payment_method', 'card')->sum('grand_total'),
+                'bank' => (float) (clone $salesBase)->where('payment_method', 'bank')->sum('grand_total'),
+                'split' => (float) (clone $salesBase)->where('payment_method', 'split')->sum('grand_total'),
+            ];
+
+            $dailySalesLabels = [];
+            $dailySalesData = [];
+            for ($i = 6; $i >= 0; $i--) {
+                $date = $endDate->copy()->subDays($i);
+                $dailySalesLabels[] = $date->format('d M');
+                $dailyQuery = \App\Models\Sale::whereDate('sale_date', $date->toDateString());
+                if ($isStaff) {
+                    $dailyQuery->where('created_by', $user->id);
+                }
+                $dailySalesData[] = (float) $dailyQuery->sum('grand_total');
+            }
+
+            return view('admin.dashboard', compact(
+                'isStaff',
+                'totalSalesAmount',
+                'totalSalesCount',
+                'totalProducts',
+                'activeProducts',
+                'totalStaff',
+                'totalSalesPersons',
+                'totalCustomers',
+                'totalBulkProducts',
+                'lowStockCount',
+                'recentSales',
+                'lowStockProducts',
+                'paymentBreakdown',
+                'dailySalesLabels',
+                'dailySalesData',
+                'activeRange',
+                'startDateStr',
+                'endDateStr'
+            ));
         })->name('dashboard');
 
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -144,7 +238,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
 
         Route::prefix('sales')->name('sales.')->group(function () {
-            Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('index');
+            Route::get('/', [\App\Http\Controllers\Admin\SaleController::class, 'index'])->name('index');
             Route::get('/payment-in', fn () => redirect()->route('admin.dashboard'))->name('payment-in');
         });
         Route::get('/sales-return', fn () => redirect()->route('admin.dashboard'))->name('sales-return.index');

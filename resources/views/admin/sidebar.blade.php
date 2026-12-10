@@ -51,6 +51,7 @@
         </a>
 
         <!-- 2. Parties (Dropdown) -->
+        @if(false)
         <div class="menu-item" data-menu="parties">
             <button type="button" class="sidebar-item menu-toggle w-full flex items-center justify-between px-3 py-2.5 rounded-xl">
                 <div class="flex items-center gap-3">
@@ -75,6 +76,7 @@
             </div>
         </div>
 
+        @endif
         <!-- 3. Product Manager (Dropdown) -->
         <div class="menu-item" data-menu="products">
             <button type="button" class="sidebar-item menu-toggle w-full flex items-center justify-between px-3 py-2.5 rounded-xl">
@@ -112,38 +114,13 @@
             </div>
         </div>
 
-        <!-- 4. Sales (Dropdown) -->
-        <div class="menu-item" data-menu="sales">
-            <button type="button" class="sidebar-item menu-toggle w-full flex items-center justify-between px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.sales*') || request()->routeIs('admin.sales-return*') || request()->routeIs('admin.quotations*') ? 'text-white' : '' }}">
-                <div class="flex items-center gap-3">
-                    <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
-                    </svg>
-                    <span>Sales</span>
-                </div>
-                <svg class="chevron-icon h-4 w-4 transition-transform duration-200 {{ request()->routeIs('admin.sales*') || request()->routeIs('admin.sales-return*') || request()->routeIs('admin.quotations*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </button>
-            <div class="submenu {{ request()->routeIs('admin.sales*') || request()->routeIs('admin.sales-return*') || request()->routeIs('admin.quotations*') ? '' : 'hidden' }} pl-7 pr-2 py-1 space-y-1">
-                <a href="{{ route('admin.sales.index') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.sales.index') || request()->routeIs('admin.sales.create') ? 'active' : '' }}">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    <span>Sales</span>
-                </a>
-                <a href="{{ route('admin.sales-return.index') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.sales-return*') ? 'active' : '' }}">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3m9 14V5a2 2 0 00-2-2H6a2 2 0 00-2 2v16l4-2 4 2 4-2 4 2z"/></svg>
-                    <span>Sales Return / Cr. Note</span>
-                </a>
-                <a href="{{ route('admin.sales.payment-in') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.sales.payment-in*') ? 'active' : '' }}">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                    <span>Payment In</span>
-                </a>
-                <a href="{{ route('admin.quotations.index') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.quotations*') ? 'active' : '' }}">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    <span>Quotation / Estimate</span>
-                </a>
-            </div>
-        </div>
+        <!-- 4. Sales -->
+        <a href="{{ route('admin.sales.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.sales*') ? 'active font-semibold' : '' }}">
+            <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            <span>Sales</span>
+        </a>
 
         <!-- 5. Purchases (Dropdown) -->
         <div class="menu-item" data-menu="purchases">

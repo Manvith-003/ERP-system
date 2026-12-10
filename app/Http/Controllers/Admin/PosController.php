@@ -187,6 +187,7 @@ class PosController extends Controller
                 'customer_id' => $validated['customer_id'] ?? null,
                 'customer_name' => $customerName,
                 'sales_person_id' => $validated['sales_person_id'] ?? null,
+                'created_by' => auth('admin')->id(),
                 'sale_date' => now(),
                 'subtotal' => $subtotalSum,
                 'tax_rate' => $taxRate,

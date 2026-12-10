@@ -132,45 +132,35 @@
 
                 <!-- Date Filter Bar (Above Financial Summary Cards) -->
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 -mt-2">
-                    <!-- Left: Date Range Box with Calendar Icon -->
-                    <div class="relative inline-flex items-center bg-white border border-slate-300/80 rounded-md px-3 py-1.5 shadow-2xs hover:border-slate-400 transition-colors w-fit">
-                        <span id="dateRangeDisplay" class="text-xs font-normal text-slate-700 tracking-tight select-none">
-                            <span id="startDateText">01-01-2026</span>
-                            <span class="text-slate-400 mx-2">→</span>
-                            <span id="endDateText">27-10-2026</span>
-                        </span>
-                        <svg class="h-3.5 w-3.5 text-slate-400 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                        </svg>
-                        <!-- Hidden native date picker overlay for clicking/changing dates -->
-                        <div class="absolute inset-0 opacity-0 cursor-pointer flex">
-                            <input type="date" id="nativeStartDate" value="2026-01-01" class="w-1/2 h-full cursor-pointer" title="Start date">
-                            <input type="date" id="nativeEndDate" value="2026-10-27" class="w-1/2 h-full cursor-pointer" title="End date">
-                        </div>
-                    </div>
+                    <!-- Left: Date Range Box -->
+                    <form method="GET" action="{{ route('admin.dashboard') }}" class="inline-flex items-center bg-white border border-slate-300/80 rounded-md px-3 py-1.5 shadow-2xs hover:border-slate-400 transition-colors w-fit gap-2">
+                        <input type="date" name="start_date" value="{{ $startDateStr ?? now()->startOfYear()->format('Y-m-d') }}" onchange="this.form.submit()" class="text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer" title="Start date">
+                        <span class="text-slate-400 text-xs">→</span>
+                        <input type="date" name="end_date" value="{{ $endDateStr ?? now()->format('Y-m-d') }}" onchange="this.form.submit()" class="text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer" title="End date">
+                    </form>
 
                     <!-- Right: Quick Filter Preset Buttons -->
                     <div class="inline-flex items-center gap-1.5 flex-wrap" id="datePresetGroup">
-                        <button type="button" data-preset="today" class="date-preset-btn px-3 py-1 rounded-md text-xs">
+                        <a href="{{ route('admin.dashboard', ['range' => 'today']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'today' ? 'active' : '' }} px-3 py-1 rounded-md text-xs">
                             Today
-                        </button>
-                        <button type="button" data-preset="yesterday" class="date-preset-btn px-3 py-1 rounded-md text-xs">
+                        </a>
+                        <a href="{{ route('admin.dashboard', ['range' => 'yesterday']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'yesterday' ? 'active' : '' }} px-3 py-1 rounded-md text-xs">
                             Yesterday
-                        </button>
-                        <button type="button" data-preset="last-7-days" class="date-preset-btn px-3 py-1 rounded-md text-xs">
+                        </a>
+                        <a href="{{ route('admin.dashboard', ['range' => '7days']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === '7days' ? 'active' : '' }} px-3 py-1 rounded-md text-xs">
                             Last 7 Days
-                        </button>
-                        <button type="button" data-preset="this-month" class="date-preset-btn px-3 py-1 rounded-md text-xs">
+                        </a>
+                        <a href="{{ route('admin.dashboard', ['range' => 'month']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'month' ? 'active' : '' }} px-3 py-1 rounded-md text-xs">
                             This Month
-                        </button>
-                        <button type="button" data-preset="this-year" class="date-preset-btn active px-3 py-1 rounded-md text-xs">
+                        </a>
+                        <a href="{{ route('admin.dashboard', ['range' => 'year']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'year' ? 'active' : '' }} px-3 py-1 rounded-md text-xs">
                             This Year
-                        </button>
+                        </a>
                     </div>
                 </div>
 
                 <!-- Financial Summary Cards (Compact responsive grid: 2 on mobile, 3 on tablet, 4 on desktop, 6 on large screens) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
                     <!-- 1. Total Sales (Indigo / Purple light tint) -->
                     <div class="bg-[#f5f5ff] rounded-2xl p-4 border border-[#d6d6f5] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
@@ -183,112 +173,74 @@
                             </div>
                         </div>
                         <div class="mt-4">
-                            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">₹1,25,000</div>
+                            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Rs {{ number_format((float)($totalSalesAmount ?? 0), 2) }}</div>
                             <div class="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
-                                <span class="inline-flex items-center">
-                                    <svg class="h-3 w-3 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
-                                    12.4%
-                                </span>
-                                <span class="text-slate-400 font-normal">vs last month</span>
+                                <span>{{ $totalSalesCount ?? 0 }} orders</span>
+                                <span class="text-slate-400 font-normal">completed</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 2. Amount Collected (Emerald / Mint light tint) -->
+                    <!-- 2. Total Products (Emerald / Mint light tint) -->
                     <div class="bg-[#f0fdf7] rounded-2xl p-4 border border-[#c1f0d9] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
                         <div class="flex items-start justify-between">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider leading-tight">AMOUNT<br>COLLECTED</span>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider leading-tight">TOTAL<br>PRODUCTS</span>
                             <div class="h-9 w-9 rounded-xl bg-white border border-[#c1f0d9] flex items-center justify-center text-[#059669] shadow-2xs">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                                 </svg>
                             </div>
                         </div>
                         <div class="mt-4">
-                            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">₹98,000</div>
+                            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ $totalProducts ?? 0 }}</div>
                             <div class="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500">
-                                <span class="font-bold text-slate-800">78.4%</span>
-                                <span class="text-slate-400 font-normal">recovery</span>
+                                <span class="font-bold text-slate-800">{{ $activeProducts ?? 0 }}</span>
+                                <span class="text-slate-400 font-normal">active</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 3. Outstanding Invoices (Amber / Warm gold light tint) -->
+                    <!-- 3. Total Staff / Sales Persons (Amber / Warm gold light tint) -->
                     <div class="bg-[#fffdf2] rounded-2xl p-4 border border-[#fdebb8] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
                         <div class="flex items-start justify-between">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">OUTSTANDING</span>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ ($isStaff ?? false) ? 'SALES PERSONS' : 'TOTAL STAFF' }}</span>
                             <div class="h-9 w-9 rounded-xl bg-white border border-[#fdebb8] flex items-center justify-center text-[#d97706] shadow-2xs">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                                 </svg>
                             </div>
                         </div>
                         <div class="mt-4">
-                            <div class="text-xl sm:text-2xl font-extrabold text-[#d97706] tracking-tight">₹27,000</div>
-                            <div class="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#b45309]">
-                                <span>14 invoices</span>
-                                <span class="text-slate-400 font-normal">pending</span>
-                            </div>
+                            @if($isStaff ?? false)
+                                <div class="text-xl sm:text-2xl font-extrabold text-[#d97706] tracking-tight">{{ $totalSalesPersons ?? 0 }}</div>
+                                <div class="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#b45309]">
+                                    <span class="text-slate-400 font-normal">added by you</span>
+                                </div>
+                            @else
+                                <div class="text-xl sm:text-2xl font-extrabold text-[#d97706] tracking-tight">{{ $totalStaff ?? 0 }}</div>
+                                <div class="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#b45309]">
+                                    <span>{{ $totalSalesPersons ?? 0 }}</span>
+                                    <span class="text-slate-400 font-normal">sales persons</span>
+                                </div>
+                            @endif
                         </div>
                     </div>
 
-                    <!-- 4. Total Expenses (Rose / Red light tint) -->
-                    <div class="bg-[#fff5f5] rounded-2xl p-4 border border-[#fecdd3] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
-                        <div class="flex items-start justify-between">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">TOTAL EXPENSES</span>
-                            <div class="h-9 w-9 rounded-xl bg-white border border-[#fecdd3] flex items-center justify-center text-[#e11d48] shadow-2xs">
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
-                                </svg>
-                            </div>
-                        </div>
-                        <div class="mt-4">
-                            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">₹18,500</div>
-                            <div class="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#e11d48]">
-                                <span class="inline-flex items-center">
-                                    <svg class="h-3 w-3 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
-                                    -3.1%
-                                </span>
-                                <span class="text-slate-400 font-normal">controlled</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 5. Cash Balance (Sky / Blue light tint) -->
+                    <!-- 5. Bulk Products (Sky / Blue light tint) -->
                     <div class="bg-[#f0f9ff] rounded-2xl p-4 border border-[#bae6fd] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
                         <div class="flex items-start justify-between">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">CASH BALANCE</span>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">BULK PRODUCTS</span>
                             <div class="h-9 w-9 rounded-xl bg-white border border-[#bae6fd] flex items-center justify-center text-[#0284c7] shadow-2xs">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
                                 </svg>
                             </div>
                         </div>
                         <div class="mt-4">
-                            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">₹45,000</div>
+                            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ $totalBulkProducts ?? 0 }}</div>
                             <div class="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                                 <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                                <span class="text-slate-600 font-medium truncate">2 accounts</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 6. Low Stock Items (Orange light tint) -->
-                    <div class="bg-[#fff8f0] rounded-2xl p-4 border border-[#fed7aa] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
-                        <div class="flex items-start justify-between">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">LOW STOCK</span>
-                            <div class="h-9 w-9 rounded-xl bg-white border border-[#fed7aa] flex items-center justify-center text-[#ea580c] shadow-2xs">
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                                </svg>
-                            </div>
-                        </div>
-                        <div class="mt-4">
-                            <div class="text-xl sm:text-2xl font-extrabold text-[#ea580c] tracking-tight">8 products</div>
-                            <div class="mt-2.5 flex items-center gap-1.5 text-xs">
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-[#ffedd5] text-[#c2410c] text-[10px] font-bold tracking-tight">
-                                    Action needed
-                                </span>
+                                <span class="text-slate-600 font-medium truncate">bulk inventory</span>
                             </div>
                         </div>
                     </div>
@@ -333,16 +285,12 @@
                             <div class="flex items-baseline justify-between mt-5 mb-4">
                                 <div>
                                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Sales for Period</span>
-                                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-0.5" id="salesSummaryAmount">₹1,25,000</div>
+                                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-0.5" id="salesSummaryAmount">Rs {{ number_format((float)($totalSalesAmount ?? 0), 2) }}</div>
                                 </div>
                                 <div class="flex items-center gap-3 text-xs text-slate-500">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="h-2.5 w-2.5 rounded-full bg-indigo-600"></span>
-                                        <span>Invoice Sales (<strong class="text-slate-800">₹78,000</strong>)</span>
-                                    </div>
-                                    <div class="flex items-center gap-1.5">
                                         <span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>
-                                        <span>POS Sales (<strong class="text-slate-800">₹47,000</strong>)</span>
+                                        <span>POS Sales (<strong class="text-slate-800">Rs {{ number_format((float)($totalSalesAmount ?? 0), 2) }}</strong>)</span>
                                     </div>
                                 </div>
                             </div>
@@ -363,7 +311,7 @@
                                     <h2 class="text-base font-bold text-slate-900 tracking-tight">Payment Collection</h2>
                                     <p class="text-xs text-slate-500 mt-0.5">Distribution across payment modes</p>
                                 </div>
-                                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">Total ₹98,000</span>
+                                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">Total Rs {{ number_format((float)($totalSalesAmount ?? 0), 2) }}</span>
                             </div>
 
                             <!-- Donut Chart Container -->
@@ -372,11 +320,18 @@
                                 <!-- Center Total Text Overlay -->
                                 <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                                     <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Collected</span>
-                                    <span class="text-lg font-extrabold text-slate-900 tracking-tight">₹98,000</span>
+                                    <span class="text-lg font-extrabold text-slate-900 tracking-tight">Rs {{ number_format((float)($totalSalesAmount ?? 0), 2) }}</span>
                                 </div>
                             </div>
 
                             <!-- Payment Breakdown Compact Legend -->
+                            @php
+                                $pbTotal = max(1, array_sum($paymentBreakdown ?? []));
+                                $upiAmt = $paymentBreakdown['upi'] ?? 0;
+                                $cashAmt = $paymentBreakdown['cash'] ?? 0;
+                                $bankAmt = $paymentBreakdown['bank'] ?? 0;
+                                $cardAmt = $paymentBreakdown['card'] ?? 0;
+                            @endphp
                             <div class="space-y-2.5 pt-2 border-t border-slate-100">
                                 <!-- UPI -->
                                 <div class="flex items-center justify-between text-xs">
@@ -385,8 +340,8 @@
                                         <span class="font-medium text-slate-700">UPI</span>
                                     </div>
                                     <div class="flex items-center gap-3">
-                                        <span class="font-bold text-slate-900">₹40,000</span>
-                                        <span class="text-slate-400 w-11 text-right font-medium">40.8%</span>
+                                        <span class="font-bold text-slate-900">Rs {{ number_format($upiAmt, 2) }}</span>
+                                        <span class="text-slate-400 w-11 text-right font-medium">{{ number_format(($upiAmt / $pbTotal) * 100, 1) }}%</span>
                                     </div>
                                 </div>
 
@@ -397,8 +352,8 @@
                                         <span class="font-medium text-slate-700">Cash</span>
                                     </div>
                                     <div class="flex items-center gap-3">
-                                        <span class="font-bold text-slate-900">₹25,000</span>
-                                        <span class="text-slate-400 w-11 text-right font-medium">25.5%</span>
+                                        <span class="font-bold text-slate-900">Rs {{ number_format($cashAmt, 2) }}</span>
+                                        <span class="text-slate-400 w-11 text-right font-medium">{{ number_format(($cashAmt / $pbTotal) * 100, 1) }}%</span>
                                     </div>
                                 </div>
 
@@ -409,8 +364,8 @@
                                         <span class="font-medium text-slate-700">Bank Transfer</span>
                                     </div>
                                     <div class="flex items-center gap-3">
-                                        <span class="font-bold text-slate-900">₹18,000</span>
-                                        <span class="text-slate-400 w-11 text-right font-medium">18.4%</span>
+                                        <span class="font-bold text-slate-900">Rs {{ number_format($bankAmt, 2) }}</span>
+                                        <span class="text-slate-400 w-11 text-right font-medium">{{ number_format(($bankAmt / $pbTotal) * 100, 1) }}%</span>
                                     </div>
                                 </div>
 
@@ -421,8 +376,8 @@
                                         <span class="font-medium text-slate-700">Card</span>
                                     </div>
                                     <div class="flex items-center gap-3">
-                                        <span class="font-bold text-slate-900">₹15,000</span>
-                                        <span class="text-slate-400 w-11 text-right font-medium">15.3%</span>
+                                        <span class="font-bold text-slate-900">Rs {{ number_format($cardAmt, 2) }}</span>
+                                        <span class="text-slate-400 w-11 text-right font-medium">{{ number_format(($cardAmt / $pbTotal) * 100, 1) }}%</span>
                                     </div>
                                 </div>
                             </div>
@@ -431,14 +386,14 @@
 
                 </div>
 
-                <!-- 4. Outstanding Invoices Full-Width Table Card -->
+                <!-- 4. Recent Invoices Full-Width Table Card -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                     <!-- Table Header & Controls -->
                     <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                         <div>
                             <div class="flex items-center gap-2.5">
-                                <h2 class="text-base font-bold text-slate-900 tracking-tight">Outstanding Invoices</h2>
-                                <span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 font-semibold">Total ₹27,000</span>
+                                <h2 class="text-base font-bold text-slate-900 tracking-tight">Recent Invoices</h2>
+                                <span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 font-semibold">{{ $totalSalesCount ?? 0 }} invoices</span>
                             </div>
                             <p class="text-xs text-slate-500 mt-0.5">Manage and track pending customer payments</p>
                         </div>
@@ -483,120 +438,47 @@
                                     <th class="py-3 px-5">Invoice #</th>
                                     <th class="py-3 px-5">Customer</th>
                                     <th class="py-3 px-5">Invoice Date</th>
-                                    <th class="py-3 px-5">Due Date</th>
                                     <th class="py-3 px-5 text-right">Invoice Amount</th>
                                     <th class="py-3 px-5 text-right">Paid Amount</th>
-                                    <th class="py-3 px-5 text-right">Balance Due</th>
                                     <th class="py-3 px-5 text-center">Status</th>
                                     <th class="py-3 px-5 text-center">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100" id="invoicesTableBody">
-                                <!-- Row 1 (Overdue) -->
-                                <tr class="invoice-row hover:bg-slate-50/80 transition-colors bg-rose-50/20" data-status="Overdue">
-                                    <td class="py-3.5 px-5 font-semibold text-slate-900">
-                                        <a href="#" class="hover:text-indigo-600">INV-2026-089</a>
-                                    </td>
-                                    <td class="py-3.5 px-5">
-                                        <div class="font-medium text-slate-900">Apex Enterprises Ltd</div>
-                                        <div class="text-[11px] text-slate-400">GST: 27AABCA1234F1Z0</div>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-slate-600">Oct 05, 2026</td>
-                                    <td class="py-3.5 px-5">
-                                        <span class="text-rose-700 font-semibold flex items-center gap-1">
-                                            Oct 20, 2026
-                                            <span class="inline-block h-1.5 w-1.5 rounded-full bg-rose-500"></span>
-                                        </span>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-right text-slate-700 font-medium">₹12,000</td>
-                                    <td class="py-3.5 px-5 text-right text-slate-500">₹0</td>
-                                    <td class="py-3.5 px-5 text-right font-bold text-rose-700">₹12,000</td>
-                                    <td class="py-3.5 px-5 text-center">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                            Overdue (7d)
-                                        </span>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-center">
-                                        <button type="button" class="text-indigo-600 hover:text-indigo-800 font-medium text-xs cursor-pointer">Remind</button>
-                                    </td>
-                                </tr>
-
-                                <!-- Row 2 (Partially Paid) -->
-                                <tr class="invoice-row hover:bg-slate-50/80 transition-colors" data-status="Partially Paid">
-                                    <td class="py-3.5 px-5 font-semibold text-slate-900">
-                                        <a href="#" class="hover:text-indigo-600">INV-2026-092</a>
-                                    </td>
-                                    <td class="py-3.5 px-5">
-                                        <div class="font-medium text-slate-900">Kavya Infotech Pvt Ltd</div>
-                                        <div class="text-[11px] text-slate-400">GST: 29BBBCD9876C1Z2</div>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-slate-600">Oct 12, 2026</td>
-                                    <td class="py-3.5 px-5 text-slate-600">Oct 30, 2026</td>
-                                    <td class="py-3.5 px-5 text-right text-slate-700 font-medium">₹15,000</td>
-                                    <td class="py-3.5 px-5 text-right text-emerald-600 font-medium">₹7,500</td>
-                                    <td class="py-3.5 px-5 text-right font-bold text-slate-900">₹7,500</td>
-                                    <td class="py-3.5 px-5 text-center">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                            Partially Paid
-                                        </span>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-center">
-                                        <button type="button" class="text-indigo-600 hover:text-indigo-800 font-medium text-xs cursor-pointer">Collect</button>
-                                    </td>
-                                </tr>
-
-                                <!-- Row 3 (Unpaid) -->
-                                <tr class="invoice-row hover:bg-slate-50/80 transition-colors" data-status="Unpaid">
-                                    <td class="py-3.5 px-5 font-semibold text-slate-900">
-                                        <a href="#" class="hover:text-indigo-600">INV-2026-095</a>
-                                    </td>
-                                    <td class="py-3.5 px-5">
-                                        <div class="font-medium text-slate-900">Sunrise Agro Solutions</div>
-                                        <div class="text-[11px] text-slate-400">GST: 33CCDDE5544B1Z5</div>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-slate-600">Oct 18, 2026</td>
-                                    <td class="py-3.5 px-5 text-slate-600">Nov 02, 2026</td>
-                                    <td class="py-3.5 px-5 text-right text-slate-700 font-medium">₹5,000</td>
-                                    <td class="py-3.5 px-5 text-right text-slate-500">₹0</td>
-                                    <td class="py-3.5 px-5 text-right font-bold text-slate-900">₹5,000</td>
-                                    <td class="py-3.5 px-5 text-center">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                                            Unpaid
-                                        </span>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-center">
-                                        <button type="button" class="text-indigo-600 hover:text-indigo-800 font-medium text-xs cursor-pointer">Collect</button>
-                                    </td>
-                                </tr>
-
-                                <!-- Row 4 (Unpaid) -->
-                                <tr class="invoice-row hover:bg-slate-50/80 transition-colors" data-status="Unpaid">
-                                    <td class="py-3.5 px-5 font-semibold text-slate-900">
-                                        <a href="#" class="hover:text-indigo-600">INV-2026-098</a>
-                                    </td>
-                                    <td class="py-3.5 px-5">
-                                        <div class="font-medium text-slate-900">Zenith Retailers & Co</div>
-                                        <div class="text-[11px] text-slate-400">GST: 27XYZAB9988D1Z9</div>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-slate-600">Oct 24, 2026</td>
-                                    <td class="py-3.5 px-5 text-slate-600">Nov 08, 2026</td>
-                                    <td class="py-3.5 px-5 text-right text-slate-700 font-medium">₹2,500</td>
-                                    <td class="py-3.5 px-5 text-right text-slate-500">₹0</td>
-                                    <td class="py-3.5 px-5 text-right font-bold text-slate-900">₹2,500</td>
-                                    <td class="py-3.5 px-5 text-center">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                                            Unpaid
-                                        </span>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-center">
-                                        <button type="button" class="text-indigo-600 hover:text-indigo-800 font-medium text-xs cursor-pointer">Collect</button>
-                                    </td>
-                                </tr>
+                                @forelse($recentSales ?? [] as $sale)
+                                    <tr class="invoice-row hover:bg-slate-50/80 transition-colors" data-status="{{ ucfirst($sale->payment_status ?? 'paid') }}">
+                                        <td class="py-3.5 px-5 font-semibold text-slate-900">
+                                            <a href="{{ route('admin.sales.index') }}" class="hover:text-indigo-600">{{ $sale->invoice_number }}</a>
+                                        </td>
+                                        <td class="py-3.5 px-5">
+                                            <div class="font-medium text-slate-900">{{ $sale->customer_name ?? 'Walk In Customer' }}</div>
+                                            @if($sale->salesPerson)
+                                                <div class="text-[11px] text-slate-400">SP: {{ $sale->salesPerson->name }}</div>
+                                            @endif
+                                        </td>
+                                        <td class="py-3.5 px-5 text-slate-600">{{ $sale->sale_date ? $sale->sale_date->format('M d, Y') : $sale->created_at->format('M d, Y') }}</td>
+                                        <td class="py-3.5 px-5 text-right font-semibold text-slate-900">Rs {{ number_format((float)$sale->grand_total, 2) }}</td>
+                                        <td class="py-3.5 px-5 text-right font-semibold text-emerald-600">Rs {{ number_format((float)$sale->paid_amount, 2) }}</td>
+                                        <td class="py-3.5 px-5 text-center">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70 uppercase">
+                                                {{ $sale->payment_status ?? 'paid' }}
+                                            </span>
+                                        </td>
+                                        <td class="py-3.5 px-5 text-center">
+                                            <a href="{{ route('admin.sales.index') }}" class="text-indigo-600 hover:text-indigo-800 font-semibold text-xs">View</a>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="7" class="py-8 text-center text-slate-400 text-xs">No invoices found.</td>
+                                    </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
                 </div>
 
+                @if(false)
                 <!-- 5. Inventory (Low Stock Alerts) and Recent Transactions Layout -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
@@ -933,6 +815,7 @@
 
                 </div>
 
+            @endif
             </div>
         </main>
     </div>
@@ -1017,11 +900,11 @@
                 // Sales Trends Data Sets
                 const salesDataSets = {
                     total: {
-                        labels: ['Oct 01', 'Oct 05', 'Oct 10', 'Oct 15', 'Oct 20', 'Oct 25', 'Oct 27'],
+                        labels: @json($dailySalesLabels ?? []),
                         datasets: [
                             {
-                                label: 'Total Sales (₹)',
-                                data: [14200, 18500, 22100, 19800, 26400, 24000, 125000 / 5],
+                                label: 'Total Sales (Rs)',
+                                data: @json($dailySalesData ?? []),
                                 borderColor: '#4f46e5',
                                 backgroundColor: 'rgba(79, 70, 229, 0.08)',
                                 fill: true,
@@ -1141,7 +1024,7 @@
                         data: {
                             labels: ['UPI', 'Cash', 'Bank Transfer', 'Card'],
                             datasets: [{
-                                data: [40000, 25000, 18000, 15000],
+                                data: {!! json_encode([$upiAmt, $cashAmt, $bankAmt, $cardAmt]) !!},
                                 backgroundColor: [
                                     '#4f46e5', // UPI - Indigo
                                     '#10b981', // Cash - Emerald
