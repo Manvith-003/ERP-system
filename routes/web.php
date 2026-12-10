@@ -297,6 +297,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('/{id}', [\App\Http\Controllers\Admin\OfferController::class, 'destroy'])->name('destroy');
         });
 
+        // Coupons
+        Route::prefix('coupons')->name('coupons.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\CouponController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\CouponController::class, 'store'])->name('store');
+            Route::put('/{id}', [\App\Http\Controllers\Admin\CouponController::class, 'update'])->name('update');
+            Route::post('/{id}/toggle-status', [\App\Http\Controllers\Admin\CouponController::class, 'toggleStatus'])->name('toggle-status');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\CouponController::class, 'destroy'])->name('destroy');
+        });
+
         // Sales Persons (No login)
         Route::prefix('sales-persons')->name('sales-persons.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\SalesPersonController::class, 'index'])->name('index');

@@ -16,6 +16,9 @@
         .sidebar-item { color: #94a3b8; background-color: transparent; transition: all 0.15s ease-in-out; cursor: pointer; }
         .sidebar-item:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.08); }
         .sidebar-item.active { color: #ffffff; background-color: #2563eb; }
+        .sidebar-subitem { color: #94a3b8; background-color: transparent; transition: all 0.15s ease-in-out; }
+        .sidebar-subitem:hover { color: #ffffff !important; background-color: rgba(255, 255, 255, 0.07) !important; }
+        .sidebar-subitem.active { background-color: #2563eb !important; color: #ffffff !important; font-weight: 600; }
     </style>
 </head>
 <body class="h-full bg-[#071322] text-slate-900 antialiased flex overflow-hidden">

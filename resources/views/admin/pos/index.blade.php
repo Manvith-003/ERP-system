@@ -140,21 +140,27 @@
                                 </div>
                             </div>
 
-                            <!-- Product Barcode / Name Search Input -->
-                            <div class="relative w-full">
-                                <input 
-                                    type="text" 
-                                    id="posSearchInput"
-                                    oninput="filterPosCatalog(this.value)"
-                                    onkeypress="handleBarcodeEnter(event)"
-                                    placeholder="Search Product Name / SKU Code / Scan Barcode and hit Enter" 
-                                    class="w-full h-10 text-xs pl-3.5 pr-9 rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
-                                    autocomplete="off"
-                                >
-                                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                                    </svg>
+                            <!-- Customer Name & Mobile Inputs -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Customer Name</label>
+                                    <input
+                                        type="text"
+                                        id="posCustomerNameInput"
+                                        placeholder="Enter customer name"
+                                        class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
+                                        autocomplete="off"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mobile</label>
+                                    <input
+                                        type="text"
+                                        id="posCustomerMobileInput"
+                                        placeholder="Enter mobile number"
+                                        class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
+                                        autocomplete="off"
+                                    >
                                 </div>
                             </div>
                         </div>
@@ -168,6 +174,7 @@
                                             <th class="py-3 px-4 w-12 text-center">#</th>
                                             <th class="py-3 px-4 min-w-[200px]">Name</th>
                                             <th class="py-3 px-4 min-w-[120px] text-center">Quantity</th>
+                                            <th class="py-3 px-4 min-w-[100px] text-right">Price</th>
                                             <th class="py-3 px-4 min-w-[120px] text-right">SubTotal</th>
                                             <th class="py-3 px-4 w-16 text-center">Action</th>
                                         </tr>
@@ -187,10 +194,55 @@
                                     <span class="text-xs text-slate-400 font-medium">No items in cart. Click a product on the right to add.</span>
                                 </div>
                             </div>
+
+                            <!-- Cart Summary Footer (Left: Selected Offer/Coupon | Right: Total, Discount, Grand Total) -->
+                            <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-4">
+                                <div class="text-xs text-slate-600" id="posCartSummaryOffer">
+                                    <span class="text-slate-400">No coupon selected</span>
+                                </div>
+                                <div class="text-right space-y-0.5 text-xs">
+                                    <div class="flex items-center justify-end gap-4 text-slate-600">
+                                        <span>Total :</span>
+                                        <span class="font-semibold text-slate-800 w-24" id="posCartSummarySubtotal">Rs 0.00</span>
+                                    </div>
+                                    <div class="flex items-center justify-end gap-4 text-rose-600">
+                                        <span>Discount :</span>
+                                        <span class="font-semibold w-24" id="posCartSummaryDiscount">- Rs 0.00</span>
+                                    </div>
+                                    <div class="flex items-center justify-end gap-4 text-slate-900 font-bold pt-0.5 border-t border-slate-200">
+                                        <span>Grand Total :</span>
+                                        <span class="text-blue-700 w-24" id="posCartSummaryGrandTotal">Rs 0.00</span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
+
+                        @if(isset($coupons) && $coupons->count() > 0)
+                        <!-- Coupons Tag Selector -->
+                        <div class="flex flex-wrap items-center gap-2" id="posCouponTagsContainer">
+                            @foreach($coupons as $coupon)
+                                <button
+                                    type="button"
+                                    onclick="togglePosCoupon({{ $coupon->id }})"
+                                    id="posCouponTag-{{ $coupon->id }}"
+                                    data-id="{{ $coupon->id }}"
+                                    data-name="{{ $coupon->name }}"
+                                    data-discount="{{ $coupon->discount_percentage }}"
+                                    data-min="{{ $coupon->min_purchase }}"
+                                    data-max="{{ $coupon->max_purchase ?? '' }}"
+                                    class="pos-coupon-tag px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50 text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                                >
+                                    <span>{{ $coupon->name }}</span>
+                                    <span class="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">{{ rtrim(rtrim(number_format($coupon->discount_percentage, 2), '0'), '.') }}%</span>
+                                </button>
+                            @endforeach
+                            <span id="posCouponFeedback" class="text-[11px] font-medium text-rose-600 hidden"></span>
+                        </div>
+                        @endif
 
                         <!-- Calculations & Checkout Controls Container -->
                         <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 space-y-4">
+
                             <!-- Tax, Discount, Shipping Inputs Row -->
                             <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                                 <div>
@@ -304,6 +356,24 @@
                                 <span class="text-[10px] font-bold truncate max-w-[56px]">{{ $cat->name }}</span>
                             </button>
                             @endforeach
+                        </div>
+
+                        <!-- Product Barcode / Name Search Input -->
+                        <div class="relative w-full">
+                            <input 
+                                type="text" 
+                                id="posSearchInput"
+                                oninput="filterPosCatalog(this.value)"
+                                onkeypress="handleBarcodeEnter(event)"
+                                placeholder="Search Product Name / SKU Code / Scan Barcode and hit Enter" 
+                                class="w-full h-10 text-xs pl-3.5 pr-9 rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
+                                autocomplete="off"
+                            >
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                </svg>
+                            </div>
                         </div>
 
                         <!-- Product Cards Grid (Populated dynamically from backend product data) -->
@@ -505,12 +575,16 @@
             </div>
 
             <div class="p-4 bg-slate-50 border-t border-slate-100 grid grid-cols-2 gap-3">
-                <button type="button" onclick="closeReceiptModal()" class="px-4 py-2.5 border border-slate-300 rounded-xl text-slate-700 font-semibold hover:bg-slate-100 transition-colors">
-                    New Bill
-                </button>
-                <button type="button" id="btnReceiptPrint" onclick="printGeneratedReceipt()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow hover:shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                <button type="button" id="btnReceiptPrint" onclick="printGeneratedReceipt()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow hover:shadow-md flex items-center justify-center gap-1.5 cursor-pointer text-xs">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     <span>Print Receipt</span>
+                </button>
+                <button type="button" onclick="shareReceiptWhatsApp()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow hover:shadow-md flex items-center justify-center gap-1.5 cursor-pointer text-xs">
+                    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.313-5-4.375-5.156-4.578-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.516-.156.172-.328.391-.469.516-.156.156-.328.328-.141.641.188.313.844 1.391 1.813 2.25 1.25 1.109 2.297 1.453 2.609 1.609.313.156.5.125.688-.078.188-.203.797-.922 1.016-1.234.219-.313.438-.266.734-.156.297.109 1.891.891 2.219 1.047.328.156.547.234.625.375.078.141.078.813-.172 1.516z"/></svg>
+                    <span>Share WhatsApp</span>
+                </button>
+                <button type="button" onclick="closeReceiptModal()" class="col-span-2 px-4 py-2.5 border border-slate-300 bg-white rounded-xl text-slate-700 font-semibold hover:bg-slate-100 transition-colors cursor-pointer text-xs">
+                    New Bill
                 </button>
             </div>
         </div>
@@ -665,6 +739,10 @@
             cartItems = [];
             document.getElementById('posOrderTax').value = '0';
             document.getElementById('posDiscountPercent').value = '0';
+            selectedCouponId = null;
+            updateCouponTagStyles();
+            const couponFeedback = document.getElementById('posCouponFeedback');
+            if (couponFeedback) couponFeedback.classList.add('hidden');
             document.getElementById('posShippingCost').value = '0';
             renderPosCart();
         }
@@ -700,6 +778,7 @@
                                 <button type="button" onclick="updateCartQty('${item.cartKey}', 1)" class="w-6 h-6 flex items-center justify-center hover:bg-slate-100 text-slate-600 font-bold transition-colors cursor-pointer">+</button>
                             </div>
                         </td>
+                        <td class="py-3 px-4 text-right font-semibold text-slate-700">Rs ${parseFloat(item.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                         <td class="py-3 px-4 text-right font-extrabold text-slate-900">Rs ${subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                         <td class="py-3 px-4 text-center">
                             <button type="button" onclick="removeCartItem('${item.cartKey}')" title="Remove item" class="p-1 rounded text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer">
@@ -716,8 +795,93 @@
             calculateCartTotals();
         }
 
+        let selectedCouponId = null;
+
+        function updateCouponTagStyles() {
+            document.querySelectorAll('.pos-coupon-tag').forEach(btn => {
+                const id = parseInt(btn.getAttribute('data-id'));
+                if (selectedCouponId && id === selectedCouponId) {
+                    btn.style.backgroundColor = '#2563eb';
+                    btn.style.borderColor = '#2563eb';
+                    btn.style.color = '#ffffff';
+                } else {
+                    btn.style.backgroundColor = '';
+                    btn.style.borderColor = '';
+                    btn.style.color = '';
+                }
+            });
+        }
+
+        function showCouponFeedback(msg) {
+            const el = document.getElementById('posCouponFeedback');
+            if (!el) return;
+            if (msg) {
+                el.textContent = msg;
+                el.classList.remove('hidden');
+            } else {
+                el.textContent = '';
+                el.classList.add('hidden');
+            }
+        }
+
+        function togglePosCoupon(couponId) {
+            const btn = document.getElementById('posCouponTag-' + couponId);
+            if (!btn) return;
+
+            if (selectedCouponId === couponId) {
+                selectedCouponId = null;
+                document.getElementById('posDiscountPercent').value = '0';
+                showCouponFeedback('');
+                updateCouponTagStyles();
+                calculateCartTotals();
+                return;
+            }
+
+            const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            const minPurchase = parseFloat(btn.getAttribute('data-min')) || 0;
+            const maxAttr = btn.getAttribute('data-max');
+            const maxPurchase = maxAttr !== '' && maxAttr !== null ? parseFloat(maxAttr) : null;
+            const discount = parseFloat(btn.getAttribute('data-discount')) || 0;
+
+            if (subtotal < minPurchase) {
+                showCouponFeedback('Minimum purchase of Rs ' + minPurchase.toFixed(2) + ' required for ' + btn.getAttribute('data-name'));
+                return;
+            }
+            if (maxPurchase !== null && subtotal > maxPurchase) {
+                showCouponFeedback('Maximum purchase of Rs ' + maxPurchase.toFixed(2) + ' exceeded for ' + btn.getAttribute('data-name'));
+                return;
+            }
+
+            selectedCouponId = couponId;
+            document.getElementById('posDiscountPercent').value = discount;
+            showCouponFeedback('');
+            updateCouponTagStyles();
+            calculateCartTotals();
+        }
+
         function calculateCartTotals() {
             let subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
+
+            if (selectedCouponId) {
+                const activeBtn = document.getElementById('posCouponTag-' + selectedCouponId);
+                if (activeBtn) {
+                    const minPurchase = parseFloat(activeBtn.getAttribute('data-min')) || 0;
+                    const maxAttr = activeBtn.getAttribute('data-max');
+                    const maxPurchase = maxAttr !== '' && maxAttr !== null ? parseFloat(maxAttr) : null;
+                    if (subtotal < minPurchase || (maxPurchase !== null && subtotal > maxPurchase)) {
+                        selectedCouponId = null;
+                        document.getElementById('posDiscountPercent').value = '0';
+                        updateCouponTagStyles();
+                        showCouponFeedback(subtotal < minPurchase
+                            ? 'Coupon removed: subtotal below minimum Rs ' + minPurchase.toFixed(2)
+                            : 'Coupon removed: subtotal above maximum Rs ' + maxPurchase.toFixed(2));
+                    } else {
+                        showCouponFeedback('');
+                    }
+                }
+            } else {
+                showCouponFeedback('');
+            }
             
             const taxPercent = parseFloat(document.getElementById('posOrderTax').value) || 0;
             const discountPercent = parseFloat(document.getElementById('posDiscountPercent').value) || 0;
@@ -755,7 +919,43 @@
             document.getElementById('posDiscountAmountDisplay').textContent = 'Rs ' + discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             document.getElementById('posGrandTotalDisplay').textContent = 'Rs ' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+            // Update Cart Summary Footer
+            const summarySubtotal = document.getElementById('posCartSummarySubtotal');
+            const summaryDiscount = document.getElementById('posCartSummaryDiscount');
+            const summaryGrandTotal = document.getElementById('posCartSummaryGrandTotal');
+            const summaryOffer = document.getElementById('posCartSummaryOffer');
+
+            if (summarySubtotal) summarySubtotal.textContent = 'Rs ' + subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (summaryDiscount) summaryDiscount.textContent = '- Rs ' + discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (summaryGrandTotal) summaryGrandTotal.textContent = 'Rs ' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (summaryOffer) {
+                if (selectedCouponId) {
+                    const activeBtn = document.getElementById('posCouponTag-' + selectedCouponId);
+                    const cName = activeBtn ? activeBtn.getAttribute('data-name') : '';
+                    const cDisc = activeBtn ? activeBtn.getAttribute('data-discount') : '';
+                    summaryOffer.innerHTML = '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 border border-blue-200 text-blue-700 font-semibold">Coupon: ' + cName + ' (' + parseFloat(cDisc) + '% OFF)</span>';
+                } else {
+                    summaryOffer.innerHTML = '<span class="text-slate-400">No coupon selected</span>';
+                }
+            }
+
             return { subtotal, taxAmount, discountAmount, grandTotal, taxPercent, discountPercent, shippingCost };
+        }
+
+        function shareReceiptWhatsApp() {
+            const invoice = (document.getElementById('receiptInvoiceNo')?.textContent || '').trim();
+            const customer = (document.getElementById('receiptCustomerName')?.textContent || 'Walk In Customer').trim();
+            const date = (document.getElementById('receiptDate')?.textContent || '').trim();
+            const method = (document.getElementById('receiptPaymentMethod')?.textContent || '').trim();
+            const total = (document.getElementById('receiptGrandTotal')?.textContent || '').trim();
+            const mobileInput = document.getElementById('posCustomerMobileInput')?.value || '';
+            const phone = mobileInput.replace(/\D/g, '');
+
+            const message = `Thank you for shopping with us!\nInvoice: ${invoice}\nCustomer: ${customer}\nDate: ${date}\nPayment: ${method}\nGrand Total: ${total}`;
+            const url = phone
+                ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+                : `https://wa.me/?text=${encodeURIComponent(message)}`;
+            window.open(url, '_blank');
         }
 
         function filterPosCatalog(query) {
@@ -943,6 +1143,7 @@
                 payment_details: isPosSplitActive ? getSplitPaymentDetails() : null,
                 tax_rate: totals.taxPercent,
                 discount_rate: totals.discountPercent,
+                coupon_id: selectedCouponId,
                 shipping_cost: totals.shippingCost,
                 paid_amount: parseFloat(document.getElementById('modalCashTendered').value) || totals.grandTotal,
                 notes: document.getElementById('modalSaleNotes').value || null,
@@ -1033,7 +1234,7 @@
         }
 
         // Close modals on clicking background
-        ['checkoutModal', 'receiptModal', 'recentSalesModal'].forEach(id => {
+        ['checkoutModal', 'recentSalesModal'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
                 el.addEventListener('click', function(e) {

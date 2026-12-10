@@ -26,7 +26,7 @@
     @include('admin.sidebar')
 
     <div class="flex-1 flex flex-col min-h-screen overflow-hidden bg-white">
-        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0"></header>
+        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0 flex items-center justify-end px-6"><a href="{{ route('admin.pos') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg><span>POS</span></a></header>
 
         <main class="flex-1 overflow-y-auto bg-white p-6 lg:px-8">
             <div class="w-full space-y-6">
