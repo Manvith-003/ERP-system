@@ -7,7 +7,7 @@
                 E
             </div>
             <span class="text-base font-bold tracking-tight text-white group-hover:text-indigo-400 transition-colors">
-                Billing <span class="text-indigo-400">System</span>
+                POS <span class="text-indigo-400">System</span>
             </span>
         </a>
     </div>

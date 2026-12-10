@@ -35,7 +35,7 @@
 <body>
     <div class="receipt-card">
         <div class="receipt-header">
-            <h2>{{ config('app.name', 'ERP SYSTEM') }}</h2>
+            <h2>{{ config('app.name', 'POS System') }}</h2>
             <p>Main Retail Store</p>
             <p>Retail Point</p>
         </div>
