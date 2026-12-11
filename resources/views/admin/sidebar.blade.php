@@ -109,11 +109,11 @@
                     </svg>
                     <span>Product Manager</span>
                 </div>
-                <svg class="chevron-icon h-4 w-4 transition-transform duration-200 {{ request()->routeIs('admin.products.*', 'admin.bulk-products.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="chevron-icon h-4 w-4 transition-transform duration-200 {{ request()->routeIs('admin.products.*', 'admin.bulk-products.*', 'admin.inventory.*') ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                 </svg>
             </button>
-            <div class="submenu {{ request()->routeIs('admin.products.*', 'admin.bulk-products.*') ? '' : 'hidden' }} pl-7 pr-2 py-1 space-y-1">
+            <div class="submenu {{ request()->routeIs('admin.products.*', 'admin.bulk-products.*', 'admin.inventory.*') ? '' : 'hidden' }} pl-7 pr-2 py-1 space-y-1">
                 <a href="{{ route('admin.products.brands') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.products.brands*') ? 'active' : '' }}">
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                     <span>Brands</span>
@@ -129,6 +129,10 @@
                 <a href="{{ route('admin.bulk-products.index') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.bulk-products*') ? 'active' : '' }}">
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                     <span>Bulk Products</span>
+                </a>
+                <a href="{{ route('admin.inventory.index') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.inventory*') ? 'active' : '' }}">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                    <span>Inventory</span>
                 </a>
                 <a href="{{ route('admin.products.print-barcode') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.products.print-barcode*') ? 'active' : '' }}">
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
@@ -189,14 +193,6 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
             </svg>
             <span>Stock</span>
-        </a>
-
-        <!-- 6c. Inventory (Combine Bulk Oil + Essence) -->
-        <a href="{{ route('admin.inventory.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.inventory*') ? 'active font-semibold' : '' }}">
-            <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
-            </svg>
-            <span>Inventory</span>
         </a>
 
         <!-- 6d. IT Team -->
