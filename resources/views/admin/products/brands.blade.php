@@ -135,7 +135,31 @@
 
                 <!-- Brands Data Table -->
                 <div class="bg-white rounded-lg shadow-xs border border-slate-200 overflow-hidden">
-                    <div class="overflow-x-auto">
+                    <!-- Mobile Card View -->
+                    <div class="md:hidden divide-y divide-slate-100">
+                        @forelse($brands as $brand)
+                            <div class="p-4 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    @if($brand->logo)
+                                        <img src="{{ asset('storage/' . $brand->logo) }}" alt="{{ $brand->name }}" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0">
+                                    @else
+                                        <div class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-[10px] font-bold shrink-0">BRD</div>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-slate-900 truncate">{{ $brand->name }}</p>
+                                        <p class="text-[11px] text-slate-500 font-mono truncate">{{ $brand->slug }}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick='openBrandModal(@json($brand))' class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 text-[11px] font-medium cursor-pointer">Edit</button>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-8 text-center text-xs text-slate-400">No brands found.</div>
+                        @endforelse
+                    </div>
+
+                    <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <!-- Blue Table Header -->
                             <thead>

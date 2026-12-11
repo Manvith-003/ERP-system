@@ -211,7 +211,44 @@
 
                 <!-- Products Data Table -->
                 <div class="bg-white rounded-lg shadow-xs border border-slate-200 overflow-hidden">
-                    <div class="overflow-x-auto">
+                    <!-- Mobile Card View -->
+                    <div class="md:hidden divide-y divide-slate-100">
+                        @forelse($products as $index => $product)
+                            <div class="p-4 space-y-3">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        @if($product->image)
+                                            <img src="{{ asset('storage/' . $product->image) }}" alt="{{ $product->name }}" class="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0">
+                                        @else
+                                            <div class="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-[10px] font-bold shrink-0">IMG</div>
+                                        @endif
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-bold text-slate-900 truncate">{{ $product->name }}</p>
+                                            <p class="text-[11px] text-slate-500 font-mono truncate">SKU: {{ $product->sku ?? '-' }}</p>
+                                        </div>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold shrink-0">{{ $product->category->name ?? 'Uncategorized' }}</span>
+                                </div>
+                                <div class="flex items-center justify-between text-xs pt-1">
+                                    <div class="text-slate-600">
+                                        Stock: <span class="font-bold text-slate-900">{{ $product->opening_stock ?? 0 }}</span>
+                                    </div>
+                                    <div class="font-bold text-blue-700">
+                                        Rs {{ number_format((float)($product->sales_price ?? 0), 2) }}
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                                    <a href="{{ route('admin.products.show', $product->id) }}" class="px-2.5 py-1 rounded border border-slate-300 text-slate-700 text-[11px] font-medium">View</a>
+                                    <a href="{{ route('admin.products.edit', $product->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 text-[11px] font-medium">Edit</a>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-8 text-center text-xs text-slate-400">No products found.</div>
+                        @endforelse
+                    </div>
+
+                    <!-- Desktop Table View -->
+                    <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <!-- Blue Table Header -->
                             <thead>

@@ -42,9 +42,9 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-3">
-                        <form action="{{ route('admin.bulk-products.index') }}" method="GET" class="flex items-center">
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Name / SKU..." class="text-xs px-3.5 py-2 border border-slate-200 rounded-l-md focus:outline-none focus:border-blue-500 w-56">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <form action="{{ route('admin.bulk-products.index') }}" method="GET" class="flex items-center w-full sm:w-auto">
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Name / SKU..." class="text-xs px-3.5 py-2 border border-slate-200 rounded-l-md focus:outline-none focus:border-blue-500 w-full sm:w-56">
                             <button type="submit" class="px-3 py-2 bg-[#2563eb] text-white text-xs rounded-r-md hover:bg-blue-700 cursor-pointer">Search</button>
                         </form>
                         <a href="{{ route('admin.bulk-products.create') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs">
@@ -60,7 +60,38 @@
                 @endif
 
                 <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-                    <div class="overflow-x-auto">
+                    <!-- Mobile Card View -->
+                    <div class="md:hidden divide-y divide-slate-100">
+                        @forelse($bulkProducts as $index => $bp)
+                            <div class="p-4 space-y-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-900">{{ $bp->name }}</p>
+                                        <p class="text-[11px] text-slate-500 font-mono">SKU: {{ $bp->sku ?? '-' }}</p>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $bp->status ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
+                                        {{ $bp->status ? 'Enabled' : 'Disabled' }}
+                                    </span>
+                                </div>
+                                <div class="text-xs text-slate-600">
+                                    Remaining: <span class="font-bold text-slate-900">{{ number_format((float)$bp->stock_ml, 0) }} ml</span>
+                                    <span class="text-slate-400">({{ number_format((float)$bp->stock_ml / 1000, 2) }} L)</span>
+                                </div>
+                                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                                    <a href="{{ route('admin.bulk-products.edit', $bp->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 text-[11px] font-medium">Edit</a>
+                                    <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST" onsubmit="return confirm('Delete this bulk product?');" class="inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 text-[11px] font-medium cursor-pointer">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-8 text-center text-xs text-slate-400">No bulk products found.</div>
+                        @endforelse
+                    </div>
+
+                    <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-[#2563eb] text-white text-[11px] font-bold uppercase tracking-wider">

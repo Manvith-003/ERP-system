@@ -46,7 +46,7 @@
     <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         
         <!-- Top Navigation Bar -->
-        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0 flex items-center justify-between px-6">
+        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0 flex items-center justify-between pl-14 pr-4 sm:px-6 lg:pl-6">
             <div class="flex items-center gap-3">
                 <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span class="text-xs font-semibold text-slate-300">POS Terminal Active</span>
@@ -61,37 +61,39 @@
             <div class="max-w-[1700px] mx-auto space-y-4">
 
                 <!-- Header Actions Row (Back Button, Title & Subtitle) -->
-                <div class="flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-4">
-                        <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs hover:shadow cursor-pointer">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex items-start sm:items-center gap-3 sm:gap-4">
+                        <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs hover:shadow cursor-pointer shrink-0">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                             </svg>
                             <span>BACK</span>
                         </a>
                         <div>
-                            <h1 class="text-2xl font-bold text-slate-900 leading-tight">Point of Sale (POS)</h1>
+                            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Point of Sale (POS)</h1>
                             <p class="text-xs text-slate-500 mt-0.5">Quick billing, customer order processing, barcode scanning, and instant checkout.</p>
                         </div>
                     </div>
 
-                    <!-- Right Side: Recent Invoices Button -->
-                    <button type="button" onclick="openRecentSalesModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors shadow-2xs cursor-pointer">
-                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                        </svg>
-                        <span>Recent Bills</span>
-                    </button>
-                    @if(isset($offers) && $offers->count() > 0)
-                    <select id="posOfferSelect" onchange="calculateCartTotals()" class="text-xs px-3 py-2 rounded-lg border border-blue-200 bg-blue-50/50 text-blue-800 font-semibold focus:outline-none focus:border-blue-500 cursor-pointer ml-2">
-                        <option value="">-- No Offer --</option>
-                        @foreach($offers as $offer)
-                            <option value="{{ $offer->id }}" data-buy="{{ $offer->buy_qty }}" data-get="{{ $offer->get_qty }}" data-product="{{ $offer->product_id ?? '' }}">
-                                {{ $offer->name }} (Buy {{ $offer->buy_qty }} Get {{ $offer->get_qty }})
-                            </option>
-                        @endforeach
-                    </select>
-                    @endif
+                    <!-- Right Side: Recent Invoices Button & Offer Select -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openRecentSalesModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors shadow-2xs cursor-pointer">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                            </svg>
+                            <span>Recent Bills</span>
+                        </button>
+                        @if(isset($offers) && $offers->count() > 0)
+                        <select id="posOfferSelect" onchange="calculateCartTotals()" class="text-xs px-3 py-2 rounded-lg border border-blue-200 bg-blue-50/50 text-blue-800 font-semibold focus:outline-none focus:border-blue-500 cursor-pointer">
+                            <option value="">-- No Offer --</option>
+                            @foreach($offers as $offer)
+                                <option value="{{ $offer->id }}" data-buy="{{ $offer->buy_qty }}" data-get="{{ $offer->get_qty }}" data-product="{{ $offer->product_id ?? '' }}">
+                                    {{ $offer->name }} (Buy {{ $offer->buy_qty }} Get {{ $offer->get_qty }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @endif
+                    </div>
                 </div>
 
                 <!-- POS Dual Panel Grid Layout -->
