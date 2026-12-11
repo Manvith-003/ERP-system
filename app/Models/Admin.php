@@ -34,6 +34,7 @@ class Admin extends Authenticatable
         'address',
         'role_id',
         'is_active',
+        'is_it_team',
     ];
 
     /**

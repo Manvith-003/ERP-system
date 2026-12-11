@@ -112,7 +112,7 @@
                                     </td>
                                     <td class="py-4 px-4">
                                         <span class="px-2.5 py-1 rounded-full font-bold {{ $bp->remaining_ml > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600' }}">
-                                            {{ number_format((float)$bp->remaining_ml, 0) }} ml ({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)
+                                            {{ rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.') }} ml ({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)
                                         </span>
                                     </td>
                                     <td class="py-4 px-4">

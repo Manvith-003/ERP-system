@@ -63,6 +63,21 @@
                 </div>
 
                 <!-- Product Form -->
+                @if(session('error'))
+                    <div class="mb-4 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                        {{ session('error') }}
+                    </div>
+                @endif
+                @if($errors->any())
+                    <div class="mb-4 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                        <ul class="list-disc list-inside space-y-0.5">
+                            @foreach($errors->all() as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <form action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6 pt-2">
                     @csrf
                     
@@ -91,19 +106,19 @@
                             </div>
                         </div>
 
-                        <div>
+                        <div id="topInventoryProductWrapper">
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                <span class="text-rose-500">*</span> Bulk Product
+                                <span class="text-rose-500">*</span> Inventory Product
                             </label>
-                            <select name="bulk_product_id" id="bulk_product_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs h-[42px]" onchange="onBulkProductSelect(this)" required>
-                                <option value="" data-remaining="0" disabled selected>Select Bulk Product...</option>
-                                @foreach($bulkProducts ?? [] as $bp)
-                                    <option value="{{ $bp->id }}" data-remaining="{{ $bp->remaining_ml }}">
-                                        {{ $bp->name }} ({{ number_format((float)$bp->remaining_ml, 0) }} ml / {{ number_format((float)$bp->remaining_ml / 1000, 2) }} L left)
+                            <select name="inventory_product_id" id="inventory_product_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs h-[42px]" onchange="onInventoryProductSelect(this)" required>
+                                <option value="" data-units="0" data-ml-per-unit="0" disabled selected>Select Inventory Product...</option>
+                                @foreach($inventoryProducts ?? [] as $ip)
+                                    <option value="{{ $ip->id }}" data-units="{{ (int) $ip->opening_stock }}" data-ml-per-unit="{{ (float) $ip->ml_per_unit }}">
+                                        {{ $ip->name }} ({{ (int) $ip->opening_stock }} units | {{ number_format((float) $ip->ml_per_unit, 2) }} ml/unit)
                                     </option>
                                 @endforeach
                             </select>
-                            <span id="bulkRemainingInfo" class="text-[11px] text-blue-600 mt-1 block hidden"></span>
+                            <span id="inventoryProductInfo" class="text-[11px] text-blue-600 mt-1 block hidden"></span>
                         </div>
                     </div>
 
@@ -186,7 +201,7 @@
                                     </label>
                                     <div class="flex items-center gap-2">
                                         <div class="relative flex-1">
-                                            <select name="unit_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]" required>
+                                            <select name="unit_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]">
                                                 <option value="" disabled selected>Select Unit...</option>
                                                 @foreach($units as $unit)
                                                     <option value="{{ $unit->id }}">{{ $unit->name }} ({{ $unit->short_name }})</option>
@@ -277,112 +292,134 @@
                             <h3 class="text-sm font-bold text-slate-900">Price & Tax</h3>
                         </div>
 
-                        <!-- Row 1: Total Milliliters, ml per Unit, Total Units, Opening Stock Date -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <!-- Row 1: Total Units (from Inventory Product) -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                             <div>
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <label class="block text-xs font-semibold text-slate-800">Total Milliliters (ml)</label>
-                                    <button type="button" id="selectAllBulkMlBtn" onclick="selectAllBulkMl()" class="px-2 py-0.5 rounded bg-blue-50 text-[11px] font-semibold text-blue-600 hover:bg-blue-100 cursor-pointer">Select All</button>
-                                </div>
-                                <input 
-                                    type="number" 
-                                    name="total_liters" 
-                                    id="total_liters"
-                                    step="0.01"
-                                    min="0"
-                                    placeholder="e.g. 1000" 
-                                    class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
-                                >
-                                <span id="bulkAvailableInline" class="text-[11px] text-slate-500 font-medium mt-1 block">Available: —</span>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">ml per Unit</label>
-                                <input 
-                                    type="number" 
-                                    name="ml_per_unit" 
-                                    id="ml_per_unit"
-                                    step="0.01"
-                                    min="0"
-                                    placeholder="e.g. 500" 
-                                    class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
-                                >
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Total Units</label>
-                                <input 
-                                    type="number" 
-                                    name="opening_stock" 
+                                <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="text-rose-500">*</span> Total Units</label>
+                                <input
+                                    type="number"
+                                    name="opening_stock"
                                     id="opening_stock"
-                                    value="0" 
-                                    readonly
-                                    class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none placeholder:text-slate-400 text-slate-800 bg-slate-50 font-semibold shadow-2xs transition-colors h-[42px] cursor-not-allowed"
-                                >
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Opening Stock</label>
-                                <input 
-                                    type="number" 
-                                    name="opening_stock_manual" 
-                                    id="opening_stock_manual"
-                                    min="0"
+                                    min="1"
+                                    step="1"
                                     value="0"
-                                    placeholder="0" 
+                                    oninput="validateInventoryUnits()"
+                                    placeholder="Enter total units"
                                     class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
+                                    required
                                 >
+                                <span id="inventoryAvailableUnitsInline" class="text-[11px] text-slate-500 font-medium mt-1 block">Available: — units | ml/unit: —</span>
                             </div>
                         </div>
                         <script>
-                            document.addEventListener('DOMContentLoaded', function () {
-                                const totalLitersInput = document.getElementById('total_liters');
-                                const mlPerUnitInput = document.getElementById('ml_per_unit');
-                                const totalUnitsInput = document.getElementById('opening_stock');
-                                const manualOpeningInput = document.getElementById('opening_stock_manual');
+                            function onInventoryProductSelect(select) {
+                                const opt = select.options[select.selectedIndex];
+                                const units = opt ? (parseInt(opt.dataset.units) || 0) : 0;
+                                const mlPerUnit = opt ? (parseFloat(opt.dataset.mlPerUnit) || 0) : 0;
 
-                                function calculateTotalUnits() {
-                                    const bulkSelect = document.getElementById('bulk_product_id');
-                                    const bulkRemaining = bulkSelect && bulkSelect.value ? parseFloat(bulkSelect.options[bulkSelect.selectedIndex].getAttribute('data-remaining') || 0) : 0;
-                                    let ml = parseFloat(totalLitersInput.value) || 0;
-                                    if (bulkRemaining > 0 && ml > bulkRemaining) {
-                                        ml = bulkRemaining;
-                                        totalLitersInput.value = bulkRemaining;
-                                    }
-                                    const mlPerUnit = parseFloat(mlPerUnitInput.value) || 0;
-                                    const manualOpening = Math.max(0, parseInt(manualOpeningInput ? manualOpeningInput.value : 0) || 0);
-                                    if (ml > 0 && mlPerUnit > 0) {
-                                        totalUnitsInput.value = Math.floor(ml / mlPerUnit) + manualOpening;
-                                    } else {
-                                        totalUnitsInput.value = manualOpening;
-                                    }
-                                }
+                                const info = document.getElementById('inventoryProductInfo');
+                                const inline = document.getElementById('inventoryAvailableUnitsInline');
+                                const stockInput = document.getElementById('opening_stock');
 
-                                totalLitersInput.addEventListener('input', calculateTotalUnits);
-                                mlPerUnitInput.addEventListener('input', calculateTotalUnits);
-                                if (manualOpeningInput) {
-                                    manualOpeningInput.addEventListener('input', calculateTotalUnits);
-                                }
-                                totalUnitsInput.addEventListener('input', function () {
-                                    const mlPerUnit = parseFloat(mlPerUnitInput.value) || 0;
-                                    let units = parseInt(totalUnitsInput.value) || 0;
-                                    if (mlPerUnit > 0) {
-                                        const bulkSelect = document.getElementById('bulk_product_id');
-                                        const bulkRemaining = bulkSelect && bulkSelect.value ? parseFloat(bulkSelect.options[bulkSelect.selectedIndex].getAttribute('data-remaining') || 0) : 0;
-                                        let neededMl = units * mlPerUnit;
-                                        if (bulkRemaining > 0 && neededMl > bulkRemaining) {
-                                            units = Math.floor(bulkRemaining / mlPerUnit);
-                                            totalUnitsInput.value = units;
-                                            neededMl = units * mlPerUnit;
-                                        }
-                                        totalLitersInput.value = neededMl;
+                                if (opt && opt.value) {
+                                    info.textContent = `Available: ${units} units | ml per Unit: ${mlPerUnit} ml`;
+                                    info.classList.remove('hidden');
+                                    inline.textContent = `Available: ${units} units | ml/unit: ${mlPerUnit} ml`;
+                                    stockInput.max = units;
+                                    if (parseInt(stockInput.value) > units) {
+                                        stockInput.value = units;
                                     }
+                                } else {
+                                    info.classList.add('hidden');
+                                    inline.textContent = 'Available: — units | ml/unit: —';
+                                    stockInput.removeAttribute('max');
+                                }
+                            }
+
+                            function validateInventoryUnits() {
+                                const select = document.getElementById('inventory_product_id');
+                                const opt = select ? select.options[select.selectedIndex] : null;
+                                const maxUnits = opt && opt.value ? (parseInt(opt.dataset.units) || 0) : null;
+                                const stockInput = document.getElementById('opening_stock');
+                                const val = parseInt(stockInput.value) || 0;
+                                if (maxUnits !== null && val > maxUnits) {
+                                    stockInput.value = maxUnits;
+                                }
+                            }
+
+                            function syncVariantInventoryOptions() {
+                                const selects = Array.from(document.querySelectorAll('.var-inv-select'));
+                                const selectedValues = selects.map(s => s.value).filter(Boolean);
+                                selects.forEach(select => {
+                                    const currentVal = select.value;
+                                    Array.from(select.options).forEach(opt => {
+                                        if (!opt.value) return;
+                                        const isUsedElsewhere = opt.value !== currentVal && selectedValues.includes(opt.value);
+                                        opt.disabled = isUsedElsewhere;
+                                        opt.hidden = isUsedElsewhere;
+                                    });
                                 });
+                            }
 
-                                const bulkSelect = document.getElementById('bulk_product_id');
-                                if (bulkSelect && bulkSelect.value) {
-                                    onBulkProductSelect(bulkSelect);
+                            function onVariantInventorySelect(select) {
+                                const card = select.closest('.variant-card');
+                                const opt = select.options[select.selectedIndex];
+                                const units = opt ? (parseInt(opt.dataset.units) || 0) : 0;
+                                const mlPerUnit = opt ? (parseFloat(opt.dataset.mlPerUnit) || 0) : 0;
+                                const hint = card.querySelector('.var-inv-avail');
+                                const unitsInput = card.querySelector('.var-total-units');
+
+                                if (opt && opt.value) {
+                                    hint.textContent = `Available: ${units} units | ml/unit: ${mlPerUnit} ml`;
+                                    unitsInput.max = units;
+                                    if (parseInt(unitsInput.value) > units) {
+                                        unitsInput.value = units;
+                                    }
+                                } else {
+                                    hint.textContent = '';
+                                    unitsInput.removeAttribute('max');
+                                }
+                                syncVariantInventoryOptions();
+                            }
+
+                            function validateVariantUnits(input) {
+                                const card = input.closest('.variant-card');
+                                const select = card.querySelector('.var-inv-select');
+                                const opt = select ? select.options[select.selectedIndex] : null;
+                                const maxUnits = opt && opt.value ? (parseInt(opt.dataset.units) || 0) : null;
+                                const val = parseInt(input.value) || 0;
+                                if (maxUnits !== null && val > maxUnits) {
+                                    input.value = maxUnits;
+                                }
+                            }
+
+                            document.addEventListener('DOMContentLoaded', function () {
+                                const typeSelect = document.querySelector('select[name="product_type"]');
+                                const topWrapper = document.getElementById('topInventoryProductWrapper');
+                                const topInvSelect = document.getElementById('inventory_product_id');
+                                const topStockInput = document.getElementById('opening_stock');
+
+                                function syncProductTypeUI() {
+                                    const isVariant = typeSelect && typeSelect.value === 'variant';
+                                    if (topWrapper) topWrapper.classList.toggle('hidden', isVariant);
+                                    if (topInvSelect) {
+                                        if (isVariant) topInvSelect.removeAttribute('required');
+                                        else topInvSelect.setAttribute('required', 'required');
+                                    }
+                                    if (topStockInput) {
+                                        topStockInput.disabled = isVariant;
+                                        if (isVariant) topStockInput.removeAttribute('required');
+                                        else topStockInput.setAttribute('required', 'required');
+                                    }
+                                }
+
+                                if (typeSelect) {
+                                    typeSelect.addEventListener('change', syncProductTypeUI);
+                                    typeSelect.dispatchEvent(new Event('change'));
+                                    syncProductTypeUI();
                                 }
                             });
                         </script>
-
                         <!-- Row 2: Sales Price, MRP, Tax -->
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                             <div>
@@ -726,34 +763,33 @@
                         <span class="text-xs font-semibold text-slate-500">Size:</span>
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">${value}</span>
                     </div>
-                    <button type="button" onclick="this.closest('.variant-card').remove(); updateVariantBulkHints();" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-medium cursor-pointer" title="Delete">
+                    <button type="button" onclick="this.closest('.variant-card').remove(); syncVariantInventoryOptions();" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-medium cursor-pointer" title="Delete">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                         <span>Remove</span>
                     </button>
                 </div>
 
-                <!-- Row 1: Item Code, Total ML, ml per Unit, Total Units, Opening Stock -->
-                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <!-- Row 1: Item Code, Inventory Product, Total Units -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Item Code</label>
                         <input type="text" name="variants[${idx}][item_code]" value="${randomCode}" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Total ML</label>
-                        <input type="number" name="variants[${idx}][total_ml]" step="0.01" min="0" placeholder="e.g. 1000" oninput="calcVariantRowUnits(this)" class="var-total-ml w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
-                        <span class="var-bulk-avail text-[10px] text-blue-600 font-medium mt-1 block"></span>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1"><span class="text-rose-500">*</span> Inventory Product</label>
+                        <select name="variants[${idx}][inventory_product_id]" onchange="onVariantInventorySelect(this)" class="var-inv-select w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white" required>
+                            <option value="" data-units="0" data-ml-per-unit="0" disabled selected>Select Inventory Product...</option>
+                            @foreach($inventoryProducts ?? [] as $ip)
+                                <option value="{{ $ip->id }}" data-units="{{ (int) $ip->opening_stock }}" data-ml-per-unit="{{ (float) $ip->ml_per_unit }}">
+                                    {{ $ip->name }} ({{ (int) $ip->opening_stock }} units | {{ number_format((float) $ip->ml_per_unit, 2) }} ml/unit)
+                                </option>
+                            @endforeach
+                        </select>
+                        <span class="var-inv-avail text-[10px] text-blue-600 font-medium mt-1 block"></span>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">ml per Unit</label>
-                        <input type="number" name="variants[${idx}][ml_per_unit]" step="0.01" min="0" placeholder="e.g. 50" oninput="calcVariantRowUnits(this)" class="var-ml-unit w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Total Units</label>
-                        <input type="number" name="variants[${idx}][total_units]" value="0" min="0" class="var-total-units w-full text-xs px-3 py-2 rounded border border-slate-200 bg-slate-50 text-slate-700 font-semibold">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Opening Stock</label>
-                        <input type="number" name="variants[${idx}][opening_stock]" value="0" min="0" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1"><span class="text-rose-500">*</span> Total Units</label>
+                        <input type="number" name="variants[${idx}][total_units]" value="0" min="1" step="1" oninput="validateVariantUnits(this)" class="var-total-units w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white" required>
                     </div>
                 </div>
 
@@ -771,6 +807,7 @@
             `;
             tbody.appendChild(card);
             valInput.value = '';
+            syncVariantInventoryOptions();
             updateVariantBulkHints();
         }
 

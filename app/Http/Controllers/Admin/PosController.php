@@ -22,6 +22,9 @@ class PosController extends Controller
         $taxes = Tax::all();
 
         $products = Product::where('status', true)
+            ->where(function ($q) {
+                $q->whereNull('item_code')->orWhere('item_code', 'not like', 'INV-%');
+            })
             ->with(['category', 'brand'])
             ->get()
             ->map(function ($p) {

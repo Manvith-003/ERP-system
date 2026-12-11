@@ -9,6 +9,7 @@ class BulkProduct extends Model
     protected $fillable = [
         'name',
         'sku',
+        'type',
         'category_id',
         'brand_id',
         'total_ml',

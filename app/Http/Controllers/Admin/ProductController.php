@@ -17,7 +17,11 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Product::with(['category', 'brand', 'unit'])->latest();
+        $query = Product::with(['category', 'brand', 'unit'])
+            ->where(function ($q) {
+                $q->whereNull('item_code')->orWhere('item_code', 'not like', 'INV-%');
+            })
+            ->latest();
 
         if ($request->filled('type') && in_array($request->type, ['single', 'variant', 'service'])) {
             $query->where('product_type', $request->type);
@@ -45,8 +49,13 @@ class ProductController extends Controller
         $brands = Brand::where('status', 'enabled')->orWhere('status', 1)->orderBy('name')->get();
         $units = Unit::orderBy('name')->get();
         $bulkProducts = BulkProduct::where('status', true)->where('remaining_ml', '>', 0)->orderBy('name')->get();
+        $inventoryProducts = Product::where('item_code', 'like', 'INV-%')
+            ->where('status', true)
+            ->where('opening_stock', '>', 0)
+            ->orderBy('name')
+            ->get();
 
-        return view('admin.products.create', compact('categories', 'brands', 'units', 'bulkProducts'));
+        return view('admin.products.create', compact('categories', 'brands', 'units', 'bulkProducts', 'inventoryProducts'));
     }
 
     public function printBarcode()
@@ -65,7 +74,8 @@ class ProductController extends Controller
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
-            'bulk_product_id' => 'required|exists:bulk_products,id',
+            'bulk_product_id' => 'nullable|exists:bulk_products,id',
+            'inventory_product_id' => 'nullable|exists:products,id',
             'purchase_price' => 'nullable|numeric|min:0',
             'purchase_tax_type' => 'nullable|string',
             'sales_price' => 'nullable|numeric|min:0',
@@ -164,7 +174,47 @@ class ProductController extends Controller
                 $requiredMl = $mlPerUnit * $bulkUnitsCount;
             }
 
-            if (!empty($validated['bulk_product_id'])) {
+            if (($validated['product_type'] ?? 'single') === 'variant' && !empty($validated['variants']) && is_array($validated['variants'])) {
+                $usedInventoryIds = [];
+                foreach ($validated['variants'] as $v) {
+                    if (!empty($v['inventory_product_id'])) {
+                        if (in_array($v['inventory_product_id'], $usedInventoryIds)) {
+                            throw new \InvalidArgumentException('Each variation must use a different Inventory Product.');
+                        }
+                        $usedInventoryIds[] = $v['inventory_product_id'];
+                        $invProduct = Product::lockForUpdate()->findOrFail($v['inventory_product_id']);
+                        $vUnits = (int) ($v['total_units'] ?? 0);
+                        if ($vUnits <= 0) {
+                            throw new \InvalidArgumentException('Please enter valid Total Units for each variation.');
+                        }
+                        if ($vUnits > (int) $invProduct->opening_stock) {
+                            throw new \InvalidArgumentException("Insufficient inventory units for {$invProduct->name}. Available: {$invProduct->opening_stock} units, Requested: {$vUnits} units.");
+                        }
+                        $invMlPerUnit = (float) ($invProduct->ml_per_unit ?? 0);
+                        $invProduct->decrement('opening_stock', $vUnits);
+                        if ($invMlPerUnit > 0) {
+                            $invProduct->decrement('total_liters', $vUnits * $invMlPerUnit);
+                        }
+                    }
+                }
+            } elseif (!empty($validated['inventory_product_id'])) {
+                $invProduct = Product::lockForUpdate()->findOrFail($validated['inventory_product_id']);
+                $units = (int) ($validated['opening_stock'] ?? 0);
+                if ($units <= 0) {
+                    throw new \InvalidArgumentException('Please enter a valid Total Units quantity.');
+                }
+                if ($units > (int) $invProduct->opening_stock) {
+                    throw new \InvalidArgumentException("Insufficient inventory units. Available: {$invProduct->opening_stock} units, Requested: {$units} units.");
+                }
+                $invMlPerUnit = (float) ($invProduct->ml_per_unit ?? 0);
+                $invProduct->decrement('opening_stock', $units);
+                if ($invMlPerUnit > 0) {
+                    $invProduct->decrement('total_liters', $units * $invMlPerUnit);
+                }
+                $validated['ml_per_unit'] = $invMlPerUnit;
+                $validated['total_liters'] = $units * $invMlPerUnit;
+                $validated['bulk_product_id'] = $invProduct->bulk_product_id;
+            } elseif (!empty($validated['bulk_product_id'])) {
                 $bulk = BulkProduct::lockForUpdate()->findOrFail($validated['bulk_product_id']);
 
                 if ($requiredMl <= 0) {
@@ -222,7 +272,8 @@ class ProductController extends Controller
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
-            'bulk_product_id' => 'required|exists:bulk_products,id',
+            'bulk_product_id' => 'nullable|exists:bulk_products,id',
+            'inventory_product_id' => 'nullable|exists:products,id',
             'purchase_price' => 'nullable|numeric|min:0',
             'purchase_tax_type' => 'nullable|string',
             'sales_price' => 'nullable|numeric|min:0',
@@ -313,7 +364,47 @@ class ProductController extends Controller
                 $validated['variants'] = array_values($variants);
             }
 
-            if (!empty($validated['bulk_product_id'])) {
+            if (($validated['product_type'] ?? 'single') === 'variant' && !empty($validated['variants']) && is_array($validated['variants'])) {
+                $usedInventoryIds = [];
+                foreach ($validated['variants'] as $v) {
+                    if (!empty($v['inventory_product_id'])) {
+                        if (in_array($v['inventory_product_id'], $usedInventoryIds)) {
+                            throw new \InvalidArgumentException('Each variation must use a different Inventory Product.');
+                        }
+                        $usedInventoryIds[] = $v['inventory_product_id'];
+                        $invProduct = Product::lockForUpdate()->findOrFail($v['inventory_product_id']);
+                        $vUnits = (int) ($v['total_units'] ?? 0);
+                        if ($vUnits <= 0) {
+                            throw new \InvalidArgumentException('Please enter valid Total Units for each variation.');
+                        }
+                        if ($vUnits > (int) $invProduct->opening_stock) {
+                            throw new \InvalidArgumentException("Insufficient inventory units for {$invProduct->name}. Available: {$invProduct->opening_stock} units, Requested: {$vUnits} units.");
+                        }
+                        $invMlPerUnit = (float) ($invProduct->ml_per_unit ?? 0);
+                        $invProduct->decrement('opening_stock', $vUnits);
+                        if ($invMlPerUnit > 0) {
+                            $invProduct->decrement('total_liters', $vUnits * $invMlPerUnit);
+                        }
+                    }
+                }
+            } elseif (!empty($validated['inventory_product_id'])) {
+                $invProduct = Product::lockForUpdate()->findOrFail($validated['inventory_product_id']);
+                $units = (int) ($validated['opening_stock'] ?? 0);
+                if ($units <= 0) {
+                    throw new \InvalidArgumentException('Please enter a valid Total Units quantity.');
+                }
+                if ($units > (int) $invProduct->opening_stock) {
+                    throw new \InvalidArgumentException("Insufficient inventory units. Available: {$invProduct->opening_stock} units, Requested: {$units} units.");
+                }
+                $invMlPerUnit = (float) ($invProduct->ml_per_unit ?? 0);
+                $invProduct->decrement('opening_stock', $units);
+                if ($invMlPerUnit > 0) {
+                    $invProduct->decrement('total_liters', $units * $invMlPerUnit);
+                }
+                $validated['ml_per_unit'] = $invMlPerUnit;
+                $validated['total_liters'] = $units * $invMlPerUnit;
+                $validated['bulk_product_id'] = $invProduct->bulk_product_id;
+            } elseif (!empty($validated['bulk_product_id'])) {
                 if ($product->product_type === 'variant' && !empty($product->variants) && is_array($product->variants)) {
                     $oldProductMl = 0;
                     foreach ($product->variants as $ov) {
@@ -396,7 +487,11 @@ class ProductController extends Controller
 
     public function apiIndex(Request $request)
     {
-        $query = Product::with(['category', 'brand', 'unit'])->latest();
+        $query = Product::with(['category', 'brand', 'unit'])
+            ->where(function ($q) {
+                $q->whereNull('item_code')->orWhere('item_code', 'not like', 'INV-%');
+            })
+            ->latest();
 
         if ($request->filled('search')) {
             $search = $request->search;

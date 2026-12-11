@@ -57,7 +57,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('auth:admin')->group(function () {
         Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
             $user = auth('admin')->user();
-            $isStaff = $user && $user->id !== 1;
+            $isStaff = $user && $user->id !== 1 && !$user->is_it_team;
 
             $activeRange = $request->get('range', 'year');
             if ($request->filled('start_date') && $request->filled('end_date')) {
@@ -282,6 +282,22 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/stock', [\App\Http\Controllers\Admin\StockController::class, 'index'])->name('stock');
         Route::post('/stock/bulk/{id}', [\App\Http\Controllers\Admin\StockController::class, 'updateBulk'])->name('stock.update-bulk');
         Route::post('/stock/product/{id}', [\App\Http\Controllers\Admin\StockController::class, 'updateProduct'])->name('stock.update-product');
+
+        // Inventory (Combine Bulk Oil + Essence into Product Stock)
+        Route::get('/inventory', [\App\Http\Controllers\Admin\InventoryController::class, 'index'])->name('inventory.index');
+        Route::get('/inventory/create', [\App\Http\Controllers\Admin\InventoryController::class, 'create'])->name('inventory.create');
+        Route::post('/inventory', [\App\Http\Controllers\Admin\InventoryController::class, 'store'])->name('inventory.store');
+        Route::get('/inventory/{id}/edit', [\App\Http\Controllers\Admin\InventoryController::class, 'edit'])->name('inventory.edit');
+        Route::put('/inventory/{id}', [\App\Http\Controllers\Admin\InventoryController::class, 'update'])->name('inventory.update');
+        Route::post('/inventory/{id}/toggle-status', [\App\Http\Controllers\Admin\InventoryController::class, 'toggleStatus'])->name('inventory.toggle-status');
+        Route::delete('/inventory/{id}', [\App\Http\Controllers\Admin\InventoryController::class, 'destroy'])->name('inventory.destroy');
+
+        // IT Team Management & Separate Dashboard
+        Route::get('/it-team', [\App\Http\Controllers\Admin\ItTeamController::class, 'index'])->name('it-team.index');
+        Route::post('/it-team', [\App\Http\Controllers\Admin\ItTeamController::class, 'store'])->name('it-team.store');
+        Route::post('/it-team/{id}/toggle-status', [\App\Http\Controllers\Admin\ItTeamController::class, 'toggleStatus'])->name('it-team.toggle-status');
+        Route::delete('/it-team/{id}', [\App\Http\Controllers\Admin\ItTeamController::class, 'destroy'])->name('it-team.destroy');
+        Route::get('/it-dashboard', [\App\Http\Controllers\Admin\ItTeamController::class, 'dashboard'])->name('it-team.dashboard');
 
         // POS (Point of Sale) Routes
         Route::get('/pos', [\App\Http\Controllers\Admin\PosController::class, 'index'])->name('pos');

@@ -61,6 +61,9 @@
                     <button type="button" id="tabProductsBtn" onclick="switchStockTab('products')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
                         Product ({{ $products->total() }})
                     </button>
+                    <button type="button" id="tabInventoryBtn" onclick="switchStockTab('inventory')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
+                        Inventory Product ({{ $inventoryProducts->count() }})
+                    </button>
                     <button type="button" id="tabHistoryBtn" onclick="switchStockTab('history')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
                         History ({{ $histories->count() }})
                     </button>
@@ -91,7 +94,7 @@
                             <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-100">
                                 <div class="text-[10px] font-semibold uppercase text-slate-400">Available Quantity</div>
                                 <div class="text-sm font-extrabold {{ $bp->remaining_ml > 0 ? 'text-emerald-700' : 'text-rose-600' }} mt-0.5">
-                                    {{ number_format((float)$bp->remaining_ml, 0) }} ml <span class="text-xs font-semibold text-slate-500">({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)</span>
+                                    {{ rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.') }} ml <span class="text-xs font-semibold text-slate-500">({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)</span>
                                 </div>
                             </div>
                             @if(auth('admin')->id() === 1)
@@ -180,6 +183,57 @@
                 </div>
 
                 <!-- Stock History Section -->
+                <!-- Inventory Products Stock Section -->
+                <div id="inventoryStockSection" class="space-y-3 hidden">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800">Inventory Products Stock (Oil + Essence)</h2>
+                        <a href="{{ route('admin.inventory.create') }}" class="text-xs font-semibold text-blue-600 hover:underline">+ Create Inventory Product</a>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        @forelse($inventoryProducts as $p)
+                        @php
+                            $stock = (int) ($p->opening_stock ?? 0);
+                            $totalMl = (float) ($p->total_liters ?? 0);
+                        @endphp
+                        <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs flex flex-col justify-between gap-3">
+                            <div>
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-900">{{ $p->name }}</p>
+                                        <p class="text-[11px] text-slate-400">SKU: {{ $p->item_code ?? '—' }}</p>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $stock > 5 ? 'bg-emerald-50 text-emerald-700' : ($stock > 0 ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700') }}">
+                                        {{ $stock > 5 ? 'In Stock' : ($stock > 0 ? 'Low Stock' : 'Out of Stock') }}
+                                    </span>
+                                </div>
+                                <div class="mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-100 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <p class="text-[10px] uppercase font-bold text-slate-400">Units</p>
+                                        <p class="text-sm font-extrabold {{ $stock > 5 ? 'text-emerald-600' : ($stock > 0 ? 'text-amber-600' : 'text-rose-600') }}">{{ $stock }} Units</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] uppercase font-bold text-slate-400">Volume</p>
+                                        <p class="text-xs font-bold text-slate-800">{{ number_format($totalMl) }} ml ({{ number_format($totalMl / 1000, 2) }} L)</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <a href="{{ route('admin.inventory.edit', $p->id) }}" class="flex-1 text-center py-2 rounded-lg border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-blue-700 text-xs font-semibold">
+                                    Update Stock
+                                </a>
+                                <a href="{{ route('admin.inventory.index') }}" class="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold">
+                                    Details
+                                </a>
+                            </div>
+                        </div>
+                        @empty
+                        <div class="col-span-full bg-white rounded-xl border border-slate-200/80 p-8 text-center text-xs text-slate-400">
+                            No inventory products found.
+                        </div>
+                        @endforelse
+                    </div>
+                </div>
+
                 <div id="historyStockSection" class="space-y-3 hidden">
                     <div class="flex items-center justify-between">
                         <h2 class="text-sm font-bold text-slate-800">Stock Update History</h2>
@@ -389,9 +443,11 @@
         function switchStockTab(tab) {
             const bulkSec = document.getElementById('bulkStockSection');
             const prodSec = document.getElementById('productsStockSection');
+            const invSec = document.getElementById('inventoryStockSection');
             const histSec = document.getElementById('historyStockSection');
             const bulkBtn = document.getElementById('tabBulkBtn');
             const prodBtn = document.getElementById('tabProductsBtn');
+            const invBtn = document.getElementById('tabInventoryBtn');
             const histBtn = document.getElementById('tabHistoryBtn');
 
             const activeCls = 'pb-3 text-xs font-bold border-b-2 border-blue-600 text-blue-600 cursor-pointer';
@@ -399,9 +455,11 @@
 
             bulkSec.classList.add('hidden');
             prodSec.classList.add('hidden');
+            invSec.classList.add('hidden');
             histSec.classList.add('hidden');
             bulkBtn.className = inactiveCls;
             prodBtn.className = inactiveCls;
+            invBtn.className = inactiveCls;
             histBtn.className = inactiveCls;
 
             if (tab === 'bulk') {
@@ -410,6 +468,9 @@
             } else if (tab === 'products') {
                 prodSec.classList.remove('hidden');
                 prodBtn.className = activeCls;
+            } else if (tab === 'inventory') {
+                invSec.classList.remove('hidden');
+                invBtn.className = activeCls;
             } else {
                 histSec.classList.remove('hidden');
                 histBtn.className = activeCls;

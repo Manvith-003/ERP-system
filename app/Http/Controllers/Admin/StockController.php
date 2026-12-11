@@ -15,7 +15,11 @@ class StockController extends Controller
     {
         $search = $request->get('search');
 
-        $productsQuery = Product::with(['category', 'brand', 'unit', 'bulkProduct'])->latest();
+        $productsQuery = Product::with(['category', 'brand', 'unit', 'bulkProduct'])
+            ->where(function ($q) {
+                $q->whereNull('item_code')->orWhere('item_code', 'not like', 'INV-%');
+            })
+            ->latest();
         if ($search) {
             $productsQuery->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
@@ -23,6 +27,17 @@ class StockController extends Controller
             });
         }
         $products = $productsQuery->paginate(20, ['*'], 'products_page');
+
+        $inventoryProductsQuery = Product::with(['category', 'brand', 'unit', 'bulkProduct'])
+            ->where('item_code', 'like', 'INV-%')
+            ->latest();
+        if ($search) {
+            $inventoryProductsQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('item_code', 'like', "%{$search}%");
+            });
+        }
+        $inventoryProducts = $inventoryProductsQuery->get();
 
         $bulkQuery = BulkProduct::latest();
         if ($search) {
@@ -35,7 +50,7 @@ class StockController extends Controller
 
         $histories = StockHistory::latest()->take(100)->get();
 
-        return view('admin.stock.index', compact('products', 'bulkProducts', 'histories', 'search'));
+        return view('admin.stock.index', compact('products', 'inventoryProducts', 'bulkProducts', 'histories', 'search'));
     }
 
     public function updateBulk(Request $request, $id)

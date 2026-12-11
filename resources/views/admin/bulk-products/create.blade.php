@@ -58,6 +58,13 @@
                             <input type="text" name="sku" value="{{ old('sku', 'BLK-' . strtoupper(substr(uniqid(), -5))) }}" required class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
                         </div>
                         <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="text-rose-500">*</span> Type</label>
+                            <select name="type" required class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white">
+                                <option value="oil" {{ old('type', 'oil') === 'oil' ? 'selected' : '' }}>Oil</option>
+                                <option value="essence" {{ old('type') === 'essence' ? 'selected' : '' }}>Essence</option>
+                            </select>
+                        </div>
+                        <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">Unit</label>
                             <select name="unit_id" id="bulk_unit_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white">
                                 <option value="">Select Unit</option>

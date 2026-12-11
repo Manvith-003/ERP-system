@@ -59,6 +59,13 @@
                             <input type="text" name="sku" value="{{ old('sku', $bulkProduct->sku) }}" required class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
                         </div>
                         <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="text-rose-500">*</span> Type</label>
+                            <select name="type" required class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white">
+                                <option value="oil" {{ old('type', $bulkProduct->type ?? 'oil') === 'oil' ? 'selected' : '' }}>Oil</option>
+                                <option value="essence" {{ old('type', $bulkProduct->type ?? 'oil') === 'essence' ? 'selected' : '' }}>Essence</option>
+                            </select>
+                        </div>
+                        <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="text-rose-500">*</span> Total Quantity (ml)</label>
                             <input type="number" step="0.01" min="0" name="total_ml" id="bulk_total_ml" value="{{ old('total_ml', $bulkProduct->remaining_ml) }}" required class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
                         </div>
