@@ -945,19 +945,63 @@
         }
 
         function shareReceiptWhatsApp() {
-            const invoice = (document.getElementById('receiptInvoiceNo')?.textContent || '').trim();
-            const customer = (document.getElementById('receiptCustomerName')?.textContent || 'Walk In Customer').trim();
-            const date = (document.getElementById('receiptDate')?.textContent || '').trim();
-            const method = (document.getElementById('receiptPaymentMethod')?.textContent || '').trim();
-            const total = (document.getElementById('receiptGrandTotal')?.textContent || '').trim();
+            const invoice = (document.getElementById('receiptModalInvoice')?.textContent || '').trim();
+            const customer = (document.getElementById('receiptModalCustomer')?.textContent || 'Walk In Customer').trim();
+            const date = (document.getElementById('receiptModalDate')?.textContent || '').trim();
+            const method = (document.getElementById('receiptModalMethod')?.textContent || '').trim();
+            const total = (document.getElementById('receiptModalTotal')?.textContent || '').trim();
             const mobileInput = document.getElementById('posCustomerMobileInput')?.value || '';
-            const phone = mobileInput.replace(/\D/g, '');
+            let phone = mobileInput.replace(/\D/g, '');
+            if (phone.length === 10) {
+                phone = '91' + phone;
+            }
 
-            const message = `Thank you for shopping with us!\nInvoice: ${invoice}\nCustomer: ${customer}\nDate: ${date}\nPayment: ${method}\nGrand Total: ${total}`;
+            const cashTendered = (document.getElementById('receiptModalPaid')?.textContent || '').trim();
+            const changeReturned = (document.getElementById('receiptModalChange')?.textContent || '').trim();
+
+            const receiptItems = (window.lastReceiptData && Array.isArray(window.lastReceiptData.items) && window.lastReceiptData.items.length > 0)
+                ? window.lastReceiptData.items
+                : (Array.isArray(window.lastReceiptItems) ? window.lastReceiptItems : []);
+
+            let itemsText = '';
+            if (receiptItems.length > 0) {
+                itemsText = '\n*Items:*\n' + receiptItems.map((item, i) => {
+                    const name = item.name || item.product_name || 'Item';
+                    const qty = Number(item.qty || item.quantity || 1);
+                    const price = Number(item.price || item.unit_price || 0);
+                    return `${i + 1}. ${name} (${qty} x Rs ${price.toFixed(2)}) = Rs ${(qty * price).toFixed(2)}`;
+                }).join('\n') + '\n';
+            }
+
+            const receiptUrl = (window.lastReceiptData && window.lastReceiptData.id)
+                ? `\nReceipt: {{ url('/admin/pos/receipt') }}/${window.lastReceiptData.id}`
+                : '';
+
+            const message = `*POS Receipt*\n` +
+                `Invoice: ${invoice}\n` +
+                `Customer: ${customer}\n` +
+                `Date: ${date}\n` +
+                `Payment: ${method}\n` +
+                itemsText +
+                `\n*Grand Total: ${total}*` +
+                (cashTendered ? `\nCash Tendered: ${cashTendered}` : '') +
+                (changeReturned ? `\nChange Returned: ${changeReturned}` : '') +
+                receiptUrl +
+                `\n\nThank you for shopping with us!`;
+
             const url = phone
-                ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
-                : `https://wa.me/?text=${encodeURIComponent(message)}`;
-            window.open(url, '_blank');
+                ? `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`
+                : `https://web.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+            const win = window.open(url, '_blank', 'noopener,noreferrer');
+            if (!win) {
+                const a = document.createElement('a');
+                a.href = url;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }
         }
 
         function filterPosCatalog(query) {
@@ -1207,6 +1251,8 @@
         }
 
         function showSuccessReceiptModal(data) {
+            window.lastReceiptData = data;
+            window.lastReceiptItems = (typeof cart !== 'undefined' && Array.isArray(cart)) ? cart.map(i => ({ ...i })) : [];
             document.getElementById('receiptModalInvoice').textContent = data.invoice_number;
             document.getElementById('receiptModalCustomer').textContent = data.customer_name;
             document.getElementById('receiptModalDate').textContent = data.date;
