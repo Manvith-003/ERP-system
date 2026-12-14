@@ -13,6 +13,8 @@ class Sale extends Model
         'invoice_number',
         'customer_id',
         'customer_name',
+        'sales_person_id',
+        'created_by',
         'sale_date',
         'subtotal',
         'tax_rate',
@@ -47,6 +49,16 @@ class Sale extends Model
     public function customer()
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function salesPerson()
+    {
+        return $this->belongsTo(SalesPerson::class, 'sales_person_id');
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(Admin::class, 'created_by');
     }
 
     public function items()

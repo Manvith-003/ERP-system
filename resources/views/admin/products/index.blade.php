@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Products | Product Manager | ERP System</title>
+    <title>Products | Product Manager | POS System</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -92,13 +92,13 @@
     </style>
 </head>
 
-<body class="h-full bg-slate-50 text-slate-800 antialiased flex overflow-hidden">
+<body class="min-h-screen lg:h-full bg-slate-50 text-slate-800 antialiased flex overflow-x-hidden overflow-y-auto lg:overflow-hidden">
 
     <!-- Reusable Sidebar -->
     @include('admin.sidebar')
 
     <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen lg:h-full lg:overflow-hidden">
 
         <!-- Top Navigation Bar -->
         <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0">
@@ -164,15 +164,17 @@
                             </button>
                         </form>
 
-                        <!-- Add Product Button (Navigates to dedicated page) -->
-                        <a href="{{ route('admin.products.create') }}"
-                            class="inline-flex items-center gap-1 px-4 py-2 h-9 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 4v16m8-8H4" />
-                            </svg>
-                            <span>Add Product</span>
-                        </a>
+                        @if (auth('admin')->id() === 1)
+                            <!-- Add Product Button (Navigates to dedicated page) -->
+                            <a href="{{ route('admin.products.create') }}"
+                                class="inline-flex items-center gap-1 px-4 py-2 h-9 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 4v16m8-8H4" />
+                                </svg>
+                                <span>Add Product</span>
+                            </a>
+                        @endif
                     </div>
                 </div>
 
@@ -209,7 +211,44 @@
 
                 <!-- Products Data Table -->
                 <div class="bg-white rounded-lg shadow-xs border border-slate-200 overflow-hidden">
-                    <div class="overflow-x-auto">
+                    <!-- Mobile Card View -->
+                    <div class="md:hidden divide-y divide-slate-100">
+                        @forelse($products as $index => $product)
+                            <div class="p-4 space-y-3">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        @if($product->image)
+                                            <img src="{{ asset('storage/' . $product->image) }}" alt="{{ $product->name }}" class="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0">
+                                        @else
+                                            <div class="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-[10px] font-bold shrink-0">IMG</div>
+                                        @endif
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-bold text-slate-900 truncate">{{ $product->name }}</p>
+                                            <p class="text-[11px] text-slate-500 font-mono truncate">SKU: {{ $product->sku ?? '-' }}</p>
+                                        </div>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold shrink-0">{{ $product->category->name ?? 'Uncategorized' }}</span>
+                                </div>
+                                <div class="flex items-center justify-between text-xs pt-1">
+                                    <div class="text-slate-600">
+                                        Stock: <span class="font-bold text-slate-900">{{ $product->opening_stock ?? 0 }}</span>
+                                    </div>
+                                    <div class="font-bold text-blue-700">
+                                        Rs {{ number_format((float)($product->sales_price ?? 0), 2) }}
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                                    <a href="{{ route('admin.products.show', $product->id) }}" class="px-2.5 py-1 rounded border border-slate-300 text-slate-700 text-[11px] font-medium">View</a>
+                                    <a href="{{ route('admin.products.edit', $product->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 text-[11px] font-medium">Edit</a>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-8 text-center text-xs text-slate-400">No products found.</div>
+                        @endforelse
+                    </div>
+
+                    <!-- Desktop Table View -->
+                    <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <!-- Blue Table Header -->
                             <thead>
@@ -285,23 +324,31 @@
                                             @endif
                                         </td>
                                         <td class="py-4 px-4">
-                                            <form action="{{ route('admin.products.toggle-status', $product->id) }}"
-                                                method="POST" class="inline-flex items-center">
-                                                @csrf
-                                                <button type="submit"
-                                                    title="{{ $product->status ? 'Click to Disable' : 'Click to Enable' }}"
-                                                    class="inline-flex items-center gap-2 cursor-pointer group focus:outline-none">
-                                                    <span
-                                                        class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 {{ $product->status ? 'bg-emerald-500' : 'bg-slate-300' }}">
+                                            @if (auth('admin')->id() === 1)
+                                                <form
+                                                    action="{{ route('admin.products.toggle-status', $product->id) }}"
+                                                    method="POST" class="inline-flex items-center">
+                                                    @csrf
+                                                    <button type="submit"
+                                                        title="{{ $product->status ? 'Click to Disable' : 'Click to Enable' }}"
+                                                        class="inline-flex items-center gap-2 cursor-pointer group focus:outline-none">
                                                         <span
-                                                            class="inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 {{ $product->status ? 'translate-x-4.5' : 'translate-x-0.5' }}"></span>
-                                                    </span>
-                                                    <span
-                                                        class="text-[11px] font-semibold {{ $product->status ? 'text-emerald-700' : 'text-slate-500' }}">
-                                                        {{ $product->status ? 'Enabled' : 'Disabled' }}
-                                                    </span>
-                                                </button>
-                                            </form>
+                                                            class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 {{ $product->status ? 'bg-emerald-500' : 'bg-slate-300' }}">
+                                                            <span
+                                                                class="inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 {{ $product->status ? 'translate-x-4.5' : 'translate-x-0.5' }}"></span>
+                                                        </span>
+                                                        <span
+                                                            class="text-[11px] font-semibold {{ $product->status ? 'text-emerald-700' : 'text-slate-500' }}">
+                                                            {{ $product->status ? 'Enabled' : 'Disabled' }}
+                                                        </span>
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span
+                                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $product->status ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
+                                                    {{ $product->status ? 'Enabled' : 'Disabled' }}
+                                                </span>
+                                            @endif
                                         </td>
                                         <td class="py-4 px-4">
                                             <div class="flex items-center justify-center gap-1.5">
@@ -318,34 +365,36 @@
                                                     Details
                                                 </a>
 
-                                                <a href="{{ route('admin.products.edit', $product->id) }}"
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium transition-colors cursor-pointer">
-                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor"
-                                                        viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                                    </svg>
-                                                    Edit
-                                                </a>
-
-                                                <form action="{{ route('admin.products.destroy', $product->id) }}"
-                                                    method="POST"
-                                                    onsubmit="return confirm('Are you sure you want to delete this product?');"
-                                                    class="inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit"
-                                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 hover:bg-rose-50 text-[11px] font-medium transition-colors cursor-pointer">
+                                                @if (auth('admin')->id() === 1)
+                                                    <a href="{{ route('admin.products.edit', $product->id) }}"
+                                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium transition-colors cursor-pointer">
                                                         <svg class="w-3 h-3" fill="none" stroke="currentColor"
                                                             viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round"
                                                                 stroke-width="2"
-                                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                                         </svg>
-                                                        Delete
-                                                    </button>
-                                                </form>
+                                                        Edit
+                                                    </a>
+
+                                                    <form action="{{ route('admin.products.destroy', $product->id) }}"
+                                                        method="POST"
+                                                        onsubmit="return confirm('Are you sure you want to delete this product?');"
+                                                        class="inline">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit"
+                                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 hover:bg-rose-50 text-[11px] font-medium transition-colors cursor-pointer">
+                                                            <svg class="w-3 h-3" fill="none" stroke="currentColor"
+                                                                viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                                    stroke-width="2"
+                                                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                            </svg>
+                                                            Delete
+                                                        </button>
+                                                    </form>
+                                                @endif
                                             </div>
                                         </td>
                                     </tr>

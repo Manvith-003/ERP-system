@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bulk Products | Product Manager | ERP System</title>
+    <title>Bulk Products | Product Manager | POS System</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -21,12 +21,12 @@
         .sidebar-subitem.active { background-color: #2563eb !important; color: #ffffff !important; font-weight: 600; }
     </style>
 </head>
-<body class="h-full bg-white text-slate-800 antialiased flex overflow-hidden">
+<body class="min-h-screen lg:h-full bg-white text-slate-800 antialiased flex overflow-x-hidden overflow-y-auto lg:overflow-hidden">
 
     @include('admin.sidebar')
 
-    <div class="flex-1 flex flex-col min-h-screen overflow-hidden bg-white">
-        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0"></header>
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen lg:h-full lg:overflow-hidden bg-white">
+        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0 flex items-center justify-end px-6"><a href="{{ route('admin.pos') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg><span>POS</span></a></header>
 
         <main class="flex-1 overflow-y-auto bg-white p-4 lg:p-6">
             <div class="w-full space-y-6">
@@ -42,9 +42,9 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-3">
-                        <form action="{{ route('admin.bulk-products.index') }}" method="GET" class="flex items-center">
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Name / SKU..." class="text-xs px-3.5 py-2 border border-slate-200 rounded-l-md focus:outline-none focus:border-blue-500 w-56">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <form action="{{ route('admin.bulk-products.index') }}" method="GET" class="flex items-center w-full sm:w-auto">
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Name / SKU..." class="text-xs px-3.5 py-2 border border-slate-200 rounded-l-md focus:outline-none focus:border-blue-500 w-full sm:w-56">
                             <button type="submit" class="px-3 py-2 bg-[#2563eb] text-white text-xs rounded-r-md hover:bg-blue-700 cursor-pointer">Search</button>
                         </form>
                         <a href="{{ route('admin.bulk-products.create') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs">
@@ -60,7 +60,38 @@
                 @endif
 
                 <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-                    <div class="overflow-x-auto">
+                    <!-- Mobile Card View -->
+                    <div class="md:hidden divide-y divide-slate-100">
+                        @forelse($bulkProducts as $index => $bp)
+                            <div class="p-4 space-y-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-900">{{ $bp->name }}</p>
+                                        <p class="text-[11px] text-slate-500 font-mono">SKU: {{ $bp->sku ?? '-' }}</p>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $bp->status ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
+                                        {{ $bp->status ? 'Enabled' : 'Disabled' }}
+                                    </span>
+                                </div>
+                                <div class="text-xs text-slate-600">
+                                    Remaining: <span class="font-bold text-slate-900">{{ number_format((float)$bp->stock_ml, 0) }} ml</span>
+                                    <span class="text-slate-400">({{ number_format((float)$bp->stock_ml / 1000, 2) }} L)</span>
+                                </div>
+                                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                                    <a href="{{ route('admin.bulk-products.edit', $bp->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 text-[11px] font-medium">Edit</a>
+                                    <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST" onsubmit="return confirm('Delete this bulk product?');" class="inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 text-[11px] font-medium cursor-pointer">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-8 text-center text-xs text-slate-400">No bulk products found.</div>
+                        @endforelse
+                    </div>
+
+                    <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-[#2563eb] text-white text-[11px] font-bold uppercase tracking-wider">
@@ -81,7 +112,7 @@
                                     </td>
                                     <td class="py-4 px-4">
                                         <span class="px-2.5 py-1 rounded-full font-bold {{ $bp->remaining_ml > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600' }}">
-                                            {{ number_format((float)$bp->remaining_ml, 0) }} ml ({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)
+                                            {{ rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.') }} ml ({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)
                                         </span>
                                     </td>
                                     <td class="py-4 px-4">

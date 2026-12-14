@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Categories | Product Manager | ERP System</title>
+    <title>Categories | Product Manager | POS System</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,13 +32,13 @@
         ::-webkit-scrollbar-thumb:hover { background: #334155; }
     </style>
 </head>
-<body class="h-full bg-slate-50 text-slate-800 antialiased flex overflow-hidden">
+<body class="min-h-screen lg:h-full bg-slate-50 text-slate-800 antialiased flex overflow-x-hidden overflow-y-auto lg:overflow-hidden">
 
     <!-- Reusable Sidebar -->
     @include('admin.sidebar')
 
     <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen lg:h-full lg:overflow-hidden">
         
         <!-- Top Navigation Bar -->
         <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0">
@@ -135,7 +135,31 @@
 
                 <!-- Categories Data Table -->
                 <div class="bg-white rounded-lg shadow-xs border border-slate-200 overflow-hidden">
-                    <div class="overflow-x-auto">
+                    <!-- Mobile Card View -->
+                    <div class="md:hidden divide-y divide-slate-100">
+                        @forelse($categories as $category)
+                            <div class="p-4 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    @if($category->logo)
+                                        <img src="{{ asset('storage/' . $category->logo) }}" alt="{{ $category->name }}" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0">
+                                    @else
+                                        <div class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-[10px] font-bold shrink-0">CAT</div>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-slate-900 truncate">{{ $category->name }}</p>
+                                        <p class="text-[11px] text-slate-500 font-mono truncate">{{ $category->slug }}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick='openCategoryModal(@json($category))' class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 text-[11px] font-medium cursor-pointer">Edit</button>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-8 text-center text-xs text-slate-400">No categories found.</div>
+                        @endforelse
+                    </div>
+
+                    <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <!-- Blue Table Header -->
                             <thead>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Edit Bulk Product | ERP System</title>
+    <title>Edit Bulk Product | POS System</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -26,7 +26,7 @@
     @include('admin.sidebar')
 
     <div class="flex-1 flex flex-col min-h-screen overflow-hidden bg-white">
-        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0"></header>
+        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0 flex items-center justify-end px-6"><a href="{{ route('admin.pos') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg><span>POS</span></a></header>
 
         <main class="flex-1 overflow-y-auto bg-white p-8 lg:p-10">
             <div class="max-w-[900px] space-y-6">
@@ -57,6 +57,13 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="text-rose-500">*</span> SKU</label>
                             <input type="text" name="sku" value="{{ old('sku', $bulkProduct->sku) }}" required class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="text-rose-500">*</span> Type</label>
+                            <select name="type" required class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white">
+                                <option value="oil" {{ old('type', $bulkProduct->type ?? 'oil') === 'oil' ? 'selected' : '' }}>Oil</option>
+                                <option value="essence" {{ old('type', $bulkProduct->type ?? 'oil') === 'essence' ? 'selected' : '' }}>Essence</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="text-rose-500">*</span> Total Quantity (ml)</label>

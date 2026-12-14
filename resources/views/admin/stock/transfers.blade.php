@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Stock Transfer | ERP System</title>
+    <title>Stock Transfer | POS System</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -137,7 +137,7 @@
                 <div class="bg-white rounded-lg shadow-xs border border-slate-200 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
-                            <!-- Blue Table Header matching ERP System -->
+                            <!-- Blue Table Header matching POS System -->
                             <thead>
                                 <tr class="bg-[#3b66c4] text-white uppercase text-[11px] font-semibold tracking-wider select-none">
                                     <th class="py-3 px-4 w-10 text-center">

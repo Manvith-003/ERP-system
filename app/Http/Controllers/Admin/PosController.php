@@ -22,6 +22,9 @@ class PosController extends Controller
         $taxes = Tax::all();
 
         $products = Product::where('status', true)
+            ->where(function ($q) {
+                $q->whereNull('item_code')->orWhere('item_code', 'not like', 'INV-%');
+            })
             ->with(['category', 'brand'])
             ->get()
             ->map(function ($p) {
@@ -41,14 +44,21 @@ class PosController extends Controller
 
         $recentSales = Sale::with('items')->latest()->take(10)->get();
         $offers = Offer::where('status', true)->orderBy('buy_qty')->get();
+        $coupons = \App\Models\Coupon::where('status', true)
+            ->whereDate('expiry_date', '>=', now()->toDateString())
+            ->whereColumn('used_coupons', '<', 'total_coupons')
+            ->orderBy('discount_percentage', 'desc')
+            ->get();
+        $salesPersons = \App\Models\SalesPerson::where('created_by', auth('admin')->id())->orderBy('name')->get();
 
-        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers'));
+        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers', 'coupons', 'salesPersons'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'customer_id' => 'nullable|exists:customers,id',
+            'sales_person_id' => 'nullable|integer',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
@@ -58,6 +68,7 @@ class PosController extends Controller
             'shipping_cost' => 'nullable|numeric|min:0',
             'paid_amount' => 'nullable|numeric|min:0',
             'offer_id' => 'nullable|exists:offers,id',
+            'coupon_id' => 'nullable|exists:coupons,id',
             'payment_method' => 'nullable|string|in:cash,card,upi,bank,split',
             'payment_details' => 'nullable|array',
             'payment_details.*.method' => 'required_with:payment_details|string|in:cash,card,upi,bank',
@@ -142,6 +153,23 @@ class PosController extends Controller
             $discountRate = (float) ($validated['discount_rate'] ?? 0);
             $discountAmount = ($subtotalSum * $discountRate) / 100;
 
+            if (!empty($validated['coupon_id'])) {
+                $coupon = \App\Models\Coupon::where('status', true)
+                    ->whereDate('expiry_date', '>=', now()->toDateString())
+                    ->whereColumn('used_coupons', '<', 'total_coupons')
+                    ->find($validated['coupon_id']);
+
+                if ($coupon) {
+                    $meetsMin = $subtotalSum >= (float) $coupon->min_purchase;
+                    $meetsMax = $coupon->max_purchase === null || $subtotalSum <= (float) $coupon->max_purchase;
+                    if ($meetsMin && $meetsMax) {
+                        $discountRate = (float) $coupon->discount_percentage;
+                        $discountAmount = ($subtotalSum * $discountRate) / 100;
+                        $coupon->increment('used_coupons');
+                    }
+                }
+            }
+
             if (!empty($validated['offer_id'])) {
                 $offer = Offer::where('status', true)->find($validated['offer_id']);
                 if ($offer) {
@@ -184,6 +212,8 @@ class PosController extends Controller
                 'invoice_number' => $invoiceNumber,
                 'customer_id' => $validated['customer_id'] ?? null,
                 'customer_name' => $customerName,
+                'sales_person_id' => $validated['sales_person_id'] ?? null,
+                'created_by' => auth('admin')->id(),
                 'sale_date' => now(),
                 'subtotal' => $subtotalSum,
                 'tax_rate' => $taxRate,

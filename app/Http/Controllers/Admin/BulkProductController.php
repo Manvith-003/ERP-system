@@ -42,6 +42,7 @@ class BulkProductController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'sku' => 'required|string|max:100|unique:bulk_products,sku',
+            'type' => 'required|in:oil,essence',
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
             'total_ml' => 'required|numeric|min:1',
@@ -52,6 +53,7 @@ class BulkProductController extends Controller
         BulkProduct::create([
             'name' => $validated['name'],
             'sku' => $validated['sku'],
+            'type' => $validated['type'],
             'category_id' => $validated['category_id'] ?? null,
             'brand_id' => $validated['brand_id'] ?? null,
             'total_ml' => $validated['total_ml'],
@@ -81,6 +83,7 @@ class BulkProductController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'sku' => 'required|string|max:100|unique:bulk_products,sku,' . $bulkProduct->id,
+            'type' => 'required|in:oil,essence',
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
             'total_ml' => 'required|numeric|min:0',
@@ -92,6 +95,7 @@ class BulkProductController extends Controller
         $bulkProduct->update([
             'name' => $validated['name'],
             'sku' => $validated['sku'],
+            'type' => $validated['type'],
             'category_id' => $validated['category_id'] ?? null,
             'brand_id' => $validated['brand_id'] ?? null,
             'total_ml' => $validated['total_ml'],

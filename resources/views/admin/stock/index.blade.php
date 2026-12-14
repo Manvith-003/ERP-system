@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Stock Overview | ERP System</title>
+    <title>Stock Overview | POS System</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -26,7 +26,7 @@
     @include('admin.sidebar')
 
     <div class="flex-1 flex flex-col min-h-screen overflow-hidden bg-white">
-        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0"></header>
+        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0 flex items-center justify-end px-6"><a href="{{ route('admin.pos') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg><span>POS</span></a></header>
 
         <main class="flex-1 overflow-y-auto bg-white p-6 lg:px-10 lg:py-6">
             <div class="w-full space-y-6">
@@ -61,6 +61,9 @@
                     <button type="button" id="tabProductsBtn" onclick="switchStockTab('products')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
                         Product ({{ $products->total() }})
                     </button>
+                    <button type="button" id="tabInventoryBtn" onclick="switchStockTab('inventory')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
+                        Inventory Product ({{ $inventoryProducts->count() }})
+                    </button>
                     <button type="button" id="tabHistoryBtn" onclick="switchStockTab('history')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
                         History ({{ $histories->count() }})
                     </button>
@@ -70,48 +73,41 @@
                 <div id="bulkStockSection" class="space-y-3">
                     <div class="flex items-center justify-between">
                         <h2 class="text-sm font-bold text-slate-800">Bulk Products Stock</h2>
-                        <a href="{{ route('admin.bulk-products.create') }}" class="text-xs font-semibold text-blue-600 hover:underline">+ Add Bulk Product</a>
+                        @if(auth('admin')->id() === 1)
+                            <a href="{{ route('admin.bulk-products.create') }}" class="text-xs font-semibold text-blue-600 hover:underline">+ Add Bulk Product</a>
+                        @endif
                     </div>
-                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-800 text-white text-[11px] font-bold uppercase tracking-wider">
-                                    <th class="py-3 px-4">Bulk Product & SKU</th>
-                                    <th class="py-3 px-4">Available Quantity</th>
-                                    <th class="py-3 px-4">Status</th>
-                                    <th class="py-3 px-4 text-center">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 text-xs">
-                                @forelse($bulkProducts as $bp)
-                                <tr class="hover:bg-slate-50/70">
-                                    <td class="py-3.5 px-4">
-                                        <div class="font-bold text-slate-800">{{ $bp->name }}</div>
-                                        <div class="text-[11px] text-slate-400 font-mono">SKU: {{ $bp->sku }}</div>
-                                    </td>
-                                    <td class="py-3.5 px-4">
-                                        <span class="px-2.5 py-1 rounded-full font-bold {{ $bp->remaining_ml > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600' }}">
-                                            {{ number_format((float)$bp->remaining_ml, 0) }} ml ({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)
-                                        </span>
-                                    </td>
-                                    <td class="py-3.5 px-4">
-                                        @if($bp->remaining_ml > 0)
-                                            <span class="text-emerald-600 font-semibold">In Stock</span>
-                                        @else
-                                            <span class="text-rose-600 font-semibold">Out of Stock</span>
-                                        @endif
-                                    </td>
-                                    <td class="py-3.5 px-4 text-center">
-                                        <button type="button" onclick="openStockModal('bulk', {{ $bp->id }}, '{{ addslashes($bp->name) }}', {{ (float)$bp->remaining_ml }})" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium cursor-pointer">Update Stock</button>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="4" class="py-6 text-center text-slate-400">No bulk products found.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        @forelse($bulkProducts as $bp)
+                        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="font-bold text-sm text-slate-900">{{ $bp->name }}</div>
+                                    <div class="text-[11px] text-slate-400 font-mono mt-0.5">SKU: {{ $bp->sku }}</div>
+                                </div>
+                                @if($bp->remaining_ml > 0)
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">In Stock</span>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200 shrink-0">Out of Stock</span>
+                                @endif
+                            </div>
+                            <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+                                <div class="text-[10px] font-semibold uppercase text-slate-400">Available Quantity</div>
+                                <div class="text-sm font-extrabold {{ $bp->remaining_ml > 0 ? 'text-emerald-700' : 'text-rose-600' }} mt-0.5">
+                                    {{ rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.') }} ml <span class="text-xs font-semibold text-slate-500">({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)</span>
+                                </div>
+                            </div>
+                            @if(auth('admin')->id() === 1)
+                            <button type="button" onclick="openStockModal('bulk', {{ $bp->id }}, '{{ addslashes($bp->name) }}', {{ (float)$bp->remaining_ml }})" class="w-full py-2 rounded-lg border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-xs font-semibold transition-colors cursor-pointer">
+                                Update Stock
+                            </button>
+                            @endif
+                        </div>
+                        @empty
+                        <div class="col-span-full bg-white rounded-xl border border-slate-200 py-8 text-center text-slate-400 text-xs">
+                            No bulk products found.
+                        </div>
+                        @endforelse
                     </div>
                 </div>
 
@@ -119,86 +115,125 @@
                 <div id="productsStockSection" class="space-y-3 hidden">
                     <div class="flex items-center justify-between">
                         <h2 class="text-sm font-bold text-slate-800">Finished Products Stock</h2>
-                        <a href="{{ route('admin.products.create') }}" class="text-xs font-semibold text-blue-600 hover:underline">+ Add Product</a>
+                        @if(auth('admin')->id() === 1)
+                            <a href="{{ route('admin.products.create') }}" class="text-xs font-semibold text-blue-600 hover:underline">+ Add Product</a>
+                        @endif
                     </div>
-                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-[#2563eb] text-white text-[11px] font-bold uppercase tracking-wider">
-                                    <th class="py-3.5 px-4">Product & SKU</th>
-                                    <th class="py-3.5 px-4">Category / Brand</th>
-                                    <th class="py-3.5 px-4">Current Stock (Units)</th>
-                                    <th class="py-3.5 px-4">Total Volume (ml / L)</th>
-                                    <th class="py-3.5 px-4">Status</th>
-                                    <th class="py-3.5 px-4 text-center">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 text-xs">
-                                @forelse($products as $p)
-                                @php
-                                    $stock = (int) ($p->opening_stock ?? 0);
-                                    $mlPerUnit = (float) ($p->ml_per_unit ?? 0);
-                                    if ($p->product_type === 'variant' && !empty($p->variants) && is_array($p->variants)) {
-                                        $totalMl = 0;
-                                        foreach ($p->variants as $v) {
-                                            $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
-                                            $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
-                                            $totalMl += ($vUnits > 0 && $vMlPerUnit > 0) ? ($vUnits * $vMlPerUnit) : (float) ($v['total_ml'] ?? 0);
-                                        }
-                                    } else {
-                                        $totalMl = $stock * $mlPerUnit;
-                                    }
-                                    $alert = $p->quantity_alert;
-                                    $isLow = $alert !== null && $stock <= $alert;
-                                @endphp
-                                <tr class="hover:bg-slate-50/70">
-                                    <td class="py-3.5 px-4">
-                                        <div class="font-bold text-slate-800">{{ $p->name }}</div>
-                                        <div class="text-[11px] text-slate-400 font-mono">SKU: {{ $p->item_code }}</div>
-                                    </td>
-                                    <td class="py-3.5 px-4 text-slate-600">
-                                        {{ $p->category ? $p->category->name : '—' }} / {{ $p->brand ? $p->brand->name : '—' }}
-                                    </td>
-                                    <td class="py-3.5 px-4">
-                                        <span class="px-2.5 py-1 rounded-full font-bold {{ $stock <= 0 ? 'bg-rose-50 text-rose-600' : ($isLow ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700') }}">
-                                            {{ $stock }} Units
-                                        </span>
-                                    </td>
-                                    <td class="py-3.5 px-4 text-slate-700 font-medium">
-                                        @if($totalMl > 0)
-                                            {{ number_format($totalMl, 0) }} ml ({{ number_format($totalMl / 1000, 2) }} L)
-                                        @else
-                                            —
-                                        @endif
-                                    </td>
-                                    <td class="py-3.5 px-4">
-                                        @if($stock <= 0)
-                                            <span class="text-rose-600 font-semibold">Out of Stock</span>
-                                        @elseif($isLow)
-                                            <span class="text-amber-600 font-semibold">Low Stock</span>
-                                        @else
-                                            <span class="text-emerald-600 font-semibold">In Stock</span>
-                                        @endif
-                                    </td>
-                                    <td class="py-3.5 px-4 text-center">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick='openStockModal("product", {{ $p->id }}, @json($p->name), {{ $stock }}, {{ $p->bulkProduct ? (float)$p->bulkProduct->remaining_ml : -1 }}, {{ $mlPerUnit }}, @json($p->bulkProduct ? $p->bulkProduct->name : ""), @json($p->product_type === "variant" ? ($p->variants ?? []) : []))' class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium cursor-pointer">Update Stock</button>
-                                            <a href="{{ route('admin.products.show', $p->id) }}" class="px-2.5 py-1 rounded border border-sky-300 text-sky-600 bg-sky-50/40 hover:bg-sky-50 text-[11px] font-medium">Details</a>
-                                        </div>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="6" class="py-8 text-center text-slate-400">No products found.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        @forelse($products as $p)
+                        @php
+                            $stock = (int) ($p->opening_stock ?? 0);
+                            $mlPerUnit = (float) ($p->ml_per_unit ?? 0);
+                            if ($p->product_type === 'variant' && !empty($p->variants) && is_array($p->variants)) {
+                                $totalMl = 0;
+                                foreach ($p->variants as $v) {
+                                    $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
+                                    $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
+                                    $totalMl += ($vUnits > 0 && $vMlPerUnit > 0) ? ($vUnits * $vMlPerUnit) : (float) ($v['total_ml'] ?? 0);
+                                }
+                            } else {
+                                $totalMl = $stock * $mlPerUnit;
+                            }
+                            $alert = $p->quantity_alert;
+                            $isLow = $alert !== null && $stock <= $alert;
+                        @endphp
+                        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="font-bold text-sm text-slate-900">{{ $p->name }}</div>
+                                    <div class="text-[11px] text-slate-400 font-mono mt-0.5">SKU: {{ $p->item_code }}</div>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">{{ $p->category ? $p->category->name : '—' }} / {{ $p->brand ? $p->brand->name : '—' }}</div>
+                                </div>
+                                @if($stock <= 0)
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200 shrink-0">Out of Stock</span>
+                                @elseif($isLow)
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">Low Stock</span>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">In Stock</span>
+                                @endif
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+                                <div>
+                                    <div class="text-[10px] font-semibold uppercase text-slate-400">Units</div>
+                                    <div class="text-sm font-extrabold {{ $stock <= 0 ? 'text-rose-600' : ($isLow ? 'text-amber-700' : 'text-emerald-700') }} mt-0.5">{{ $stock }} Units</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] font-semibold uppercase text-slate-400">Volume</div>
+                                    <div class="text-xs font-bold text-slate-700 mt-0.5">{{ number_format($totalMl, 0) }} ml ({{ number_format($totalMl / 1000, 2) }} L)</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                @if(auth('admin')->id() === 1)
+                                <button type="button" onclick="openStockModal('product', {{ $p->id }}, '{{ addslashes($p->name) }}', {{ $stock }})" class="flex-1 py-2 rounded-lg border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-xs font-semibold transition-colors cursor-pointer">
+                                    Update Stock
+                                </button>
+                                @endif
+                                <a href="{{ route('admin.products.show', $p->id) }}" class="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-colors {{ auth('admin')->id() !== 1 ? 'w-full text-center' : '' }}">
+                                    Details
+                                </a>
+                            </div>
+                        </div>
+                        @empty
+                        <div class="col-span-full bg-white rounded-xl border border-slate-200 py-8 text-center text-slate-400 text-xs">
+                            No products found.
+                        </div>
+                        @endforelse
                     </div>
                     <div>{{ $products->links() }}</div>
                 </div>
 
                 <!-- Stock History Section -->
+                <!-- Inventory Products Stock Section -->
+                <div id="inventoryStockSection" class="space-y-3 hidden">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800">Inventory Products Stock (Oil + Essence)</h2>
+                        <a href="{{ route('admin.inventory.create') }}" class="text-xs font-semibold text-blue-600 hover:underline">+ Create Inventory Product</a>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        @forelse($inventoryProducts as $p)
+                        @php
+                            $stock = (int) ($p->opening_stock ?? 0);
+                            $totalMl = (float) ($p->total_liters ?? 0);
+                        @endphp
+                        <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs flex flex-col justify-between gap-3">
+                            <div>
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-900">{{ $p->name }}</p>
+                                        <p class="text-[11px] text-slate-400">SKU: {{ $p->item_code ?? '—' }}</p>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $stock > 5 ? 'bg-emerald-50 text-emerald-700' : ($stock > 0 ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700') }}">
+                                        {{ $stock > 5 ? 'In Stock' : ($stock > 0 ? 'Low Stock' : 'Out of Stock') }}
+                                    </span>
+                                </div>
+                                <div class="mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-100 grid grid-cols-2 gap-2">
+                                    <div>
+                                        <p class="text-[10px] uppercase font-bold text-slate-400">Units</p>
+                                        <p class="text-sm font-extrabold {{ $stock > 5 ? 'text-emerald-600' : ($stock > 0 ? 'text-amber-600' : 'text-rose-600') }}">{{ $stock }} Units</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] uppercase font-bold text-slate-400">Volume</p>
+                                        <p class="text-xs font-bold text-slate-800">{{ number_format($totalMl) }} ml ({{ number_format($totalMl / 1000, 2) }} L)</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <a href="{{ route('admin.inventory.edit', $p->id) }}" class="flex-1 text-center py-2 rounded-lg border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-blue-700 text-xs font-semibold">
+                                    Update Stock
+                                </a>
+                                <a href="{{ route('admin.inventory.index') }}" class="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold">
+                                    Details
+                                </a>
+                            </div>
+                        </div>
+                        @empty
+                        <div class="col-span-full bg-white rounded-xl border border-slate-200/80 p-8 text-center text-xs text-slate-400">
+                            No inventory products found.
+                        </div>
+                        @endforelse
+                    </div>
+                </div>
+
                 <div id="historyStockSection" class="space-y-3 hidden">
                     <div class="flex items-center justify-between">
                         <h2 class="text-sm font-bold text-slate-800">Stock Update History</h2>
@@ -408,9 +443,11 @@
         function switchStockTab(tab) {
             const bulkSec = document.getElementById('bulkStockSection');
             const prodSec = document.getElementById('productsStockSection');
+            const invSec = document.getElementById('inventoryStockSection');
             const histSec = document.getElementById('historyStockSection');
             const bulkBtn = document.getElementById('tabBulkBtn');
             const prodBtn = document.getElementById('tabProductsBtn');
+            const invBtn = document.getElementById('tabInventoryBtn');
             const histBtn = document.getElementById('tabHistoryBtn');
 
             const activeCls = 'pb-3 text-xs font-bold border-b-2 border-blue-600 text-blue-600 cursor-pointer';
@@ -418,9 +455,11 @@
 
             bulkSec.classList.add('hidden');
             prodSec.classList.add('hidden');
+            invSec.classList.add('hidden');
             histSec.classList.add('hidden');
             bulkBtn.className = inactiveCls;
             prodBtn.className = inactiveCls;
+            invBtn.className = inactiveCls;
             histBtn.className = inactiveCls;
 
             if (tab === 'bulk') {
@@ -429,6 +468,9 @@
             } else if (tab === 'products') {
                 prodSec.classList.remove('hidden');
                 prodBtn.className = activeCls;
+            } else if (tab === 'inventory') {
+                invSec.classList.remove('hidden');
+                invBtn.className = activeCls;
             } else {
                 histSec.classList.remove('hidden');
                 histBtn.className = activeCls;

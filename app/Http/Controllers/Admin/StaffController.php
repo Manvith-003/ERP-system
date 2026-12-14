@@ -51,6 +51,7 @@ class StaffController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'staff_code' => ['nullable', 'string', 'max:50', 'unique:admins,staff_code'],
             'email' => ['required', 'email', 'max:255', 'unique:admins,email'],
             'phone' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'min:6'],
@@ -65,13 +66,22 @@ class StaffController extends Controller
             $profileImagePath = $request->file('profile_image')->store('staff_profiles', 'public');
         }
 
-        // Generate next staff code: EMP-100X
-        $lastStaff = Admin::whereNotNull('staff_code')->orderBy('id', 'desc')->first();
-        $nextNum = 1001;
-        if ($lastStaff && preg_match('/EMP-(\d+)/', $lastStaff->staff_code, $matches)) {
-            $nextNum = ((int)$matches[1]) + 1;
+        // Use provided staff_code or generate next staff code: EMP-100X
+        if ($request->filled('staff_code')) {
+            $staffCode = $request->staff_code;
+        } else {
+            $lastStaff = Admin::whereNotNull('staff_code')->orderBy('id', 'desc')->first();
+            $nextNum = 1001;
+            if ($lastStaff && preg_match('/EMP-(\d+)/', $lastStaff->staff_code, $matches)) {
+                $nextNum = ((int)$matches[1]) + 1;
+            }
+            $staffCode = 'EMP-' . $nextNum;
         }
-        $staffCode = 'EMP-' . $nextNum;
+
+        $incentives = collect($request->input('incentives', []))
+            ->filter(fn ($row) => ($row['from_amount'] ?? '') !== '' || ($row['to_amount'] ?? '') !== '' || ($row['percent'] ?? '') !== '')
+            ->values()
+            ->all();
 
         Admin::create([
             'staff_code' => $staffCode,
@@ -82,6 +92,7 @@ class StaffController extends Controller
             'role_id' => $validated['role_id'] ?? null,
             'is_active' => $validated['status'] === 'enabled',
             'address' => $validated['address'] ?? null,
+            'incentives' => $incentives,
             'profile_image' => $profileImagePath,
         ]);
 
@@ -104,6 +115,7 @@ class StaffController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'staff_code' => ['nullable', 'string', 'max:50', Rule::unique('admins', 'staff_code')->ignore($staff->id)],
             'email' => ['required', 'email', 'max:255', Rule::unique('admins', 'email')->ignore($staff->id)],
             'phone' => ['required', 'string', 'max:50'],
             'password' => ['nullable', 'string', 'min:6'],
@@ -113,13 +125,20 @@ class StaffController extends Controller
             'profile_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
         ]);
 
+        $incentives = collect($request->input('incentives', []))
+            ->filter(fn ($row) => ($row['from_amount'] ?? '') !== '' || ($row['to_amount'] ?? '') !== '' || ($row['percent'] ?? '') !== '')
+            ->values()
+            ->all();
+
         $updateData = [
             'name' => $validated['name'],
+            'staff_code' => $request->filled('staff_code') ? $request->staff_code : $staff->staff_code,
             'email' => $validated['email'],
             'phone_number' => $validated['phone'],
             'role_id' => $validated['role_id'] ?? null,
             'is_active' => $validated['status'] === 'enabled',
             'address' => $validated['address'] ?? null,
+            'incentives' => $incentives,
         ];
 
         if (!empty($validated['password'])) {

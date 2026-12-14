@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>Admin Portal | ERP System</title>
+    <title>Admin Portal | POS System</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,7 +52,7 @@
                     </div>
                 </div>
                 <div>
-                    <span class="text-xl font-bold tracking-tight text-white">ERP <span class="text-indigo-400">System</span></span>
+                    <span class="text-xl font-bold tracking-tight text-white">POS <span class="text-indigo-400">System</span></span>
                 </div>
             </div>
 
@@ -74,7 +74,7 @@
 
             <!-- Bottom Note -->
             <div class="relative z-10 flex items-center justify-between text-xs text-slate-400/80 pt-6">
-                <p>&copy; {{ date('Y') }} ERP System. All rights reserved.</p>
+                <p>&copy; {{ date('Y') }} POS System. All rights reserved.</p>
             </div>
         </div>
 
@@ -88,7 +88,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
                         </svg>
                     </div>
-                    <span class="text-xl font-bold text-slate-900">ERP <span class="text-indigo-600">System</span></span>
+                    <span class="text-xl font-bold text-slate-900">POS <span class="text-indigo-600">System</span></span>
                 </div>
 
                 <!-- Form Header -->

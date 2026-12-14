@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $product->name }} | Product Details | ERP System</title>
+    <title>{{ $product->name }} | Product Details | POS System</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,7 +37,7 @@
     @include('admin.sidebar')
 
     <div class="flex-1 flex flex-col min-h-screen overflow-hidden bg-white">
-        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0"></header>
+        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0 flex items-center justify-end px-6"><a href="{{ route('admin.pos') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg><span>POS</span></a></header>
 
         <main class="flex-1 overflow-y-auto bg-slate-50/50 p-8 lg:p-10">
             <div class="max-w-[1200px] space-y-6">
@@ -57,6 +57,7 @@
                         </div>
                     </div>
 
+                    @if(auth('admin')->id() === 1)
                     <div class="flex items-center gap-2">
                         <a href="{{ route('admin.products.edit', $product->id) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -71,6 +72,7 @@
                             </button>
                         </form>
                     </div>
+                    @endif
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -253,25 +255,6 @@
                                 <div>
                                     <span class="text-slate-400 block mb-1">Opening Stock Date</span>
                                     <span class="font-semibold text-slate-800">{{ $product->opening_stock_date ?? '—' }}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Delivery & Return Policy -->
-                        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-2xs">
-                            <h3 class="text-sm font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Delivery & Return Policy</h3>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-5 text-xs">
-                                <div>
-                                    <span class="text-slate-400 block mb-1">Cash on Delivery</span>
-                                    <span class="font-semibold {{ $product->cash_on_delivery ? 'text-emerald-600' : 'text-slate-500' }}">{{ $product->cash_on_delivery ? 'Allowed' : 'Not Allowed' }}</span>
-                                </div>
-                                <div>
-                                    <span class="text-slate-400 block mb-1">Return Allowed</span>
-                                    <span class="font-semibold {{ $product->return_allowed ? 'text-emerald-600' : 'text-slate-500' }}">{{ $product->return_allowed ? 'Yes' : 'No' }}</span>
-                                </div>
-                                <div>
-                                    <span class="text-slate-400 block mb-1">Return Window</span>
-                                    <span class="font-semibold text-slate-800">{{ $product->return_window_days ? $product->return_window_days . ' Days' : '—' }}</span>
                                 </div>
                             </div>
                         </div>

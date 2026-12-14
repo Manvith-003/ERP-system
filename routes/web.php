@@ -55,8 +55,123 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     // Authenticated Admin Routes
     Route::middleware('auth:admin')->group(function () {
-        Route::get('/dashboard', function () {
-            return view('admin.dashboard');
+        Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
+            $user = auth('admin')->user();
+            $isStaff = $user && $user->id !== 1 && !$user->is_it_team;
+
+            $activeRange = $request->get('range', 'year');
+            if ($request->filled('start_date') && $request->filled('end_date')) {
+                $startDate = \Carbon\Carbon::parse($request->start_date)->startOfDay();
+                $endDate = \Carbon\Carbon::parse($request->end_date)->endOfDay();
+                $activeRange = 'custom';
+            } else {
+                $now = now();
+                switch ($activeRange) {
+                    case 'today':
+                        $startDate = $now->copy()->startOfDay();
+                        $endDate = $now->copy()->endOfDay();
+                        break;
+                    case 'yesterday':
+                        $startDate = $now->copy()->subDay()->startOfDay();
+                        $endDate = $now->copy()->subDay()->endOfDay();
+                        break;
+                    case '7days':
+                        $startDate = $now->copy()->subDays(6)->startOfDay();
+                        $endDate = $now->copy()->endOfDay();
+                        break;
+                    case 'month':
+                        $startDate = $now->copy()->startOfMonth();
+                        $endDate = $now->copy()->endOfDay();
+                        break;
+                    case 'year':
+                    default:
+                        $activeRange = 'year';
+                        $startDate = $now->copy()->startOfYear();
+                        $endDate = $now->copy()->endOfDay();
+                        break;
+                }
+            }
+
+            $startDateStr = $startDate->format('Y-m-d');
+            $endDateStr = $endDate->format('Y-m-d');
+
+            $salesBase = \App\Models\Sale::whereBetween('sale_date', [$startDate, $endDate]);
+            if ($isStaff) {
+                $salesBase->where('created_by', $user->id);
+            }
+            $totalSalesAmount = (clone $salesBase)->sum('grand_total');
+            $totalSalesCount = (clone $salesBase)->count();
+            $totalProducts = \App\Models\Product::count();
+            $activeProducts = \App\Models\Product::where('status', true)->count();
+            $totalStaff = \App\Models\Admin::where('id', '!=', 1)->count();
+            $totalSalesPersons = $isStaff
+                ? \App\Models\SalesPerson::where('created_by', $user->id)->count()
+                : \App\Models\SalesPerson::count();
+            $totalCustomers = \App\Models\Customer::count();
+            $totalBulkProducts = \App\Models\BulkProduct::count();
+            $lowStockCount = \App\Models\Product::where('opening_stock', '<=', 5)->count();
+
+            $incentivePercent = 0;
+            $incentiveEarned = 0;
+            if ($isStaff && !empty($user->incentives) && is_array($user->incentives)) {
+                foreach ($user->incentives as $slab) {
+                    $from = (float) ($slab['from_amount'] ?? $slab['target_from'] ?? 0);
+                    $rawTo = $slab['to_amount'] ?? $slab['target_to'] ?? null;
+                    $to = ($rawTo !== null && $rawTo !== '') ? (float) $rawTo : null;
+                    $pct = (float) ($slab['percent'] ?? $slab['incentive_percent'] ?? 0);
+                    if ($totalSalesAmount >= $from && ($to === null || $totalSalesAmount <= $to)) {
+                        $incentivePercent = $pct;
+                        break;
+                    }
+                }
+                $incentiveEarned = ($totalSalesAmount * $incentivePercent) / 100;
+            }
+
+            $recentSales = (clone $salesBase)->with('salesPerson')->latest('sale_date')->take(5)->get();
+            $lowStockProducts = \App\Models\Product::where('opening_stock', '<=', 5)->orderBy('opening_stock')->take(5)->get();
+
+            $paymentBreakdown = [
+                'cash' => (float) (clone $salesBase)->where('payment_method', 'cash')->sum('grand_total'),
+                'upi' => (float) (clone $salesBase)->where('payment_method', 'upi')->sum('grand_total'),
+                'card' => (float) (clone $salesBase)->where('payment_method', 'card')->sum('grand_total'),
+                'bank' => (float) (clone $salesBase)->where('payment_method', 'bank')->sum('grand_total'),
+                'split' => (float) (clone $salesBase)->where('payment_method', 'split')->sum('grand_total'),
+            ];
+
+            $dailySalesLabels = [];
+            $dailySalesData = [];
+            for ($i = 6; $i >= 0; $i--) {
+                $date = $endDate->copy()->subDays($i);
+                $dailySalesLabels[] = $date->format('d M');
+                $dailyQuery = \App\Models\Sale::whereDate('sale_date', $date->toDateString());
+                if ($isStaff) {
+                    $dailyQuery->where('created_by', $user->id);
+                }
+                $dailySalesData[] = (float) $dailyQuery->sum('grand_total');
+            }
+
+            return view('admin.dashboard', compact(
+                'isStaff',
+                'totalSalesAmount',
+                'totalSalesCount',
+                'totalProducts',
+                'activeProducts',
+                'totalStaff',
+                'totalSalesPersons',
+                'totalCustomers',
+                'totalBulkProducts',
+                'lowStockCount',
+                'recentSales',
+                'lowStockProducts',
+                'paymentBreakdown',
+                'dailySalesLabels',
+                'dailySalesData',
+                'activeRange',
+                'startDateStr',
+                'endDateStr',
+                'incentivePercent',
+                'incentiveEarned'
+            ));
         })->name('dashboard');
 
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -141,7 +256,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
 
         Route::prefix('sales')->name('sales.')->group(function () {
-            Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('index');
+            Route::get('/', [\App\Http\Controllers\Admin\SaleController::class, 'index'])->name('index');
             Route::get('/payment-in', fn () => redirect()->route('admin.dashboard'))->name('payment-in');
         });
         Route::get('/sales-return', fn () => redirect()->route('admin.dashboard'))->name('sales-return.index');
@@ -168,6 +283,22 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/stock/bulk/{id}', [\App\Http\Controllers\Admin\StockController::class, 'updateBulk'])->name('stock.update-bulk');
         Route::post('/stock/product/{id}', [\App\Http\Controllers\Admin\StockController::class, 'updateProduct'])->name('stock.update-product');
 
+        // Inventory (Combine Bulk Oil + Essence into Product Stock)
+        Route::get('/inventory', [\App\Http\Controllers\Admin\InventoryController::class, 'index'])->name('inventory.index');
+        Route::get('/inventory/create', [\App\Http\Controllers\Admin\InventoryController::class, 'create'])->name('inventory.create');
+        Route::post('/inventory', [\App\Http\Controllers\Admin\InventoryController::class, 'store'])->name('inventory.store');
+        Route::get('/inventory/{id}/edit', [\App\Http\Controllers\Admin\InventoryController::class, 'edit'])->name('inventory.edit');
+        Route::put('/inventory/{id}', [\App\Http\Controllers\Admin\InventoryController::class, 'update'])->name('inventory.update');
+        Route::post('/inventory/{id}/toggle-status', [\App\Http\Controllers\Admin\InventoryController::class, 'toggleStatus'])->name('inventory.toggle-status');
+        Route::delete('/inventory/{id}', [\App\Http\Controllers\Admin\InventoryController::class, 'destroy'])->name('inventory.destroy');
+
+        // IT Team Management & Separate Dashboard
+        Route::get('/it-team', [\App\Http\Controllers\Admin\ItTeamController::class, 'index'])->name('it-team.index');
+        Route::post('/it-team', [\App\Http\Controllers\Admin\ItTeamController::class, 'store'])->name('it-team.store');
+        Route::post('/it-team/{id}/toggle-status', [\App\Http\Controllers\Admin\ItTeamController::class, 'toggleStatus'])->name('it-team.toggle-status');
+        Route::delete('/it-team/{id}', [\App\Http\Controllers\Admin\ItTeamController::class, 'destroy'])->name('it-team.destroy');
+        Route::get('/it-dashboard', [\App\Http\Controllers\Admin\ItTeamController::class, 'dashboard'])->name('it-team.dashboard');
+
         // POS (Point of Sale) Routes
         Route::get('/pos', [\App\Http\Controllers\Admin\PosController::class, 'index'])->name('pos');
         Route::post('/pos/store', [\App\Http\Controllers\Admin\PosController::class, 'store'])->name('pos.store');
@@ -180,6 +311,24 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('/{id}', [\App\Http\Controllers\Admin\OfferController::class, 'update'])->name('update');
             Route::post('/{id}/toggle-status', [\App\Http\Controllers\Admin\OfferController::class, 'toggleStatus'])->name('toggle-status');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\OfferController::class, 'destroy'])->name('destroy');
+        });
+
+        // Coupons
+        Route::prefix('coupons')->name('coupons.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\CouponController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\CouponController::class, 'store'])->name('store');
+            Route::put('/{id}', [\App\Http\Controllers\Admin\CouponController::class, 'update'])->name('update');
+            Route::post('/{id}/toggle-status', [\App\Http\Controllers\Admin\CouponController::class, 'toggleStatus'])->name('toggle-status');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\CouponController::class, 'destroy'])->name('destroy');
+        });
+
+        // Sales Persons (No login)
+        Route::prefix('sales-persons')->name('sales-persons.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\SalesPersonController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\SalesPersonController::class, 'store'])->name('store');
+            Route::put('/{id}', [\App\Http\Controllers\Admin\SalesPersonController::class, 'update'])->name('update');
+            Route::post('/{id}/toggle-status', [\App\Http\Controllers\Admin\SalesPersonController::class, 'toggleStatus'])->name('toggle-status');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\SalesPersonController::class, 'destroy'])->name('destroy');
         });
 
         Route::prefix('expenses')->name('expenses.')->group(function () {
