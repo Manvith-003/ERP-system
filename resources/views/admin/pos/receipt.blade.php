@@ -197,7 +197,7 @@
         <!-- Totals -->
         <div class="totals-section">
             <div class="words-box">
-                <div><strong>Notes:</strong> Thank you for shopping with FreshQue Perfumes!</div>
+                <div>We are registered under the Composition Scheme and are not eligible to collect tax on supplies.</div>
             </div>
             <div class="totals-box">
                 <div class="total-row">
@@ -228,15 +228,6 @@
                         <span>Rs {{ number_format((float) $sale->change_amount, 2) }}</span>
                     </div>
                 @endif
-            </div>
-        </div>
-
-        <!-- Footer -->
-        <div class="footer-section">
-            <div class="footer-terms"></div>
-            <div class="footer-sign">
-                <div class="for-brand">For FRESHQUE PERFUMES</div>
-                <div class="sign-label">Signature</div>
             </div>
         </div>
     </div>
