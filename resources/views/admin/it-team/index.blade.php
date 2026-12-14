@@ -26,7 +26,7 @@
         @include('admin.sidebar')
 
         <main class="flex-1 flex flex-col min-w-0">
-            <header class="bg-white border-b border-slate-200/80 px-6 lg:px-8 py-4 sticky top-0 z-20">
+            <header class="bg-white border-b border-slate-200/80 pl-14 pr-4 lg:px-8 py-4 sticky top-0 z-20">
                 <div>
                     <h1 class="text-2xl font-bold text-slate-900 leading-tight">IT Team</h1>
                     <p class="text-xs text-slate-500 mt-0.5">Create and manage IT Team accounts with their own dedicated dashboard.</p>

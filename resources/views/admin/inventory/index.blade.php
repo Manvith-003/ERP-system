@@ -27,15 +27,15 @@
 
         <main class="flex-1 flex flex-col min-w-0">
             <!-- Top Header -->
-            <header class="bg-white border-b border-slate-200/80 px-6 lg:px-8 py-4 sticky top-0 z-20">
+            <header class="bg-white border-b border-slate-200/80 pl-14 pr-4 lg:px-8 py-4 sticky top-0 z-20">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h1 class="text-2xl font-bold text-slate-900 leading-tight">Inventory</h1>
                         <p class="text-xs text-slate-500 mt-0.5">Combine Oil &amp; Essence from Bulk Products into finished product stock.</p>
                     </div>
-                    <div class="flex items-center gap-3">
-                        <form method="GET" action="{{ route('admin.inventory.index') }}" class="flex items-center gap-2">
-                            <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search product or code..." class="text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500 w-56">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <form method="GET" action="{{ route('admin.inventory.index') }}" class="flex items-center gap-2 flex-1 sm:flex-initial">
+                            <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search product or code..." class="text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500 w-full sm:w-56">
                             <button type="submit" class="px-3.5 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 cursor-pointer">Search</button>
                             @if(!empty($search))
                                 <a href="{{ route('admin.inventory.index') }}" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50">Reset</a>

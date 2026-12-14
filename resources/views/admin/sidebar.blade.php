@@ -13,12 +13,7 @@
     <!-- Brand Header -->
     <div class="h-16 px-6 flex items-center justify-between border-b border-slate-800/80">
         <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 group">
-            <div class="h-8 w-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-md shadow-indigo-600/30">
-                E
-            </div>
-            <span class="text-base font-bold tracking-tight text-white group-hover:text-indigo-400 transition-colors">
-                POS <span class="text-indigo-400">System</span>
-            </span>
+            <img src="{{ asset('images/freshque-logo.png') }}" alt="FreshQue Perfumes" class="h-12 w-auto object-contain brightness-0 invert">
         </a>
         <button type="button" onclick="toggleAdminSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1 cursor-pointer" aria-label="Close Menu">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

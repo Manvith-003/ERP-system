@@ -67,13 +67,13 @@
         ::-webkit-scrollbar-thumb:hover { background: #334155; }
     </style>
 </head>
-<body class="h-full bg-white text-slate-800 antialiased flex overflow-hidden">
+<body class="min-h-screen lg:h-full bg-white text-slate-800 antialiased flex overflow-x-hidden overflow-y-auto lg:overflow-hidden">
 
     <!-- Reusable Sidebar -->
     @include('admin.sidebar')
 
     <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col min-h-screen overflow-hidden bg-white">
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen lg:h-full lg:overflow-hidden bg-white">
         
         <!-- Top Navigation Bar -->
         <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0">

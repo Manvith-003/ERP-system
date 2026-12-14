@@ -26,7 +26,7 @@
         @include('admin.sidebar')
 
         <main class="flex-1 flex flex-col min-w-0">
-            <header class="bg-white border-b border-slate-200/80 px-6 lg:px-8 py-4 sticky top-0 z-20">
+            <header class="bg-white border-b border-slate-200/80 pl-14 pr-4 lg:px-8 py-4 sticky top-0 z-20">
                 <div class="flex items-center gap-4">
                     <a href="{{ route('admin.inventory.index') }}" class="px-3.5 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">&larr; BACK</a>
                     <div>

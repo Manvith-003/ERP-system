@@ -69,7 +69,7 @@ class ProductController extends Controller
             'product_type' => 'nullable|string|in:single,variant,service',
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:products,slug',
-            'item_code' => 'required|string|max:100|unique:products,item_code',
+            'item_code' => 'nullable|string|max:100|unique:products,item_code',
             'barcode_symbology' => 'nullable|string|max:50',
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',

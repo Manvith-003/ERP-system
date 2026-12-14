@@ -32,13 +32,13 @@
         ::-webkit-scrollbar-thumb:hover { background: #334155; }
     </style>
 </head>
-<body class="h-full bg-white text-slate-800 antialiased flex overflow-hidden">
+<body class="min-h-screen lg:h-full bg-white text-slate-800 antialiased flex overflow-x-hidden overflow-y-auto lg:overflow-hidden">
 
     <!-- Reusable Sidebar -->
     @include('admin.sidebar')
 
     <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col min-h-screen overflow-hidden bg-white">
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen lg:h-full lg:overflow-hidden bg-white">
         
         <!-- Top Navigation Bar -->
         <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0">
@@ -145,11 +145,11 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                        <span class="text-rose-500">*</span> Category
+                                        Category
                                     </label>
                                     <div class="flex items-center gap-2">
                                         <div class="relative flex-1">
-                                            <select name="category_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]" required>
+                                            <select name="category_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]">
                                                 <option value="" disabled selected>Select Category...</option>
                                                 @foreach($categories as $category)
                                                     <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -242,7 +242,7 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                        <span class="text-rose-500">*</span> Barcode Symbology
+                                        Barcode Symbology
                                     </label>
                                     <div class="relative">
                                         <select name="barcode_symbology" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]">
@@ -261,7 +261,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                        <span class="text-rose-500">*</span> Item Code
+                                        Item Code
                                     </label>
                                     <div class="relative flex items-center">
                                         <input 

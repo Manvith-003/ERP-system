@@ -21,9 +21,9 @@
         .sidebar-subitem.active { background-color: #2563eb !important; color: #ffffff !important; font-weight: 600; }
     </style>
 </head>
-<body class="h-full bg-[#071322] text-slate-900 antialiased flex overflow-hidden">
+<body class="min-h-screen lg:h-full bg-[#071322] text-slate-900 antialiased flex overflow-x-hidden overflow-y-auto lg:overflow-hidden">
     @include('admin.sidebar')
-    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen lg:h-full lg:overflow-hidden">
         <main class="flex-1 overflow-y-auto bg-slate-100 p-4 sm:p-6 lg:p-7">
             <div class="max-w-[1600px] mx-auto space-y-5">
     <!-- Header -->

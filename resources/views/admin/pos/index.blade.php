@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +9,8 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
 
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -16,37 +18,110 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
     <style>
-        body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
-        .sidebar-item { color: #94a3b8; background-color: transparent; transition: all 0.15s ease-in-out; cursor: pointer; }
-        .sidebar-item:hover { color: #ffffff !important; background-color: rgba(255, 255, 255, 0.08) !important; }
-        .sidebar-item:hover svg { color: #ffffff !important; }
-        .sidebar-item.active { background-color: #2563eb !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35); }
-        .sidebar-item.active svg { color: #ffffff !important; }
-        .sidebar-subitem { color: #94a3b8; background-color: transparent; transition: all 0.15s ease-in-out; }
-        .sidebar-subitem:hover { color: #ffffff !important; background-color: rgba(255, 255, 255, 0.07) !important; }
-        .sidebar-subitem:hover svg { color: #ffffff !important; }
-        .sidebar-subitem.active { background-color: #2563eb !important; color: #ffffff !important; font-weight: 600; }
-        .sidebar-subitem.active svg { color: #ffffff !important; }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #334155; }
-        .pos-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
-        .pos-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
-        .pos-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        .pos-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        }
+
+        .sidebar-item {
+            color: #94a3b8;
+            background-color: transparent;
+            transition: all 0.15s ease-in-out;
+            cursor: pointer;
+        }
+
+        .sidebar-item:hover {
+            color: #ffffff !important;
+            background-color: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        .sidebar-item:hover svg {
+            color: #ffffff !important;
+        }
+
+        .sidebar-item.active {
+            background-color: #2563eb !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+        }
+
+        .sidebar-item.active svg {
+            color: #ffffff !important;
+        }
+
+        .sidebar-subitem {
+            color: #94a3b8;
+            background-color: transparent;
+            transition: all 0.15s ease-in-out;
+        }
+
+        .sidebar-subitem:hover {
+            color: #ffffff !important;
+            background-color: rgba(255, 255, 255, 0.07) !important;
+        }
+
+        .sidebar-subitem:hover svg {
+            color: #ffffff !important;
+        }
+
+        .sidebar-subitem.active {
+            background-color: #2563eb !important;
+            color: #ffffff !important;
+            font-weight: 600;
+        }
+
+        .sidebar-subitem.active svg {
+            color: #ffffff !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+
+        .pos-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        .pos-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        .pos-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        .pos-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
     </style>
 </head>
-<body class="h-full bg-slate-100 text-slate-800 antialiased flex overflow-hidden">
+
+<body class="min-h-screen lg:h-full bg-slate-100 text-slate-800 antialiased flex overflow-x-hidden overflow-y-auto lg:overflow-hidden">
 
     <!-- Reusable Sidebar -->
     @include('admin.sidebar')
 
     <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen lg:h-full lg:overflow-hidden">
+
         <!-- Top Navigation Bar -->
-        <header class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0 flex items-center justify-between pl-14 pr-4 sm:px-6 lg:pl-6">
+        <header
+            class="h-16 border-b border-slate-800/80 bg-[#071322] shrink-0 flex items-center justify-between pl-14 pr-4 lg:px-6">
             <div class="flex items-center gap-3">
                 <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span class="text-xs font-semibold text-slate-300">POS Terminal Active</span>
@@ -63,35 +138,44 @@
                 <!-- Header Actions Row (Back Button, Title & Subtitle) -->
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div class="flex items-start sm:items-center gap-3 sm:gap-4">
-                        <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs hover:shadow cursor-pointer shrink-0">
+                        <a href="{{ route('admin.dashboard') }}"
+                            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs hover:shadow cursor-pointer shrink-0">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                    d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                             </svg>
                             <span>BACK</span>
                         </a>
                         <div>
-                            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Point of Sale (POS)</h1>
-                            <p class="text-xs text-slate-500 mt-0.5">Quick billing, customer order processing, barcode scanning, and instant checkout.</p>
+                            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Point of Sale (POS)
+                            </h1>
+                            <p class="text-xs text-slate-500 mt-0.5">Quick billing, customer order processing, barcode
+                                scanning, and instant checkout.</p>
                         </div>
                     </div>
 
                     <!-- Right Side: Recent Invoices Button & Offer Select -->
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="openRecentSalesModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors shadow-2xs cursor-pointer">
-                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        <button type="button" onclick="openRecentSalesModal()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors shadow-2xs cursor-pointer">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                             </svg>
                             <span>Recent Bills</span>
                         </button>
-                        @if(isset($offers) && $offers->count() > 0)
-                        <select id="posOfferSelect" onchange="calculateCartTotals()" class="text-xs px-3 py-2 rounded-lg border border-blue-200 bg-blue-50/50 text-blue-800 font-semibold focus:outline-none focus:border-blue-500 cursor-pointer">
-                            <option value="">-- No Offer --</option>
-                            @foreach($offers as $offer)
-                                <option value="{{ $offer->id }}" data-buy="{{ $offer->buy_qty }}" data-get="{{ $offer->get_qty }}" data-product="{{ $offer->product_id ?? '' }}">
-                                    {{ $offer->name }} (Buy {{ $offer->buy_qty }} Get {{ $offer->get_qty }})
-                                </option>
-                            @endforeach
-                        </select>
+                        @if (isset($offers) && $offers->count() > 0)
+                            <select id="posOfferSelect" onchange="calculateCartTotals()"
+                                class="text-xs px-3 py-2 rounded-lg border border-blue-200 bg-blue-50/50 text-blue-800 font-semibold focus:outline-none focus:border-blue-500 cursor-pointer">
+                                <option value="">-- No Offer --</option>
+                                @foreach ($offers as $offer)
+                                    <option value="{{ $offer->id }}" data-buy="{{ $offer->buy_qty }}"
+                                        data-get="{{ $offer->get_qty }}" data-product="{{ $offer->product_id ?? '' }}">
+                                        {{ $offer->name }} (Buy {{ $offer->buy_qty }} Get {{ $offer->get_qty }})
+                                    </option>
+                                @endforeach
+                            </select>
                         @endif
                     </div>
                 </div>
@@ -100,43 +184,58 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
                     <!-- LEFT PANEL: Customer Selector, Search & Cart Table (col-span-12 lg:col-span-7) -->
-                    <div class="lg:col-span-7 space-y-4">
-                        
+                    <div class="contents lg:block lg:col-span-7 lg:space-y-4">
+
                         <!-- Top Box: Customer Dropdown with Add Button & Product Search Input -->
-                        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 space-y-3">
+                        <div class="order-1 lg:order-none bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 space-y-3">
                             <!-- Customer Selection Row -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Customer</label>
                                     <div class="relative">
-                                        <select id="posCustomerSelect" class="w-full h-10 px-3.5 pr-9 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 font-medium appearance-none cursor-pointer">
+                                        <select id="posCustomerSelect"
+                                            class="w-full h-10 px-3.5 pr-9 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 font-medium appearance-none cursor-pointer">
                                             <option value="">Walk In Customer</option>
-                                            @foreach($customers as $c)
-                                                <option value="{{ $c->id }}" {{ $loop->first ? 'selected' : '' }}>
+                                            @foreach ($customers as $c)
+                                                <option value="{{ $c->id }}"
+                                                    {{ $loop->first ? 'selected' : '' }}>
                                                     {{ $c->name }} ({{ $c->phone_number ?: 'No Phone' }})
                                                 </option>
                                             @endforeach
                                         </select>
-                                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                        <div
+                                            class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M19 9l-7 7-7-7" />
+                                            </svg>
                                         </div>
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sales Person</label>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sales
+                                        Person</label>
                                     <div class="relative">
-                                        <select id="posSalesPersonSelect" class="w-full h-10 px-3.5 pr-9 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 font-medium appearance-none cursor-pointer">
+                                        <select id="posSalesPersonSelect"
+                                            class="w-full h-10 px-3.5 pr-9 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 font-medium appearance-none cursor-pointer">
                                             <option value="">-- Select Sales Person --</option>
-                                            @if(isset($salesPersons))
-                                                @foreach($salesPersons as $sp)
+                                            @if (isset($salesPersons))
+                                                @foreach ($salesPersons as $sp)
                                                     <option value="{{ $sp->id }}">
-                                                        {{ $sp->name }} ({{ $sp->sales_person_code ?: $sp->mobile }})
+                                                        {{ $sp->name }}
+                                                        ({{ $sp->sales_person_code ?: $sp->mobile }})
                                                     </option>
                                                 @endforeach
                                             @endif
                                         </select>
-                                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                        <div
+                                            class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M19 9l-7 7-7-7" />
+                                            </svg>
                                         </div>
                                     </div>
                                 </div>
@@ -145,34 +244,29 @@
                             <!-- Customer Name & Mobile Inputs -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Customer Name</label>
-                                    <input
-                                        type="text"
-                                        id="posCustomerNameInput"
-                                        placeholder="Enter customer name"
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Customer
+                                        Name</label>
+                                    <input type="text" id="posCustomerNameInput" placeholder="Enter customer name"
                                         class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
-                                        autocomplete="off"
-                                    >
+                                        autocomplete="off">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mobile</label>
-                                    <input
-                                        type="text"
-                                        id="posCustomerMobileInput"
-                                        placeholder="Enter mobile number"
+                                    <input type="text" id="posCustomerMobileInput" placeholder="Enter mobile number"
                                         class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
-                                        autocomplete="off"
-                                    >
+                                        autocomplete="off">
                                 </div>
                             </div>
                         </div>
 
                         <!-- Cart Items Table Container -->
-                        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col min-h-[360px]">
+                        <div
+                            class="order-3 lg:order-none bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col min-h-[360px]">
                             <div class="overflow-x-auto pos-scroll flex-1">
                                 <table class="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr class="bg-[#3b66c4] text-white uppercase text-[11px] font-semibold tracking-wider select-none">
+                                        <tr
+                                            class="bg-[#3b66c4] text-white uppercase text-[11px] font-semibold tracking-wider select-none">
                                             <th class="py-3 px-4 w-12 text-center">#</th>
                                             <th class="py-3 px-4 min-w-[200px]">Name</th>
                                             <th class="py-3 px-4 min-w-[120px] text-center">Quantity</th>
@@ -187,31 +281,39 @@
                                 </table>
 
                                 <!-- No Data Placeholder (shown when cart is empty) -->
-                                <div id="posEmptyCartNotice" class="py-20 flex flex-col items-center justify-center text-center text-slate-400">
-                                    <div class="w-16 h-16 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 mb-2">
-                                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                <div id="posEmptyCartNotice"
+                                    class="py-20 flex flex-col items-center justify-center text-center text-slate-400">
+                                    <div
+                                        class="w-16 h-16 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 mb-2">
+                                        <svg class="w-8 h-8" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                                         </svg>
                                     </div>
-                                    <span class="text-xs text-slate-400 font-medium">No items in cart. Click a product on the right to add.</span>
+                                    <span class="text-xs text-slate-400 font-medium">No items in cart. Click a product
+                                        on the right to add.</span>
                                 </div>
                             </div>
 
                             <!-- Cart Summary Footer (Left: Selected Offer/Coupon | Right: Total, Discount, Grand Total) -->
-                            <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-4">
+                            <div
+                                class="px-4 py-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-4">
                                 <div class="text-xs text-slate-600" id="posCartSummaryOffer">
                                     <span class="text-slate-400">No coupon selected</span>
                                 </div>
                                 <div class="text-right space-y-0.5 text-xs">
                                     <div class="flex items-center justify-end gap-4 text-slate-600">
                                         <span>Total :</span>
-                                        <span class="font-semibold text-slate-800 w-24" id="posCartSummarySubtotal">Rs 0.00</span>
+                                        <span class="font-semibold text-slate-800 w-24" id="posCartSummarySubtotal">Rs
+                                            0.00</span>
                                     </div>
                                     <div class="flex items-center justify-end gap-4 text-rose-600">
                                         <span>Discount :</span>
                                         <span class="font-semibold w-24" id="posCartSummaryDiscount">- Rs 0.00</span>
                                     </div>
-                                    <div class="flex items-center justify-end gap-4 text-slate-900 font-bold pt-0.5 border-t border-slate-200">
+                                    <div
+                                        class="flex items-center justify-end gap-4 text-slate-900 font-bold pt-0.5 border-t border-slate-200">
                                         <span>Grand Total :</span>
                                         <span class="text-blue-700 w-24" id="posCartSummaryGrandTotal">Rs 0.00</span>
                                     </div>
@@ -219,40 +321,41 @@
                             </div>
                         </div>
 
-                        @if(isset($coupons) && $coupons->count() > 0)
-                        <!-- Coupons Tag Selector -->
-                        <div class="flex flex-wrap items-center gap-2" id="posCouponTagsContainer">
-                            @foreach($coupons as $coupon)
-                                <button
-                                    type="button"
-                                    onclick="togglePosCoupon({{ $coupon->id }})"
-                                    id="posCouponTag-{{ $coupon->id }}"
-                                    data-id="{{ $coupon->id }}"
-                                    data-name="{{ $coupon->name }}"
-                                    data-discount="{{ $coupon->discount_percentage }}"
-                                    data-min="{{ $coupon->min_purchase }}"
-                                    data-max="{{ $coupon->max_purchase ?? '' }}"
-                                    class="pos-coupon-tag px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50 text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                                >
-                                    <span>{{ $coupon->name }}</span>
-                                    <span class="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">{{ rtrim(rtrim(number_format($coupon->discount_percentage, 2), '0'), '.') }}%</span>
-                                </button>
-                            @endforeach
-                            <span id="posCouponFeedback" class="text-[11px] font-medium text-rose-600 hidden"></span>
-                        </div>
+                        @if (isset($coupons) && $coupons->count() > 0)
+                            <!-- Coupons Tag Selector -->
+                            <div class="order-4 lg:order-none flex flex-wrap items-center gap-2" id="posCouponTagsContainer">
+                                @foreach ($coupons as $coupon)
+                                    <button type="button" onclick="togglePosCoupon({{ $coupon->id }})"
+                                        id="posCouponTag-{{ $coupon->id }}" data-id="{{ $coupon->id }}"
+                                        data-name="{{ $coupon->name }}"
+                                        data-discount="{{ $coupon->discount_percentage }}"
+                                        data-min="{{ $coupon->min_purchase }}"
+                                        data-max="{{ $coupon->max_purchase ?? '' }}"
+                                        class="pos-coupon-tag px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50 text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs">
+                                        <span>{{ $coupon->name }}</span>
+                                        <span
+                                            class="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">{{ rtrim(rtrim(number_format($coupon->discount_percentage, 2), '0'), '.') }}%</span>
+                                    </button>
+                                @endforeach
+                                <span id="posCouponFeedback"
+                                    class="text-[11px] font-medium text-rose-600 hidden"></span>
+                            </div>
                         @endif
 
                         <!-- Calculations & Checkout Controls Container -->
-                        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 space-y-4">
+                        <div class="order-4 lg:order-none bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 space-y-4">
 
                             <!-- Tax, Discount, Shipping Inputs Row -->
                             <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Order Tax</label>
-                                    <select id="posOrderTax" onchange="calculateCartTotals()" class="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer">
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Order
+                                        Tax</label>
+                                    <select id="posOrderTax" onchange="calculateCartTotals()"
+                                        class="w-full h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer">
                                         <option value="0">0%</option>
-                                        @foreach($taxes as $tax)
-                                            <option value="{{ $tax->rate }}">{{ $tax->name }} ({{ $tax->rate }}%)</option>
+                                        @foreach ($taxes as $tax)
+                                            <option value="{{ $tax->rate }}">{{ $tax->name }}
+                                                ({{ $tax->rate }}%)</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -260,67 +363,65 @@
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Shipping</label>
                                     <div class="flex items-center">
-                                        <span class="h-9 px-2.5 bg-slate-50 border border-r-0 border-slate-200 rounded-l-lg text-slate-500 text-xs flex items-center justify-center font-semibold">Rs</span>
-                                        <input 
-                                            type="number" 
-                                            id="posShippingCost"
-                                            value="0" 
-                                            min="0"
-                                            step="10"
-                                            oninput="calculateCartTotals()"
-                                            class="w-full h-9 px-3 text-xs rounded-r-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500"
-                                        >
+                                        <span
+                                            class="h-9 px-2.5 bg-slate-50 border border-r-0 border-slate-200 rounded-l-lg text-slate-500 text-xs flex items-center justify-center font-semibold">Rs</span>
+                                        <input type="number" id="posShippingCost" value="0" min="0"
+                                            step="10" oninput="calculateCartTotals()"
+                                            class="w-full h-9 px-3 text-xs rounded-r-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500">
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Payment Method</label>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Payment
+                                        Method</label>
                                     <div class="flex items-center gap-1.5">
-                                        <select id="posPaymentMethod" class="flex-1 h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer">
+                                        <select id="posPaymentMethod"
+                                            class="flex-1 h-9 px-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer">
                                             <option value="cash" selected>Cash</option>
                                             <option value="card">Card</option>
                                             <option value="upi">UPI / QR</option>
                                             <option value="bank">Bank Transfer</option>
                                         </select>
-                                        <button type="button" id="posSplitToggleBtn" onclick="togglePosSplit()" class="h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer shrink-0">Split</button>
+                                        <button type="button" id="posSplitToggleBtn" onclick="togglePosSplit()"
+                                            class="h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer shrink-0">Split</button>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Inline Split Payment Row (Dynamic 2-4 Methods) -->
-                            <div id="posInlineSplitBox" class="hidden space-y-2.5 p-3 rounded-lg bg-blue-50/50 border border-blue-200">
+                            <div id="posInlineSplitBox"
+                                class="hidden space-y-2.5 p-3 rounded-lg bg-blue-50/50 border border-blue-200">
                                 <div id="posSplitRowsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
                                 <div class="flex items-center justify-between pt-1">
-                                    <button type="button" id="posAddSplitRowBtn" onclick="addPosSplitRow()" class="px-2.5 py-1 rounded border border-blue-300 bg-white text-blue-700 hover:bg-blue-50 text-[11px] font-semibold cursor-pointer">+ Add Method</button>
-                                    <span id="posSplitSummaryText" class="text-[11px] font-semibold text-slate-600"></span>
+                                    <button type="button" id="posAddSplitRowBtn" onclick="addPosSplitRow()"
+                                        class="px-2.5 py-1 rounded border border-blue-300 bg-white text-blue-700 hover:bg-blue-50 text-[11px] font-semibold cursor-pointer">+
+                                        Add Method</button>
+                                    <span id="posSplitSummaryText"
+                                        class="text-[11px] font-semibold text-slate-600"></span>
                                 </div>
                             </div>
 
                             <!-- Bottom Grand Total Bar & Actions -->
-                            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div
+                                class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                 <div class="flex items-center gap-3">
                                     <div class="bg-blue-50 px-4 py-2 rounded-lg border border-blue-200">
                                         <span class="text-xs font-bold text-blue-800">Grand Total :</span>
-                                        <span id="posGrandTotalDisplay" class="text-base font-extrabold text-blue-900 ml-1.5">Rs 0.00</span>
+                                        <span id="posGrandTotalDisplay"
+                                            class="text-base font-extrabold text-blue-900 ml-1.5">Rs 0.00</span>
                                     </div>
                                     <div class="text-[11px] text-slate-500 font-medium">
-                                        Tax : <span id="posTaxAmountDisplay">Rs 0.00</span> | Discount : <span id="posDiscountAmountDisplay">Rs 0.00</span>
+                                        Tax : <span id="posTaxAmountDisplay">Rs 0.00</span> | Discount : <span
+                                            id="posDiscountAmountDisplay">Rs 0.00</span>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <button 
-                                        type="button" 
-                                        id="posPayNowBtn"
-                                        onclick="openCheckoutModal()"
+                                    <button type="button" id="posPayNowBtn" onclick="openCheckoutModal()"
                                         class="px-6 py-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs hover:shadow cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                        disabled
-                                    >
+                                        disabled>
                                         Pay & Print Bill
                                     </button>
-                                    <button 
-                                        type="button" 
-                                        onclick="resetPosCart()"
-                                        class="px-4 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
-                                    >
+                                    <button type="button" onclick="resetPosCart()"
+                                        class="px-4 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer">
                                         Reset
                                     </button>
                                 </div>
@@ -330,122 +431,128 @@
                     </div>
 
                     <!-- RIGHT PANEL: Category Tabs & Product Cards (col-span-12 lg:col-span-5) -->
-                    <div class="lg:col-span-5 space-y-4">
-                        
+                    <div class="order-2 lg:order-none lg:col-span-5 space-y-4">
+
                         <!-- Category Filter Tabs Row -->
                         <div class="flex items-center gap-2.5 overflow-x-auto pos-scroll pb-1">
                             <!-- All Tab -->
-                            <button 
-                                type="button" 
-                                onclick="filterByCategory('all', this)"
-                                class="pos-category-tab active flex flex-col items-center justify-center w-16 h-16 rounded-xl border-2 border-blue-600 bg-blue-50/50 text-blue-600 shadow-2xs transition-all cursor-pointer shrink-0"
-                            >
+                            <button type="button" onclick="filterByCategory('all', this)"
+                                class="pos-category-tab active flex flex-col items-center justify-center w-16 h-16 rounded-xl border-2 border-blue-600 bg-blue-50/50 text-blue-600 shadow-2xs transition-all cursor-pointer shrink-0">
                                 <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                        d="M4 6h16M4 12h16M4 18h16" />
                                 </svg>
                                 <span class="text-[10px] font-bold">All</span>
                             </button>
 
-                            @foreach($categories as $cat)
-                            <button 
-                                type="button" 
-                                onclick="filterByCategory('{{ $cat->id }}', this)"
-                                class="pos-category-tab flex flex-col items-center justify-center w-16 h-16 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer shrink-0"
-                            >
-                                <svg class="w-5 h-5 mb-1 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                                </svg>
-                                <span class="text-[10px] font-bold truncate max-w-[56px]">{{ $cat->name }}</span>
-                            </button>
+                            @foreach ($categories as $cat)
+                                <button type="button" onclick="filterByCategory('{{ $cat->id }}', this)"
+                                    class="pos-category-tab flex flex-col items-center justify-center w-16 h-16 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer shrink-0">
+                                    <svg class="w-5 h-5 mb-1 text-slate-600" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                                    </svg>
+                                    <span
+                                        class="text-[10px] font-bold truncate max-w-[56px]">{{ $cat->name }}</span>
+                                </button>
                             @endforeach
                         </div>
 
                         <!-- Product Barcode / Name Search Input -->
                         <div class="relative w-full">
-                            <input 
-                                type="text" 
-                                id="posSearchInput"
-                                oninput="filterPosCatalog(this.value)"
+                            <input type="text" id="posSearchInput" oninput="filterPosCatalog(this.value)"
                                 onkeypress="handleBarcodeEnter(event)"
-                                placeholder="Search Product Name / SKU Code / Scan Barcode and hit Enter" 
+                                placeholder="Search Product Name / SKU Code / Scan Barcode and hit Enter"
                                 class="w-full h-10 text-xs pl-3.5 pr-9 rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
-                                autocomplete="off"
-                            >
-                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                                autocomplete="off">
+                            <div
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                 </svg>
                             </div>
                         </div>
 
                         <!-- Product Cards Grid (Populated dynamically from backend product data) -->
-                        <div id="posProductCatalog" class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 max-h-[620px] overflow-y-auto pos-scroll pr-1">
+                        <div id="posProductCatalog"
+                            class="grid grid-cols-2 sm:grid-cols-3 gap-3.5 max-h-[620px] overflow-y-auto pos-scroll pr-1">
                             @forelse($products as $p)
-                            @php
-                                $hasVariants = ($p['product_type'] ?? 'single') === 'variant' && !empty($p['variants']);
-                            @endphp
-                            <div 
-                                class="pos-product-item group bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-blue-400 p-3 transition-all cursor-pointer flex flex-col justify-between"
-                                data-id="{{ $p['id'] }}"
-                                data-name="{{ $p['name'] }}"
-                                data-sku="{{ $p['item_code'] }}"
-                                data-price="{{ $p['sales_price'] }}"
-                                data-stock="{{ $p['stock'] }}"
-                                data-category="{{ $p['category_id'] }}"
-                                @if($hasVariants)
-                                    onclick="openPosVariantModal({{ $p['id'] }})"
+                                @php
+                                    $hasVariants =
+                                        ($p['product_type'] ?? 'single') === 'variant' && !empty($p['variants']);
+                                @endphp
+                                <div class="pos-product-item group bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-blue-400 p-3 transition-all cursor-pointer flex flex-col justify-between"
+                                    data-id="{{ $p['id'] }}" data-name="{{ $p['name'] }}"
+                                    data-sku="{{ $p['item_code'] }}" data-price="{{ $p['sales_price'] }}"
+                                    data-stock="{{ $p['stock'] }}" data-category="{{ $p['category_id'] }}"
+                                    @if ($hasVariants) onclick="openPosVariantModal({{ $p['id'] }})"
                                 @else
-                                    onclick="addProductToCart({{ $p['id'] }}, '{{ addslashes($p['name']) }}', {{ $p['sales_price'] }}, {{ $p['stock'] }}, '{{ $p['item_code'] }}')"
-                                @endif
-                            >
-                                <div>
-                                    <div class="flex items-center justify-between mb-2">
-                                        <span class="text-[10px] font-bold {{ $p['stock'] > 5 ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50' }} px-2 py-0.5 rounded">
-                                            {{ $p['stock'] }} In Stock
-                                        </span>
-                                        @if($hasVariants)
-                                            <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">{{ count($p['variants']) }} Sizes</span>
+                                    onclick="addProductToCart({{ $p['id'] }}, '{{ addslashes($p['name']) }}', {{ $p['sales_price'] }}, {{ $p['stock'] }}, '{{ $p['item_code'] }}')" @endif>
+                                    <div>
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span
+                                                class="text-[10px] font-bold {{ $p['stock'] > 5 ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50' }} px-2 py-0.5 rounded">
+                                                {{ $p['stock'] }} In Stock
+                                            </span>
+                                            @if ($hasVariants)
+                                                <span
+                                                    class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">{{ count($p['variants']) }}
+                                                    Sizes</span>
+                                            @endif
+                                        </div>
+                                        <div
+                                            class="h-28 rounded-lg bg-slate-50 flex items-center justify-center p-2 mb-2.5 overflow-hidden border border-slate-100">
+                                            @if ($p['image'])
+                                                <img src="{{ $p['image'] }}" alt="{{ $p['name'] }}"
+                                                    class="h-full w-full object-contain">
+                                            @else
+                                                <div
+                                                    class="w-16 h-14 rounded-md border border-blue-200 bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs shadow-2xs">
+                                                    {{ strtoupper(substr($p['name'], 0, 2)) }}
+                                                </div>
+                                            @endif
+                                        </div>
+                                        <h4 class="text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors line-clamp-1"
+                                            title="{{ $p['name'] }}">{{ $p['name'] }}</h4>
+                                        <p class="text-[10px] text-slate-400 font-mono mt-0.5">SKU:
+                                            {{ $p['item_code'] }}</p>
+                                        @if ($hasVariants)
+                                            <p class="text-[10px] font-semibold text-emerald-700 mt-1 line-clamp-1">
+                                                @foreach ($p['variants'] as $vIdx => $v)
+                                                    {{ $vIdx > 0 ? ' · ' : '' }}{{ $v['size_name'] ?? 'Size' }}:
+                                                    {{ (int) ($v['total_units'] ?? ($v['opening_stock'] ?? 0)) }}
+                                                @endforeach
+                                            </p>
                                         @endif
                                     </div>
-                                    <div class="h-28 rounded-lg bg-slate-50 flex items-center justify-center p-2 mb-2.5 overflow-hidden border border-slate-100">
-                                        @if($p['image'])
-                                            <img src="{{ $p['image'] }}" alt="{{ $p['name'] }}" class="h-full w-full object-contain">
+                                    <div
+                                        class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
+                                        @if ($hasVariants)
+                                            @php
+                                                $vPrices = array_map(
+                                                    fn($v) => (float) ($v['sales_price'] ?? $p['sales_price']),
+                                                    $p['variants'],
+                                                );
+                                                $minP = min($vPrices);
+                                                $maxP = max($vPrices);
+                                            @endphp
+                                            <span class="text-xs font-extrabold text-slate-900">
+                                                {{ $minP === $maxP ? 'Rs ' . number_format($minP, 2) : 'Rs ' . number_format($minP, 0) . ' - ' . number_format($maxP, 0) }}
+                                            </span>
                                         @else
-                                            <div class="w-16 h-14 rounded-md border border-blue-200 bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs shadow-2xs">
-                                                {{ strtoupper(substr($p['name'], 0, 2)) }}
-                                            </div>
+                                            <span class="text-xs font-extrabold text-slate-900">Rs
+                                                {{ number_format($p['sales_price'], 2) }}</span>
                                         @endif
+                                        <span
+                                            class="text-[10px] text-blue-600 font-bold group-hover:underline">{{ $hasVariants ? 'Select Size' : '+ Add' }}</span>
                                     </div>
-                                    <h4 class="text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors line-clamp-1" title="{{ $p['name'] }}">{{ $p['name'] }}</h4>
-                                    <p class="text-[10px] text-slate-400 font-mono mt-0.5">SKU: {{ $p['item_code'] }}</p>
-                                    @if($hasVariants)
-                                        <p class="text-[10px] font-semibold text-emerald-700 mt-1 line-clamp-1">
-                                            @foreach($p['variants'] as $vIdx => $v)
-                                                {{ $vIdx > 0 ? ' · ' : '' }}{{ $v['size_name'] ?? 'Size' }}: {{ (int)($v['total_units'] ?? $v['opening_stock'] ?? 0) }}
-                                            @endforeach
-                                        </p>
-                                    @endif
                                 </div>
-                                <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
-                                    @if($hasVariants)
-                                        @php
-                                            $vPrices = array_map(fn($v) => (float)($v['sales_price'] ?? $p['sales_price']), $p['variants']);
-                                            $minP = min($vPrices);
-                                            $maxP = max($vPrices);
-                                        @endphp
-                                        <span class="text-xs font-extrabold text-slate-900">
-                                            {{ $minP === $maxP ? 'Rs ' . number_format($minP, 2) : 'Rs ' . number_format($minP, 0) . ' - ' . number_format($maxP, 0) }}
-                                        </span>
-                                    @else
-                                        <span class="text-xs font-extrabold text-slate-900">Rs {{ number_format($p['sales_price'], 2) }}</span>
-                                    @endif
-                                    <span class="text-[10px] text-blue-600 font-bold group-hover:underline">{{ $hasVariants ? 'Select Size' : '+ Add' }}</span>
-                                </div>
-                            </div>
                             @empty
-                            <div class="col-span-full py-16 text-center text-slate-400 text-xs">
-                                No products found in inventory.
-                            </div>
+                                <div class="col-span-full py-16 text-center text-slate-400 text-xs">
+                                    No products found in inventory.
+                                </div>
                             @endforelse
                         </div>
 
@@ -458,12 +565,18 @@
     </div>
 
     <!-- Modal 1: Payment Checkout Modal -->
-    <div id="checkoutModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs hidden">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div id="checkoutModal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs hidden">
+        <div
+            class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <h3 class="text-base font-bold text-slate-900">Complete Payment</h3>
-                <button type="button" onclick="closeCheckoutModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                <button type="button" onclick="closeCheckoutModal()"
+                    class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
                 </button>
             </div>
 
@@ -479,7 +592,8 @@
                     </div>
                 </div>
 
-                <div id="modalSplitPaymentBox" class="hidden space-y-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div id="modalSplitPaymentBox"
+                    class="hidden space-y-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold text-slate-700">Split Payment Breakdown</span>
                         <span class="text-[11px] text-slate-500">Enter amounts per method</span>
@@ -487,32 +601,35 @@
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cash (Rs)</label>
-                            <input type="number" id="splitCash" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                            <input type="number" id="splitCash" step="0.01" min="0" value="0"
+                                oninput="syncSplitPaymentTotal()"
+                                class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">UPI / QR (Rs)</label>
-                            <input type="number" id="splitUpi" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                            <input type="number" id="splitUpi" step="0.01" min="0" value="0"
+                                oninput="syncSplitPaymentTotal()"
+                                class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Card (Rs)</label>
-                            <input type="number" id="splitCard" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                            <input type="number" id="splitCard" step="0.01" min="0" value="0"
+                                oninput="syncSplitPaymentTotal()"
+                                class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bank (Rs)</label>
-                            <input type="number" id="splitBank" step="0.01" min="0" value="0" oninput="syncSplitPaymentTotal()" class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                            <input type="number" id="splitBank" step="0.01" min="0" value="0"
+                                oninput="syncSplitPaymentTotal()"
+                                class="w-full h-9 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
                         </div>
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Cash Tendered (Rs)</label>
-                    <input 
-                        type="number" 
-                        id="modalCashTendered" 
-                        oninput="calculateChangeAmount()" 
-                        step="0.01" 
-                        class="w-full h-11 px-3.5 text-base font-bold rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500 bg-white text-slate-900 shadow-2xs"
-                    >
+                    <input type="number" id="modalCashTendered" oninput="calculateChangeAmount()" step="0.01"
+                        class="w-full h-11 px-3.5 text-base font-bold rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500 bg-white text-slate-900 shadow-2xs">
                 </div>
 
                 <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
@@ -522,16 +639,21 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sale Note (Optional)</label>
-                    <textarea id="modalSaleNotes" rows="2" placeholder="Notes for invoice receipt..." class="w-full p-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500 bg-white"></textarea>
+                    <textarea id="modalSaleNotes" rows="2" placeholder="Notes for invoice receipt..."
+                        class="w-full p-2.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500 bg-white"></textarea>
                 </div>
             </div>
 
             <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
-                <button type="button" onclick="closeCheckoutModal()" class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition-colors">
+                <button type="button" onclick="closeCheckoutModal()"
+                    class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition-colors">
                     Cancel
                 </button>
-                <button type="button" id="btnSubmitPayment" onclick="submitPosSale()" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all shadow hover:shadow-md cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <button type="button" id="btnSubmitPayment" onclick="submitPosSale()"
+                    class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all shadow hover:shadow-md cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
                     <span>Confirm & Generate Bill</span>
                 </button>
             </div>
@@ -539,11 +661,15 @@
     </div>
 
     <!-- Modal 2: Success Bill Receipt Modal -->
-    <div id="receiptModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs hidden">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div id="receiptModal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs hidden">
+        <div
+            class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div class="bg-blue-600 text-white p-6 text-center">
                 <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                    </svg>
                 </div>
                 <h3 class="text-lg font-bold">Payment Completed!</h3>
                 <p id="receiptModalInvoice" class="text-blue-100 font-mono text-xs mt-0.5">POS-XXXXX</p>
@@ -562,7 +688,8 @@
                     <span>Payment Method:</span>
                     <span id="receiptModalMethod" class="font-bold text-slate-800 uppercase">CASH</span>
                 </div>
-                <div class="flex justify-between text-slate-600 pt-2 border-t border-dashed border-slate-200 font-bold text-sm text-slate-900">
+                <div
+                    class="flex justify-between text-slate-600 pt-2 border-t border-dashed border-slate-200 font-bold text-sm text-slate-900">
                     <span>Grand Total:</span>
                     <span id="receiptModalTotal" class="text-blue-600 font-extrabold">Rs 0.00</span>
                 </div>
@@ -577,15 +704,24 @@
             </div>
 
             <div class="p-4 bg-slate-50 border-t border-slate-100 grid grid-cols-2 gap-3">
-                <button type="button" id="btnReceiptPrint" onclick="printGeneratedReceipt()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow hover:shadow-md flex items-center justify-center gap-1.5 cursor-pointer text-xs">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                <button type="button" id="btnReceiptPrint" onclick="printGeneratedReceipt()"
+                    class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow hover:shadow-md flex items-center justify-center gap-1.5 cursor-pointer text-xs">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
                     <span>Print Receipt</span>
                 </button>
-                <button type="button" onclick="shareReceiptWhatsApp()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow hover:shadow-md flex items-center justify-center gap-1.5 cursor-pointer text-xs">
-                    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.313-5-4.375-5.156-4.578-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.516-.156.172-.328.391-.469.516-.156.156-.328.328-.141.641.188.313.844 1.391 1.813 2.25 1.25 1.109 2.297 1.453 2.609 1.609.313.156.5.125.688-.078.188-.203.797-.922 1.016-1.234.219-.313.438-.266.734-.156.297.109 1.891.891 2.219 1.047.328.156.547.234.625.375.078.141.078.813-.172 1.516z"/></svg>
+                <button type="button" onclick="shareReceiptWhatsApp()"
+                    class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow hover:shadow-md flex items-center justify-center gap-1.5 cursor-pointer text-xs">
+                    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                        <path
+                            d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.313-5-4.375-5.156-4.578-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.516-.156.172-.328.391-.469.516-.156.156-.328.328-.141.641.188.313.844 1.391 1.813 2.25 1.25 1.109 2.297 1.453 2.609 1.609.313.156.5.125.688-.078.188-.203.797-.922 1.016-1.234.219-.313.438-.266.734-.156.297.109 1.891.891 2.219 1.047.328.156.547.234.625.375.078.141.078.813-.172 1.516z" />
+                    </svg>
                     <span>Share WhatsApp</span>
                 </button>
-                <button type="button" onclick="closeReceiptModal()" class="col-span-2 px-4 py-2.5 border border-slate-300 bg-white rounded-xl text-slate-700 font-semibold hover:bg-slate-100 transition-colors cursor-pointer text-xs">
+                <button type="button" onclick="closeReceiptModal()"
+                    class="col-span-2 px-4 py-2.5 border border-slate-300 bg-white rounded-xl text-slate-700 font-semibold hover:bg-slate-100 transition-colors cursor-pointer text-xs">
                     New Bill
                 </button>
             </div>
@@ -593,12 +729,17 @@
     </div>
 
     <!-- Modal 3: Recent Bills Modal -->
-    <div id="recentSalesModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs hidden">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div id="recentSalesModal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs hidden">
+        <div
+            class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                 <h3 class="text-sm font-bold text-slate-900">Recent Invoices & Bills</h3>
                 <button type="button" onclick="closeRecentSalesModal()" class="text-slate-400 hover:text-slate-600">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
                 </button>
             </div>
             <div class="p-6 max-h-[450px] overflow-y-auto pos-scroll">
@@ -614,22 +755,29 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($recentSales as $sale)
-                        <tr class="hover:bg-slate-50">
-                            <td class="py-3 font-mono font-bold text-blue-600">{{ $sale->invoice_number }}</td>
-                            <td class="py-3 font-medium text-slate-800">{{ $sale->customer_name }}</td>
-                            <td class="py-3 text-slate-500">{{ $sale->sale_date->format('d M, h:i A') }}</td>
-                            <td class="py-3 text-right font-bold text-slate-900">Rs {{ number_format($sale->grand_total, 2) }}</td>
-                            <td class="py-3 text-center">
-                                <a href="{{ route('admin.pos.receipt', $sale->id) }}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold transition-colors">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                                    <span>Print</span>
-                                </a>
-                            </td>
-                        </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-3 font-mono font-bold text-blue-600">{{ $sale->invoice_number }}</td>
+                                <td class="py-3 font-medium text-slate-800">{{ $sale->customer_name }}</td>
+                                <td class="py-3 text-slate-500">{{ $sale->sale_date->format('d M, h:i A') }}</td>
+                                <td class="py-3 text-right font-bold text-slate-900">Rs
+                                    {{ number_format($sale->grand_total, 2) }}</td>
+                                <td class="py-3 text-center">
+                                    <a href="{{ route('admin.pos.receipt', $sale->id) }}" target="_blank"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold transition-colors">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                        </svg>
+                                        <span>Print</span>
+                                    </a>
+                                </td>
+                            </tr>
                         @empty
-                        <tr>
-                            <td colspan="5" class="py-8 text-center text-slate-400">No invoices generated yet.</td>
-                        </tr>
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-slate-400">No invoices generated yet.
+                                </td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -647,7 +795,11 @@
         function updateLiveClock() {
             const el = document.getElementById('liveClock');
             if (el) {
-                el.textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                el.textContent = new Date().toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
             }
         }
         setInterval(updateLiveClock, 1000);
@@ -666,7 +818,10 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.disabled = vUnits < 1;
-                btn.className = 'w-full flex items-center justify-between p-3 rounded-lg border text-xs transition-colors ' + (vUnits > 0 ? 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 cursor-pointer' : 'border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed');
+                btn.className =
+                    'w-full flex items-center justify-between p-3 rounded-lg border text-xs transition-colors ' + (
+                        vUnits > 0 ? 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 cursor-pointer' :
+                        'border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed');
                 btn.innerHTML = `
                     <div class="text-left">
                         <span class="font-bold text-slate-800">${v.size_name || 'Size'}</span>
@@ -675,7 +830,8 @@
                     <span class="font-extrabold text-blue-600">Rs ${vPrice.toFixed(2)}</span>
                 `;
                 btn.onclick = () => {
-                    addProductToCart(p.id, p.name + ' (' + (v.size_name || 'Size') + ')', vPrice, vUnits, v.item_code || p.item_code, idx);
+                    addProductToCart(p.id, p.name + ' (' + (v.size_name || 'Size') + ')', vPrice, vUnits, v
+                        .item_code || p.item_code, idx);
                     closePosVariantModal();
                 };
                 list.appendChild(btn);
@@ -846,11 +1002,13 @@
             const discount = parseFloat(btn.getAttribute('data-discount')) || 0;
 
             if (subtotal < minPurchase) {
-                showCouponFeedback('Minimum purchase of Rs ' + minPurchase.toFixed(2) + ' required for ' + btn.getAttribute('data-name'));
+                showCouponFeedback('Minimum purchase of Rs ' + minPurchase.toFixed(2) + ' required for ' + btn.getAttribute(
+                    'data-name'));
                 return;
             }
             if (maxPurchase !== null && subtotal > maxPurchase) {
-                showCouponFeedback('Maximum purchase of Rs ' + maxPurchase.toFixed(2) + ' exceeded for ' + btn.getAttribute('data-name'));
+                showCouponFeedback('Maximum purchase of Rs ' + maxPurchase.toFixed(2) + ' exceeded for ' + btn.getAttribute(
+                    'data-name'));
                 return;
             }
 
@@ -874,9 +1032,9 @@
                         selectedCouponId = null;
                         document.getElementById('posDiscountPercent').value = '0';
                         updateCouponTagStyles();
-                        showCouponFeedback(subtotal < minPurchase
-                            ? 'Coupon removed: subtotal below minimum Rs ' + minPurchase.toFixed(2)
-                            : 'Coupon removed: subtotal above maximum Rs ' + maxPurchase.toFixed(2));
+                        showCouponFeedback(subtotal < minPurchase ?
+                            'Coupon removed: subtotal below minimum Rs ' + minPurchase.toFixed(2) :
+                            'Coupon removed: subtotal above maximum Rs ' + maxPurchase.toFixed(2));
                     } else {
                         showCouponFeedback('');
                     }
@@ -884,7 +1042,7 @@
             } else {
                 showCouponFeedback('');
             }
-            
+
             const taxPercent = parseFloat(document.getElementById('posOrderTax').value) || 0;
             const discountPercent = parseFloat(document.getElementById('posDiscountPercent').value) || 0;
             const shippingCost = parseFloat(document.getElementById('posShippingCost').value) || 0;
@@ -917,9 +1075,19 @@
 
             const grandTotal = Math.max(0, subtotal + taxAmount + shippingCost - discountAmount);
 
-            document.getElementById('posTaxAmountDisplay').textContent = 'Rs ' + taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            document.getElementById('posDiscountAmountDisplay').textContent = 'Rs ' + discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            document.getElementById('posGrandTotalDisplay').textContent = 'Rs ' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('posTaxAmountDisplay').textContent = 'Rs ' + taxAmount.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            document.getElementById('posDiscountAmountDisplay').textContent = 'Rs ' + discountAmount.toLocaleString(
+            'en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            document.getElementById('posGrandTotalDisplay').textContent = 'Rs ' + grandTotal.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
 
             // Update Cart Summary Footer
             const summarySubtotal = document.getElementById('posCartSummarySubtotal');
@@ -927,21 +1095,40 @@
             const summaryGrandTotal = document.getElementById('posCartSummaryGrandTotal');
             const summaryOffer = document.getElementById('posCartSummaryOffer');
 
-            if (summarySubtotal) summarySubtotal.textContent = 'Rs ' + subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            if (summaryDiscount) summaryDiscount.textContent = '- Rs ' + discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            if (summaryGrandTotal) summaryGrandTotal.textContent = 'Rs ' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (summarySubtotal) summarySubtotal.textContent = 'Rs ' + subtotal.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            if (summaryDiscount) summaryDiscount.textContent = '- Rs ' + discountAmount.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            if (summaryGrandTotal) summaryGrandTotal.textContent = 'Rs ' + grandTotal.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
             if (summaryOffer) {
                 if (selectedCouponId) {
                     const activeBtn = document.getElementById('posCouponTag-' + selectedCouponId);
                     const cName = activeBtn ? activeBtn.getAttribute('data-name') : '';
                     const cDisc = activeBtn ? activeBtn.getAttribute('data-discount') : '';
-                    summaryOffer.innerHTML = '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 border border-blue-200 text-blue-700 font-semibold">Coupon: ' + cName + ' (' + parseFloat(cDisc) + '% OFF)</span>';
+                    summaryOffer.innerHTML =
+                        '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 border border-blue-200 text-blue-700 font-semibold">Coupon: ' +
+                        cName + ' (' + parseFloat(cDisc) + '% OFF)</span>';
                 } else {
                     summaryOffer.innerHTML = '<span class="text-slate-400">No coupon selected</span>';
                 }
             }
 
-            return { subtotal, taxAmount, discountAmount, grandTotal, taxPercent, discountPercent, shippingCost };
+            return {
+                subtotal,
+                taxAmount,
+                discountAmount,
+                grandTotal,
+                taxPercent,
+                discountPercent,
+                shippingCost
+            };
         }
 
         function shareReceiptWhatsApp() {
@@ -959,9 +1146,10 @@
             const cashTendered = (document.getElementById('receiptModalPaid')?.textContent || '').trim();
             const changeReturned = (document.getElementById('receiptModalChange')?.textContent || '').trim();
 
-            const receiptItems = (window.lastReceiptData && Array.isArray(window.lastReceiptData.items) && window.lastReceiptData.items.length > 0)
-                ? window.lastReceiptData.items
-                : (Array.isArray(window.lastReceiptItems) ? window.lastReceiptItems : []);
+            const receiptItems = (window.lastReceiptData && Array.isArray(window.lastReceiptData.items) && window
+                    .lastReceiptData.items.length > 0) ?
+                window.lastReceiptData.items :
+                (Array.isArray(window.lastReceiptItems) ? window.lastReceiptItems : []);
 
             let itemsText = '';
             if (receiptItems.length > 0) {
@@ -973,8 +1161,12 @@
                 }).join('\n') + '\n';
             }
 
-            const receiptUrl = (window.lastReceiptData && window.lastReceiptData.id)
-                ? `\nReceipt: {{ url('/admin/pos/receipt') }}/${window.lastReceiptData.id}`
+            const saleId = (typeof currentSaleId !== 'undefined' && currentSaleId)
+                ? currentSaleId
+                : (window.lastReceiptData?.id || window.lastReceiptData?.sale_id || null);
+
+            const receiptUrl = saleId
+                ? `\nReceipt: {{ url('/admin/pos/receipt') }}/${saleId}`
                 : '';
 
             const message = `*POS Receipt*\n` +
@@ -989,14 +1181,16 @@
                 receiptUrl +
                 `\n\nThank you for shopping with us!`;
 
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            const baseUrl = isMobile ? 'https://wa.me/' : 'https://web.whatsapp.com/send';
             const url = phone
-                ? `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`
-                : `https://web.whatsapp.com/send?text=${encodeURIComponent(message)}`;
-            const win = window.open(url, '_blank', 'noopener,noreferrer');
+                ? `${baseUrl}?phone=${phone}&text=${encodeURIComponent(message)}`
+                : `${baseUrl}?text=${encodeURIComponent(message)}`;
+            const win = window.open(url, 'whatsapp_window', 'noopener,noreferrer');
             if (!win) {
                 const a = document.createElement('a');
                 a.href = url;
-                a.target = '_blank';
+                a.target = 'whatsapp_window';
                 a.rel = 'noopener noreferrer';
                 document.body.appendChild(a);
                 a.click();
@@ -1057,9 +1251,12 @@
         function openCheckoutModal() {
             if (cartItems.length === 0) return;
             const totals = calculateCartTotals();
-            document.getElementById('modalTotalPayable').textContent = 'Rs ' + totals.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('modalTotalPayable').textContent = 'Rs ' + totals.grandTotal.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
             document.getElementById('modalItemsCount').textContent = cartItems.reduce((acc, i) => acc + i.qty, 0);
-            
+
             const cashInput = document.getElementById('modalCashTendered');
             const splitBox = document.getElementById('modalSplitPaymentBox');
             if (splitBox) splitBox.classList.add('hidden');
@@ -1067,7 +1264,8 @@
             if (isPosSplitActive) {
                 const splitSum = getSplitPaymentDetails().reduce((acc, p) => acc + p.amount, 0);
                 if (Math.abs(totals.grandTotal - splitSum) > 0.01) {
-                    alert('Split payment total (Rs ' + splitSum.toFixed(2) + ') must equal Grand Total (Rs ' + totals.grandTotal.toFixed(2) + ').');
+                    alert('Split payment total (Rs ' + splitSum.toFixed(2) + ') must equal Grand Total (Rs ' + totals
+                        .grandTotal.toFixed(2) + ').');
                     return;
                 }
                 cashInput.readOnly = true;
@@ -1098,7 +1296,8 @@
 
             if (isPosSplitActive) {
                 box.classList.remove('hidden');
-                btn.className = 'w-full h-9 px-3 rounded-lg border border-blue-600 bg-blue-600 text-white text-xs font-bold cursor-pointer';
+                btn.className =
+                    'w-full h-9 px-3 rounded-lg border border-blue-600 bg-blue-600 text-white text-xs font-bold cursor-pointer';
                 btn.textContent = 'Split Active (Click to Cancel)';
                 select.classList.add('hidden');
                 select.disabled = true;
@@ -1107,7 +1306,8 @@
                 addPosSplitRow('upi', '');
             } else {
                 box.classList.add('hidden');
-                btn.className = 'h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer shrink-0';
+                btn.className =
+                    'h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer shrink-0';
                 btn.textContent = 'Split';
                 select.classList.remove('hidden');
                 select.disabled = false;
@@ -1148,8 +1348,10 @@
             const sum = getSplitPaymentDetails().reduce((acc, p) => acc + p.amount, 0);
             const rem = totals.grandTotal - sum;
             if (summary) {
-                summary.textContent = 'Split Total: Rs ' + sum.toFixed(2) + (Math.abs(rem) > 0.01 ? ' | Remaining: Rs ' + rem.toFixed(2) : ' ✓');
-                summary.className = Math.abs(rem) > 0.01 ? 'text-[11px] font-semibold text-amber-600' : 'text-[11px] font-semibold text-emerald-600';
+                summary.textContent = 'Split Total: Rs ' + sum.toFixed(2) + (Math.abs(rem) > 0.01 ? ' | Remaining: Rs ' +
+                    rem.toFixed(2) : ' ✓');
+                summary.className = Math.abs(rem) > 0.01 ? 'text-[11px] font-semibold text-amber-600' :
+                    'text-[11px] font-semibold text-emerald-600';
             }
             const payBtn = document.getElementById('posPayNowBtn');
             if (payBtn && isPosSplitActive) {
@@ -1163,7 +1365,10 @@
             rows.forEach(r => {
                 const method = r.querySelector('.split-method').value;
                 const amount = parseFloat(r.querySelector('.split-amount').value) || 0;
-                if (amount > 0) list.push({ method, amount });
+                if (amount > 0) list.push({
+                    method,
+                    amount
+                });
             });
             return list;
         }
@@ -1172,7 +1377,10 @@
             const totals = calculateCartTotals();
             const tendered = parseFloat(document.getElementById('modalCashTendered').value) || 0;
             const change = Math.max(0, tendered - totals.grandTotal);
-            document.getElementById('modalChangeAmount').textContent = 'Rs ' + change.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('modalChangeAmount').textContent = 'Rs ' + change.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
         }
 
         async function submitPosSale() {
@@ -1183,9 +1391,12 @@
             const totals = calculateCartTotals();
             const payload = {
                 customer_id: document.getElementById('posCustomerSelect').value || null,
-                sales_person_id: document.getElementById('posSalesPersonSelect') ? (document.getElementById('posSalesPersonSelect').value || null) : null,
-                offer_id: document.getElementById('posOfferSelect') ? (document.getElementById('posOfferSelect').value || null) : null,
-                payment_method: isPosSplitActive ? 'split' : (document.getElementById('posPaymentMethod').value || 'cash'),
+                sales_person_id: document.getElementById('posSalesPersonSelect') ? (document.getElementById(
+                    'posSalesPersonSelect').value || null) : null,
+                offer_id: document.getElementById('posOfferSelect') ? (document.getElementById('posOfferSelect')
+                    .value || null) : null,
+                payment_method: isPosSplitActive ? 'split' : (document.getElementById('posPaymentMethod').value ||
+                    'cash'),
                 payment_details: isPosSplitActive ? getSplitPaymentDetails() : null,
                 tax_rate: totals.taxPercent,
                 discount_rate: totals.discountPercent,
@@ -1205,7 +1416,8 @@
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
+                            'content')
                     },
                     body: JSON.stringify(payload)
                 });
@@ -1225,7 +1437,8 @@
                     const catalogItem = catalogProducts.find(p => p.id === cartItem.id);
                     if (catalogItem) {
                         catalogItem.stock -= cartItem.qty;
-                        const productCard = document.querySelector(`.pos-product-item[data-id="${cartItem.id}"]`);
+                        const productCard = document.querySelector(
+                            `.pos-product-item[data-id="${cartItem.id}"]`);
                         if (productCard) {
                             productCard.setAttribute('data-stock', catalogItem.stock);
                             const badge = productCard.querySelector('span');
@@ -1252,14 +1465,28 @@
 
         function showSuccessReceiptModal(data) {
             window.lastReceiptData = data;
-            window.lastReceiptItems = (typeof cart !== 'undefined' && Array.isArray(cart)) ? cart.map(i => ({ ...i })) : [];
+            window.lastReceiptItems = (typeof cart !== 'undefined' && Array.isArray(cart)) ? cart.map(i => ({
+                ...i
+            })) : [];
             document.getElementById('receiptModalInvoice').textContent = data.invoice_number;
             document.getElementById('receiptModalCustomer').textContent = data.customer_name;
             document.getElementById('receiptModalDate').textContent = data.date;
             document.getElementById('receiptModalMethod').textContent = data.payment_method;
-            document.getElementById('receiptModalTotal').textContent = 'Rs ' + parseFloat(data.grand_total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            document.getElementById('receiptModalPaid').textContent = 'Rs ' + parseFloat(data.paid_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            document.getElementById('receiptModalChange').textContent = 'Rs ' + parseFloat(data.change_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('receiptModalTotal').textContent = 'Rs ' + parseFloat(data.grand_total).toLocaleString(
+                'en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            document.getElementById('receiptModalPaid').textContent = 'Rs ' + parseFloat(data.paid_amount).toLocaleString(
+                'en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            document.getElementById('receiptModalChange').textContent = 'Rs ' + parseFloat(data.change_amount)
+                .toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
 
             document.getElementById('receiptModal').classList.remove('hidden');
         }
@@ -1270,7 +1497,8 @@
 
         function printGeneratedReceipt() {
             if (!currentSaleId) return;
-            const printWindow = window.open(`/admin/pos/receipt/${currentSaleId}?autoprint=1`, '_blank', 'width=450,height=650');
+            const printWindow = window.open(`/admin/pos/receipt/${currentSaleId}?autoprint=1`, '_blank',
+                'width=450,height=650');
         }
 
         function openRecentSalesModal() {
@@ -1294,15 +1522,18 @@
         });
     </script>
     <!-- Variant Size Picker Modal -->
-    <div id="posVariantModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="posVariantModal"
+        class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-xl max-w-sm w-full border border-slate-200 overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="text-sm font-bold text-slate-900" id="posVariantModalTitle">Select Size</h3>
-                <button type="button" onclick="closePosVariantModal()" class="text-slate-400 hover:text-slate-600 text-base cursor-pointer">✕</button>
+                <button type="button" onclick="closePosVariantModal()"
+                    class="text-slate-400 hover:text-slate-600 text-base cursor-pointer">✕</button>
             </div>
             <div id="posVariantModalList" class="p-4 space-y-2"></div>
         </div>
     </div>
 
 </body>
+
 </html>
