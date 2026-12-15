@@ -303,6 +303,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/pos', [\App\Http\Controllers\Admin\PosController::class, 'index'])->name('pos');
         Route::post('/pos/store', [\App\Http\Controllers\Admin\PosController::class, 'store'])->name('pos.store');
         Route::get('/pos/receipt/{id}', [\App\Http\Controllers\Admin\PosController::class, 'receipt'])->name('pos.receipt');
+        Route::get('/pos-customers', [\App\Http\Controllers\Admin\PosController::class, 'customers'])->name('pos-customers.index');
+        Route::get('/pos-customers/search', [\App\Http\Controllers\Admin\PosController::class, 'searchCustomers'])->name('pos-customers.search');
 
         // Offers
         Route::prefix('offers')->name('offers.')->group(function () {

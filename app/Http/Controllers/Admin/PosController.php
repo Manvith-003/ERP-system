@@ -76,6 +76,8 @@ class PosController extends Controller
     {
         $validated = $request->validate([
             'customer_id' => 'nullable|exists:customers,id',
+            'customer_name' => 'nullable|string|max:255',
+            'customer_mobile' => 'nullable|string|max:30',
             'sales_person_id' => 'nullable|integer',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
@@ -96,12 +98,20 @@ class PosController extends Controller
 
         DB::beginTransaction();
         try {
-            $customerName = 'Walk In Customer';
+            $customerName = trim((string) ($validated['customer_name'] ?? '')) ?: 'Walk In Customer';
+            $customerMobile = trim((string) ($validated['customer_mobile'] ?? '')) ?: null;
             if (!empty($validated['customer_id'])) {
                 $cust = Customer::find($validated['customer_id']);
                 if ($cust) {
                     $customerName = $cust->name;
                 }
+            }
+
+            if ($customerName !== 'Walk In Customer' || $customerMobile) {
+                \App\Models\PosCustomer::firstOrCreate([
+                    'name' => $customerName,
+                    'mobile' => $customerMobile,
+                ]);
             }
 
             $subtotalSum = 0;
