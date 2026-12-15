@@ -242,17 +242,25 @@
                             </div>
 
                             <!-- Customer Name & Mobile Inputs -->
+                            <div class="relative mb-3">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Search Existing Customer</label>
+                                <input type="text" id="posCustomerSearchInput" placeholder="Search by customer name or mobile number..."
+                                    oninput="searchPosCustomers(this.value)"
+                                    class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
+                                    autocomplete="off">
+                                <div id="posCustomerSearchResults" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+                            </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Customer
-                                        Name</label>
-                                    <input type="text" id="posCustomerNameInput" placeholder="Enter customer name"
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mobile</label>
+                                    <input type="text" id="posCustomerMobileInput" placeholder="Enter mobile number"
                                         class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
                                         autocomplete="off">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mobile</label>
-                                    <input type="text" id="posCustomerMobileInput" placeholder="Enter mobile number"
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Customer
+                                        Name</label>
+                                    <input type="text" id="posCustomerNameInput" placeholder="Enter customer name"
                                         class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
                                         autocomplete="off">
                                 </div>
@@ -1391,6 +1399,8 @@
             const totals = calculateCartTotals();
             const payload = {
                 customer_id: document.getElementById('posCustomerSelect').value || null,
+                customer_name: document.getElementById('posCustomerNameInput')?.value?.trim() || null,
+                customer_mobile: document.getElementById('posCustomerMobileInput')?.value?.trim() || null,
                 sales_person_id: document.getElementById('posSalesPersonSelect') ? (document.getElementById(
                     'posSalesPersonSelect').value || null) : null,
                 offer_id: document.getElementById('posOfferSelect') ? (document.getElementById('posOfferSelect')
@@ -1534,6 +1544,51 @@
         </div>
     </div>
 
+    <script>
+        let posCustSearchTimer = null;
+        function searchPosCustomers(q) {
+            const box = document.getElementById('posCustomerSearchResults');
+            if (!q || q.trim().length < 1) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            clearTimeout(posCustSearchTimer);
+            posCustSearchTimer = setTimeout(() => {
+                fetch(`{{ route('admin.pos-customers.search') }}?q=${encodeURIComponent(q.trim())}`)
+                    .then(r => r.json())
+                    .then(rows => {
+                        if (!rows.length) {
+                            box.innerHTML = '<div class="px-3 py-2 text-xs text-slate-400">No matching customer found</div>';
+                        } else {
+                            box.innerHTML = rows.map(c => `
+                                <button type="button" onclick="selectPosCustomer('${(c.name || '').replace(/'/g, "\\'")}', '${(c.mobile || '').replace(/'/g, "\\'")}')"
+                                    class="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between text-xs cursor-pointer">
+                                    <span class="font-semibold text-slate-800">${c.name || ''}</span>
+                                    <span class="text-slate-500">${c.mobile || '-'}</span>
+                                </button>
+                            `).join('');
+                        }
+                        box.classList.remove('hidden');
+                    });
+            }, 200);
+        }
+
+        function selectPosCustomer(name, mobile) {
+            document.getElementById('posCustomerNameInput').value = name || '';
+            document.getElementById('posCustomerMobileInput').value = mobile || '';
+            document.getElementById('posCustomerSearchInput').value = '';
+            document.getElementById('posCustomerSearchResults').classList.add('hidden');
+        }
+
+        document.addEventListener('click', function (e) {
+            const box = document.getElementById('posCustomerSearchResults');
+            const inp = document.getElementById('posCustomerSearchInput');
+            if (box && inp && !box.contains(e.target) && e.target !== inp) {
+                box.classList.add('hidden');
+            }
+        });
+    </script>
 </body>
 
 </html>
