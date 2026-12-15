@@ -106,40 +106,6 @@
                             </div>
                         </div>
 
-                        <div id="topBulkRecipeWrapper" class="md:col-span-2 grid grid-cols-1 md:grid-cols-5 gap-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                    <span class="text-rose-500">*</span> Total ML (per Product)
-                                </label>
-                                <input type="number" name="ml_per_unit" id="ml_per_unit" min="0" step="0.01" placeholder="e.g. 100" oninput="const h = this.value !== '' ? (parseFloat(this.value) / 2).toFixed(2) : ''; document.getElementById('oil_ml_per_unit').value = h; document.getElementById('essence_ml_per_unit').value = h;" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]" required>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Oil (from Bulk)</label>
-                                <select name="oil_bulk_id" id="oil_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
-                                    <option value="">Select Oil Bulk...</option>
-                                    @foreach(($bulkProducts ?? collect())->where('type', 'oil') as $bp)
-                                        <option value="{{ $bp->id }}">{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Oil ML / Product</label>
-                                <input type="number" name="oil_ml_per_unit" id="oil_ml_per_unit" min="0" step="0.01" placeholder="e.g. 30" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence (from Bulk)</label>
-                                <select name="essence_bulk_id" id="essence_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
-                                    <option value="">Select Essence Bulk...</option>
-                                    @foreach(($bulkProducts ?? collect())->where('type', 'essence') as $bp)
-                                        <option value="{{ $bp->id }}">{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence ML / Product</label>
-                                <input type="number" name="essence_ml_per_unit" id="essence_ml_per_unit" min="0" step="0.01" placeholder="e.g. 70" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
-                            </div>
-                        </div>
                     </div>
 
                     <!-- 2. Basic Information Details -->
@@ -304,6 +270,41 @@
                                 </div>
                         </div>
 
+                    </div>
+
+                    <div id="topBulkRecipeWrapper" class="grid grid-cols-1 md:grid-cols-5 gap-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
+                                <span class="text-rose-500">*</span> Total ML (per Product)
+                            </label>
+                            <input type="number" name="ml_per_unit" id="ml_per_unit" min="0" step="0.01" placeholder="e.g. 100" oninput="const h = this.value !== '' ? (parseFloat(this.value) / 2).toFixed(2) : ''; document.getElementById('oil_ml_per_unit').value = h; document.getElementById('essence_ml_per_unit').value = h;" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Oil (from Bulk)</label>
+                            <select name="oil_bulk_id" id="oil_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
+                                <option value="">Select Oil Bulk...</option>
+                                @foreach(($bulkProducts ?? collect())->where('type', 'oil') as $bp)
+                                    <option value="{{ $bp->id }}">{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Oil ML / Product</label>
+                            <input type="number" name="oil_ml_per_unit" id="oil_ml_per_unit" min="0" step="0.01" placeholder="e.g. 30" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence (from Bulk)</label>
+                            <select name="essence_bulk_id" id="essence_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
+                                <option value="">Select Essence Bulk...</option>
+                                @foreach(($bulkProducts ?? collect())->where('type', 'essence') as $bp)
+                                    <option value="{{ $bp->id }}">{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence ML / Product</label>
+                            <input type="number" name="essence_ml_per_unit" id="essence_ml_per_unit" min="0" step="0.01" placeholder="e.g. 70" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
+                        </div>
                     </div>
 
                     <!-- 3. Dynamic Section: Single Type Product (Price & Tax) -->
