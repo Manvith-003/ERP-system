@@ -200,6 +200,7 @@
             <img src="{{ asset('images/freshque-logo.png') }}" alt="FreshQue Perfumes"
                 style="height: 44px; width: auto; margin: 0 auto 6px; display: block;">
             <div class="store-name">FRESHQUE PERFUMES</div>
+            <div class="store-sub">GSTIN: 29AAKFF9851C1Z4</div>
         </div>
 
         <div class="divider"></div>
