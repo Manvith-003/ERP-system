@@ -216,7 +216,12 @@ class PosController extends Controller
             }
             $changeAmount = max(0, $paidAmount - $grandTotal);
 
-            $invoiceNumber = 'POS-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
+            $datePrefix = date('Ymd') . '-FQ';
+            $lastInvoice = Sale::where('invoice_number', 'like', $datePrefix . '%')
+                ->orderByDesc('id')
+                ->value('invoice_number');
+            $nextSeq = $lastInvoice ? ((int) substr($lastInvoice, strlen($datePrefix)) + 1) : 1001;
+            $invoiceNumber = $datePrefix . $nextSeq;
 
             $sale = Sale::create([
                 'invoice_number' => $invoiceNumber,

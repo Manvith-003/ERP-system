@@ -200,6 +200,7 @@
             <img src="{{ asset('images/freshque-logo.png') }}" alt="FreshQue Perfumes"
                 style="height: 44px; width: auto; margin: 0 auto 6px; display: block;">
             <div class="store-name">FRESHQUE PERFUMES</div>
+            <div class="store-sub">No. K/UG/10 Upper Ground Mantri Square Mall Bengaluru</div>
             <div class="store-sub">GSTIN: 29AAKFF9851C1Z4</div>
         </div>
 
@@ -272,7 +273,7 @@
         <div class="totals-row grand">
             <span>TOTAL:</span>
             <span>Rs {{ number_format((float) $sale->grand_total, 2) }}</span>
-        </div>
+        </div>  
 
         <div class="totals-row">
             <span class="totals-label">Paid Amount:</span>
