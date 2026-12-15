@@ -207,6 +207,14 @@ class PosController extends Controller
                             $this->deductBulkStock($product->bulk_product_id, (float) $product->ml_per_unit * $qty, $product->name, 'Bulk');
                         }
                     }
+
+                    if (!empty($product->bulk_items) && is_array($product->bulk_items)) {
+                        foreach ($product->bulk_items as $bItem) {
+                            if (!empty($bItem['bulk_product_id']) && !empty($bItem['qty']) && (float) $bItem['qty'] > 0) {
+                                $this->deductBulkStock($bItem['bulk_product_id'], (float) $bItem['qty'] * $qty, $product->name, 'Item');
+                            }
+                        }
+                    }
                 }
             }
 

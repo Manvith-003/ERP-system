@@ -10,6 +10,7 @@ class BulkProduct extends Model
         'name',
         'sku',
         'type',
+        'unit_id',
         'category_id',
         'brand_id',
         'total_ml',
@@ -31,6 +32,11 @@ class BulkProduct extends Model
     public function category()
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function unit()
+    {
+        return $this->belongsTo(Unit::class);
     }
 
     public function brand()

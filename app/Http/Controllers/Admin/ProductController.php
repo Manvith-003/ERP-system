@@ -79,6 +79,7 @@ class ProductController extends Controller
             'essence_bulk_id' => 'nullable|exists:bulk_products,id',
             'oil_ml_per_unit' => 'nullable|numeric|min:0',
             'essence_ml_per_unit' => 'nullable|numeric|min:0',
+            'bulk_items' => 'nullable|array',
             'inventory_product_id' => 'nullable|exists:products,id',
             'purchase_price' => 'nullable|numeric|min:0',
             'purchase_tax_type' => 'nullable|string',
@@ -239,6 +240,8 @@ class ProductController extends Controller
                 $bulk->increment('reserved_ml', $requiredMl);
             }
 
+            $validated['bulk_items'] = $this->extractBulkItems($request);
+
             return Product::create($validated);
         });
 
@@ -289,6 +292,7 @@ class ProductController extends Controller
             'essence_bulk_id' => 'nullable|exists:bulk_products,id',
             'oil_ml_per_unit' => 'nullable|numeric|min:0',
             'essence_ml_per_unit' => 'nullable|numeric|min:0',
+            'bulk_items' => 'nullable|array',
             'inventory_product_id' => 'nullable|exists:products,id',
             'purchase_price' => 'nullable|numeric|min:0',
             'purchase_tax_type' => 'nullable|string',
@@ -460,6 +464,8 @@ class ProductController extends Controller
                 }
             }
 
+            $validated['bulk_items'] = $this->extractBulkItems($request);
+
             $product->update($validated);
         });
 
@@ -521,5 +527,32 @@ class ProductController extends Controller
         }
 
         return response()->json($query->paginate(20));
+    }
+
+    /**
+     * Extract selected bulk items and their quantities from the request.
+     */
+    private function extractBulkItems(Request $request): array
+    {
+        $raw = $request->input('bulk_items', []);
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $items = [];
+        foreach ($raw as $bulkProductId => $data) {
+            if (!is_array($data) || empty($data['selected'])) {
+                continue;
+            }
+            $qty = isset($data['qty']) ? (float) $data['qty'] : 0;
+            if ($qty > 0) {
+                $items[] = [
+                    'bulk_product_id' => (int) $bulkProductId,
+                    'qty' => $qty,
+                ];
+            }
+        }
+
+        return $items;
     }
 }

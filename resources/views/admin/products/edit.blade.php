@@ -91,61 +91,22 @@
                                 </div>
                             </div>
                         </div>
-
-                        <div id="topBulkRecipeWrapper" class="md:col-span-2 grid grid-cols-1 md:grid-cols-5 gap-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                    <span class="text-rose-500">*</span> Total ML (per Product)
-                                </label>
-                                <input type="number" name="ml_per_unit" id="ml_per_unit" min="0" step="0.01" value="{{ old('ml_per_unit', $product->ml_per_unit) }}" placeholder="e.g. 100" oninput="const h = this.value !== '' ? (parseFloat(this.value) / 2).toFixed(2) : ''; document.getElementById('oil_ml_per_unit').value = h; document.getElementById('essence_ml_per_unit').value = h;" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]" required>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Oil (from Bulk)</label>
-                                <select name="oil_bulk_id" id="oil_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
-                                    <option value="">Select Oil Bulk...</option>
-                                    @foreach(($bulkProducts ?? collect())->where('type', 'oil') as $bp)
-                                        <option value="{{ $bp->id }}" {{ old('oil_bulk_id', $product->oil_bulk_id) == $bp->id ? 'selected' : '' }}>{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Oil ML / Product</label>
-                                <input type="number" name="oil_ml_per_unit" id="oil_ml_per_unit" min="0" step="0.01" value="{{ old('oil_ml_per_unit', $product->oil_ml_per_unit) }}" placeholder="e.g. 30" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence (from Bulk)</label>
-                                <select name="essence_bulk_id" id="essence_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
-                                    <option value="">Select Essence Bulk...</option>
-                                    @foreach(($bulkProducts ?? collect())->where('type', 'essence') as $bp)
-                                        <option value="{{ $bp->id }}" {{ old('essence_bulk_id', $product->essence_bulk_id) == $bp->id ? 'selected' : '' }}>{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence ML / Product</label>
-                                <input type="number" name="essence_ml_per_unit" id="essence_ml_per_unit" min="0" step="0.01" value="{{ old('essence_ml_per_unit', $product->essence_ml_per_unit) }}" placeholder="e.g. 70" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
-                            </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
+                                <span class="text-rose-500">*</span> Name
+                            </label>
+                            <input 
+                                type="text" 
+                                name="name" 
+                                placeholder="Please Enter Name" 
+                                class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
+                                required value="{{ old('name', $product->name) }}"
+                            >
                         </div>
                     </div>
 
                     <!-- 2. Basic Information Details -->
-                    <div class="space-y-5">
-
-                        <!-- Name & Slug -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                        <span class="text-rose-500">*</span> Name
-                                    </label>
-                                    <input 
-                                        type="text" 
-                                        name="name" 
-                                        placeholder="Please Enter Name" 
-                                        class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 placeholder:text-slate-400 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
-                                        required value="{{ old('name', $product->name) }}"
-                                    >
-                                </div>
-                            </div>
+                    <div class="space-y-3.5">
 
                             <!-- Category & Brand -->
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -200,7 +161,7 @@
                             </div>
 
                             <!-- Unit & Quantity Alert -->
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-800 mb-1.5">
                                         <span class="text-rose-500">*</span> Unit
@@ -290,6 +251,73 @@
 
                     </div>
 
+                    <div id="topBulkRecipeWrapper" class="grid grid-cols-1 md:grid-cols-5 gap-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
+                                <span class="text-rose-500">*</span> Total ML (per Product)
+                            </label>
+                            <input type="number" name="ml_per_unit" id="ml_per_unit" min="0" step="0.01" value="{{ old('ml_per_unit', $product->ml_per_unit) }}" placeholder="e.g. 100" oninput="const h = this.value !== '' ? (parseFloat(this.value) / 2).toFixed(2) : ''; document.getElementById('oil_ml_per_unit').value = h; document.getElementById('essence_ml_per_unit').value = h;" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Solvent (from Bulk)</label>
+                            <select name="oil_bulk_id" id="oil_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
+                                <option value="">Select Solvent Bulk...</option>
+                                @foreach(($bulkProducts ?? collect())->where('type', 'solvent') as $bp)
+                                    <option value="{{ $bp->id }}" {{ old('oil_bulk_id', $product->oil_bulk_id) == $bp->id ? 'selected' : '' }}>{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Solvent ML / Product</label>
+                            <input type="number" name="oil_ml_per_unit" id="oil_ml_per_unit" min="0" step="0.01" value="{{ old('oil_ml_per_unit', $product->oil_ml_per_unit) }}" placeholder="e.g. 30" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence (from Bulk)</label>
+                            <select name="essence_bulk_id" id="essence_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
+                                <option value="">Select Essence Bulk...</option>
+                                @foreach(($bulkProducts ?? collect())->where('type', 'essence') as $bp)
+                                    <option value="{{ $bp->id }}" {{ old('essence_bulk_id', $product->essence_bulk_id) == $bp->id ? 'selected' : '' }}>{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence ML / Product</label>
+                            <input type="number" name="essence_ml_per_unit" id="essence_ml_per_unit" min="0" step="0.01" value="{{ old('essence_ml_per_unit', $product->essence_ml_per_unit) }}" placeholder="e.g. 70" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
+                        </div>
+                    </div>
+
+                    @php
+                        $bulkItemsList = ($bulkProducts ?? collect())->where('type', 'items');
+                        $savedBulkItems = collect($product->bulk_items ?? [])->keyBy('bulk_product_id');
+                    @endphp
+                    @if($bulkItemsList->count() > 0)
+                    <div id="topBulkItemsWrapper" class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+                        <div class="text-xs font-semibold text-slate-800">Select Items</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                            @foreach($bulkItemsList as $bi)
+                                @php
+                                    $savedItem = $savedBulkItems->get($bi->id);
+                                    $isChecked = (bool) old("bulk_items.{$bi->id}.selected", $savedItem ? true : false);
+                                    $savedQty = old("bulk_items.{$bi->id}.qty", $savedItem['qty'] ?? '');
+                                @endphp
+                                <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200">
+                                    <label class="flex items-center gap-2 text-xs text-slate-700 font-medium cursor-pointer truncate">
+                                        <input type="checkbox" name="bulk_items[{{ $bi->id }}][selected]" value="1"
+                                            {{ $isChecked ? 'checked' : '' }}
+                                            onchange="const q = document.getElementById('bulk_item_qty_{{ $bi->id }}'); q.disabled = !this.checked; if(this.checked && !q.value) q.value = 1;"
+                                            class="w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0">
+                                        <span class="truncate" title="{{ $bi->name }}">{{ $bi->name }}</span>
+                                    </label>
+                                    <input type="number" name="bulk_items[{{ $bi->id }}][qty]" id="bulk_item_qty_{{ $bi->id }}"
+                                        min="0.01" step="0.01" placeholder="Qty" value="{{ $savedQty }}"
+                                        {{ $isChecked ? '' : 'disabled' }}
+                                        class="w-16 text-xs px-2 py-1 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white disabled:bg-slate-100 disabled:text-slate-400 shrink-0">
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endif
+
                     <!-- 3. Dynamic Section: Single Type Product (Price & Tax) -->
                     <div id="singleProductSection" class="space-y-5 pt-3">
                         <div class="border-b border-slate-200 pb-2">
@@ -297,7 +325,7 @@
                         </div>
 
                         <!-- Row 1: Total Milliliters, ml per Unit, Total Units, Opening Stock Date -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <div class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <label class="block text-xs font-semibold text-slate-800">Total Milliliters (ml)</label>
@@ -579,7 +607,7 @@
                     </div>
 
                     <!-- 6. Specifications (Key - Value dynamic rows) -->
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-2xs p-6 space-y-4">
+                    <div class="hidden bg-white rounded-xl border border-slate-200 shadow-2xs p-6 space-y-4">
                         <div class="flex items-center justify-between border-b border-slate-200 pb-3">
                             <div>
                                 <h3 class="text-sm font-bold text-slate-900">6. Specifications</h3>

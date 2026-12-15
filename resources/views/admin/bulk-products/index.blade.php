@@ -112,7 +112,15 @@
                                     </td>
                                     <td class="py-4 px-4">
                                         <span class="px-2.5 py-1 rounded-full font-bold {{ $bp->remaining_ml > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600' }}">
-                                            {{ rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.') }} ml ({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)
+                                            @php
+                                                $unitShort = $bp->unit?->short_name;
+                                                $qtyFormatted = rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.');
+                                            @endphp
+                                            @if($unitShort && strtolower($unitShort) !== 'ml')
+                                                {{ $qtyFormatted }} {{ $unitShort }}
+                                            @else
+                                                {{ $qtyFormatted }} ml ({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)
+                                            @endif
                                         </span>
                                     </td>
                                     <td class="py-4 px-4">
