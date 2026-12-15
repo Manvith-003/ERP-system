@@ -75,6 +75,10 @@ class ProductController extends Controller
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
             'bulk_product_id' => 'nullable|exists:bulk_products,id',
+            'oil_bulk_id' => 'nullable|exists:bulk_products,id',
+            'essence_bulk_id' => 'nullable|exists:bulk_products,id',
+            'oil_ml_per_unit' => 'nullable|numeric|min:0',
+            'essence_ml_per_unit' => 'nullable|numeric|min:0',
             'inventory_product_id' => 'nullable|exists:products,id',
             'purchase_price' => 'nullable|numeric|min:0',
             'purchase_tax_type' => 'nullable|string',
@@ -214,17 +218,25 @@ class ProductController extends Controller
                 $validated['ml_per_unit'] = $invMlPerUnit;
                 $validated['total_liters'] = $units * $invMlPerUnit;
                 $validated['bulk_product_id'] = $invProduct->bulk_product_id;
+                $validated['oil_bulk_id'] = $invProduct->oil_bulk_id;
+                $validated['essence_bulk_id'] = $invProduct->essence_bulk_id;
+                $validated['oil_ml_per_unit'] = $invProduct->oil_ml_per_unit;
+                $validated['essence_ml_per_unit'] = $invProduct->essence_ml_per_unit;
+            } elseif (!empty($validated['oil_bulk_id']) || !empty($validated['essence_bulk_id'])) {
+                $validated['opening_stock'] = (int) ($validated['opening_stock'] ?? 0);
+                $validated['bulk_product_id'] = $validated['oil_bulk_id'] ?? $validated['essence_bulk_id'];
             } elseif (!empty($validated['bulk_product_id'])) {
                 $bulk = BulkProduct::lockForUpdate()->findOrFail($validated['bulk_product_id']);
 
                 if ($requiredMl <= 0) {
                     throw new \InvalidArgumentException('Please enter valid ML per Unit and Quantity for the selected bulk product.');
                 }
-                if ($bulk->remaining_ml < $requiredMl) {
-                    throw new \InvalidArgumentException("Insufficient bulk stock. Available: {$bulk->remaining_ml} ml, Required: {$requiredMl} ml.");
+                $availableMl = max(0, (float) $bulk->remaining_ml - (float) $bulk->reserved_ml);
+                if ($availableMl < $requiredMl) {
+                    throw new \InvalidArgumentException("Insufficient bulk stock. Available: {$availableMl} ml, Required: {$requiredMl} ml.");
                 }
 
-                $bulk->decrement('remaining_ml', $requiredMl);
+                $bulk->increment('reserved_ml', $requiredMl);
             }
 
             return Product::create($validated);
@@ -273,6 +285,10 @@ class ProductController extends Controller
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
             'bulk_product_id' => 'nullable|exists:bulk_products,id',
+            'oil_bulk_id' => 'nullable|exists:bulk_products,id',
+            'essence_bulk_id' => 'nullable|exists:bulk_products,id',
+            'oil_ml_per_unit' => 'nullable|numeric|min:0',
+            'essence_ml_per_unit' => 'nullable|numeric|min:0',
             'inventory_product_id' => 'nullable|exists:products,id',
             'purchase_price' => 'nullable|numeric|min:0',
             'purchase_tax_type' => 'nullable|string',
@@ -404,6 +420,9 @@ class ProductController extends Controller
                 $validated['ml_per_unit'] = $invMlPerUnit;
                 $validated['total_liters'] = $units * $invMlPerUnit;
                 $validated['bulk_product_id'] = $invProduct->bulk_product_id;
+            } elseif (!empty($validated['oil_bulk_id']) || !empty($validated['essence_bulk_id'])) {
+                $validated['opening_stock'] = (int) ($validated['opening_stock'] ?? 0);
+                $validated['bulk_product_id'] = $validated['oil_bulk_id'] ?? $validated['essence_bulk_id'];
             } elseif (!empty($validated['bulk_product_id'])) {
                 if ($product->product_type === 'variant' && !empty($product->variants) && is_array($product->variants)) {
                     $oldProductMl = 0;

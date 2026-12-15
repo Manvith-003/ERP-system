@@ -33,7 +33,7 @@ class InventoryController extends Controller
         $brands = Brand::where('status', true)->orderBy('name')->get();
         $units = Unit::orderBy('name')->get();
 
-        $productsQuery = Product::with(['category', 'brand', 'unit', 'bulkProduct'])
+        $productsQuery = Product::with(['category', 'brand', 'unit', 'bulkProduct', 'oilBulk', 'essenceBulk'])
             ->where('item_code', 'like', 'INV-%')
             ->latest();
 
@@ -104,12 +104,14 @@ class InventoryController extends Controller
                 $essenceMl = (float) $validated['essence_ml'];
                 $mlPerUnit = (float) $validated['ml_per_unit'];
 
-                if ($oilMl > (float) $oilBulk->remaining_ml) {
-                    throw new \InvalidArgumentException("Insufficient Oil stock for {$oilBulk->name}. Available: {$oilBulk->remaining_ml} ml.");
+                $oilAvailable = max(0, (float) $oilBulk->remaining_ml - (float) $oilBulk->reserved_ml);
+                if ($oilMl > $oilAvailable) {
+                    throw new \InvalidArgumentException("Insufficient Oil stock for {$oilBulk->name}. Available: {$oilAvailable} ml.");
                 }
 
-                if ($essenceMl > (float) $essenceBulk->remaining_ml) {
-                    throw new \InvalidArgumentException("Insufficient Essence stock for {$essenceBulk->name}. Available: {$essenceBulk->remaining_ml} ml.");
+                $essenceAvailable = max(0, (float) $essenceBulk->remaining_ml - (float) $essenceBulk->reserved_ml);
+                if ($essenceMl > $essenceAvailable) {
+                    throw new \InvalidArgumentException("Insufficient Essence stock for {$essenceBulk->name}. Available: {$essenceAvailable} ml.");
                 }
 
                 $totalMl = $oilMl + $essenceMl;
@@ -124,39 +126,11 @@ class InventoryController extends Controller
                 $usedOilMl = round($usedTotalMl * ($oilMl / $totalMl), 2);
                 $usedEssenceMl = round($usedTotalMl - $usedOilMl, 2);
 
-                // Deduct Oil from Bulk
-                $oilBefore = (float) $oilBulk->remaining_ml;
-                $oilAfter = $oilBefore - $usedOilMl;
-                $oilBulk->update(['remaining_ml' => $oilAfter]);
+                // Reserve Oil in Bulk (deducted from remaining_ml on POS sale)
+                $oilBulk->update(['reserved_ml' => (float) $oilBulk->reserved_ml + $usedOilMl]);
 
-                StockHistory::create([
-                    'type' => 'bulk',
-                    'reference_id' => $oilBulk->id,
-                    'item_name' => $oilBulk->name,
-                    'action' => 'subtract',
-                    'quantity' => $usedOilMl,
-                    'unit' => 'ml',
-                    'before_stock' => $oilBefore,
-                    'after_stock' => $oilAfter,
-                    'notes' => "Combined (Oil) into product: {$validated['name']}",
-                ]);
-
-                // Deduct Essence from Bulk
-                $essenceBefore = (float) $essenceBulk->remaining_ml;
-                $essenceAfter = $essenceBefore - $usedEssenceMl;
-                $essenceBulk->update(['remaining_ml' => $essenceAfter]);
-
-                StockHistory::create([
-                    'type' => 'bulk',
-                    'reference_id' => $essenceBulk->id,
-                    'item_name' => $essenceBulk->name,
-                    'action' => 'subtract',
-                    'quantity' => $usedEssenceMl,
-                    'unit' => 'ml',
-                    'before_stock' => $essenceBefore,
-                    'after_stock' => $essenceAfter,
-                    'notes' => "Combined (Essence) into product: {$validated['name']}",
-                ]);
+                // Reserve Essence in Bulk (deducted from remaining_ml on POS sale)
+                $essenceBulk->update(['reserved_ml' => (float) $essenceBulk->reserved_ml + $usedEssenceMl]);
 
                 // Generate unique slug & item code
                 $baseSlug = Str::slug($validated['name']);
@@ -180,6 +154,10 @@ class InventoryController extends Controller
                     'brand_id' => $validated['brand_id'] ?? null,
                     'unit_id' => $validated['unit_id'] ?? null,
                     'bulk_product_id' => $oilBulk->id,
+                    'oil_bulk_id' => $oilBulk->id,
+                    'essence_bulk_id' => $essenceBulk->id,
+                    'oil_ml_per_unit' => round($usedOilMl / $totalUnits, 2),
+                    'essence_ml_per_unit' => round($usedEssenceMl / $totalUnits, 2),
                     'purchase_price' => $validated['purchase_price'] ?? 0,
                     'sales_price' => $validated['sales_price'] ?? 0,
                     'mrp' => $validated['mrp'] ?? ($validated['sales_price'] ?? 0),
