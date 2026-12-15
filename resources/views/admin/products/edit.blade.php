@@ -103,7 +103,7 @@
                                 <label class="block text-xs font-semibold text-slate-800 mb-1.5">Oil (from Bulk)</label>
                                 <select name="oil_bulk_id" id="oil_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
                                     <option value="">Select Oil Bulk...</option>
-                                    @foreach($bulkProducts ?? [] as $bp)
+                                    @foreach(($bulkProducts ?? collect())->where('type', 'oil') as $bp)
                                         <option value="{{ $bp->id }}" {{ old('oil_bulk_id', $product->oil_bulk_id) == $bp->id ? 'selected' : '' }}>{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
                                     @endforeach
                                 </select>
@@ -116,7 +116,7 @@
                                 <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence (from Bulk)</label>
                                 <select name="essence_bulk_id" id="essence_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
                                     <option value="">Select Essence Bulk...</option>
-                                    @foreach($bulkProducts ?? [] as $bp)
+                                    @foreach(($bulkProducts ?? collect())->where('type', 'essence') as $bp)
                                         <option value="{{ $bp->id }}" {{ old('essence_bulk_id', $product->essence_bulk_id) == $bp->id ? 'selected' : '' }}>{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
                                     @endforeach
                                 </select>
