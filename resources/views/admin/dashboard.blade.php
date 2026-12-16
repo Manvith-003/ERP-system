@@ -132,64 +132,64 @@
         </header>
 
         <!-- Dashboard Content Canvas -->
-        <main class="flex-1 overflow-y-auto bg-slate-50 p-6 sm:p-8">
-            <div class="max-w-7xl mx-auto space-y-8">
+        <main class="flex-1 overflow-y-auto bg-slate-50 p-3 sm:p-8">
+            <div class="max-w-7xl mx-auto space-y-3 sm:space-y-8">
 
                 <!-- Header Row: Title & Subtitle -->
                 <div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                    <h1 class="text-lg sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                         Dashboard
                     </h1>
-                    <p class="text-sm text-slate-500 mt-1 font-normal">
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5 sm:mt-1 font-normal">
                         Here's what's happening with your business today.
                     </p>
                 </div>
 
                 <!-- Date Filter Bar (Above Financial Summary Cards) -->
-                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 -mt-2">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 sm:gap-3 sm:-mt-2">
                     <!-- Left: Date Range Box -->
-                    <form method="GET" action="{{ route('admin.dashboard') }}" class="inline-flex items-center bg-white border border-slate-300/80 rounded-md px-3 py-1.5 shadow-2xs hover:border-slate-400 transition-colors w-fit gap-2">
-                        <input type="date" name="start_date" value="{{ $startDateStr ?? now()->startOfYear()->format('Y-m-d') }}" onchange="this.form.submit()" class="text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer" title="Start date">
-                        <span class="text-slate-400 text-xs">→</span>
-                        <input type="date" name="end_date" value="{{ $endDateStr ?? now()->format('Y-m-d') }}" onchange="this.form.submit()" class="text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer" title="End date">
+                    <form method="GET" action="{{ route('admin.dashboard') }}" class="inline-flex items-center bg-white border border-slate-300/80 rounded-md px-2 py-1 sm:px-3 sm:py-1.5 shadow-2xs hover:border-slate-400 transition-colors w-fit gap-1.5 sm:gap-2">
+                        <input type="date" name="start_date" value="{{ $startDateStr ?? now()->startOfYear()->format('Y-m-d') }}" onchange="this.form.submit()" class="text-[11px] sm:text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer" title="Start date">
+                        <span class="text-slate-400 text-[11px] sm:text-xs">→</span>
+                        <input type="date" name="end_date" value="{{ $endDateStr ?? now()->format('Y-m-d') }}" onchange="this.form.submit()" class="text-[11px] sm:text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer" title="End date">
                     </form>
 
                     <!-- Right: Quick Filter Preset Buttons -->
-                    <div class="inline-flex items-center gap-1.5 flex-wrap" id="datePresetGroup">
-                        <a href="{{ route('admin.dashboard', ['range' => 'today']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'today' ? 'active' : '' }} px-3 py-1 rounded-md text-xs">
+                    <div class="inline-flex items-center gap-1 sm:gap-1.5 flex-wrap" id="datePresetGroup">
+                        <a href="{{ route('admin.dashboard', ['range' => 'today']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'today' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
                             Today
                         </a>
-                        <a href="{{ route('admin.dashboard', ['range' => 'yesterday']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'yesterday' ? 'active' : '' }} px-3 py-1 rounded-md text-xs">
+                        <a href="{{ route('admin.dashboard', ['range' => 'yesterday']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'yesterday' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
                             Yesterday
                         </a>
-                        <a href="{{ route('admin.dashboard', ['range' => '7days']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === '7days' ? 'active' : '' }} px-3 py-1 rounded-md text-xs">
+                        <a href="{{ route('admin.dashboard', ['range' => '7days']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === '7days' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
                             Last 7 Days
                         </a>
-                        <a href="{{ route('admin.dashboard', ['range' => 'month']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'month' ? 'active' : '' }} px-3 py-1 rounded-md text-xs">
+                        <a href="{{ route('admin.dashboard', ['range' => 'month']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'month' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
                             This Month
                         </a>
-                        <a href="{{ route('admin.dashboard', ['range' => 'year']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'year' ? 'active' : '' }} px-3 py-1 rounded-md text-xs">
+                        <a href="{{ route('admin.dashboard', ['range' => 'year']) }}" class="date-preset-btn {{ ($activeRange ?? 'year') === 'year' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
                             This Year
                         </a>
                     </div>
                 </div>
 
-                <!-- Financial Summary Cards (Compact responsive grid: 2 on mobile, 3 on tablet, 4 on desktop, 6 on large screens) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Financial Summary Cards (Compact responsive grid: 2 on mobile, 4 on desktop) -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
 
                     <!-- 1. Total Sales (Indigo / Purple light tint) -->
-                    <div class="bg-[#f5f5ff] rounded-2xl p-4 border border-[#d6d6f5] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
-                        <div class="flex items-start justify-between">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">TOTAL SALES</span>
-                            <div class="h-9 w-9 rounded-xl bg-white border border-[#d6d6f5] flex items-center justify-center text-[#5550dc] shadow-2xs">
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="bg-[#f5f5ff] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border border-[#d6d6f5] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+                        <div class="flex items-start justify-between gap-1">
+                            <span class="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider">TOTAL SALES</span>
+                            <div class="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-white border border-[#d6d6f5] flex items-center justify-center text-[#5550dc] shadow-2xs shrink-0">
+                                <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
                                 </svg>
                             </div>
                         </div>
-                        <div class="mt-4">
-                            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Rs {{ number_format((float)($totalSalesAmount ?? 0), 2) }}</div>
-                            <div class="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
+                        <div class="mt-2 sm:mt-4">
+                            <div class="text-base sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">Rs {{ number_format((float)($totalSalesAmount ?? 0), 2) }}</div>
+                            <div class="mt-1 sm:mt-2.5 flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-emerald-600">
                                 <span>{{ $totalSalesCount ?? 0 }} orders</span>
                                 <span class="text-slate-400 font-normal">completed</span>
                             </div>
@@ -197,18 +197,18 @@
                     </div>
 
                     <!-- 2. Total Products (Emerald / Mint light tint) -->
-                    <div class="bg-[#f0fdf7] rounded-2xl p-4 border border-[#c1f0d9] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
-                        <div class="flex items-start justify-between">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider leading-tight">TOTAL<br>PRODUCTS</span>
-                            <div class="h-9 w-9 rounded-xl bg-white border border-[#c1f0d9] flex items-center justify-center text-[#059669] shadow-2xs">
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="bg-[#f0fdf7] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border border-[#c1f0d9] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+                        <div class="flex items-start justify-between gap-1">
+                            <span class="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider leading-tight">TOTAL<br>PRODUCTS</span>
+                            <div class="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-white border border-[#c1f0d9] flex items-center justify-center text-[#059669] shadow-2xs shrink-0">
+                                <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                                 </svg>
                             </div>
                         </div>
-                        <div class="mt-4">
-                            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ $totalProducts ?? 0 }}</div>
-                            <div class="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500">
+                        <div class="mt-2 sm:mt-4">
+                            <div class="text-base sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ $totalProducts ?? 0 }}</div>
+                            <div class="mt-1 sm:mt-2.5 flex items-center gap-1 text-[10px] sm:text-xs text-slate-500">
                                 <span class="font-bold text-slate-800">{{ $activeProducts ?? 0 }}</span>
                                 <span class="text-slate-400 font-normal">active</span>
                             </div>
@@ -216,51 +216,47 @@
                     </div>
 
                     <!-- 3. Total Staff / Sales Persons (Amber / Warm gold light tint) -->
-                    <div class="bg-[#fffdf2] rounded-2xl p-4 border border-[#fdebb8] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
-                        <div class="flex items-start justify-between">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ ($isStaff ?? false) ? 'SALES PERSONS' : 'TOTAL STAFF' }}</span>
-                            <div class="h-9 w-9 rounded-xl bg-white border border-[#fdebb8] flex items-center justify-center text-[#d97706] shadow-2xs">
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="bg-[#fffdf2] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border border-[#fdebb8] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+                        <div class="flex items-start justify-between gap-1">
+                            <span class="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ ($isStaff ?? false) ? 'SALES PERSONS' : 'TOTAL STAFF' }}</span>
+                            <div class="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-white border border-[#fdebb8] flex items-center justify-center text-[#d97706] shadow-2xs shrink-0">
+                                <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                                 </svg>
                             </div>
                         </div>
-                        <div class="mt-4">
+                        <div class="mt-2 sm:mt-4">
                             @if($isStaff ?? false)
-                                <div class="text-xl sm:text-2xl font-extrabold text-[#d97706] tracking-tight">{{ $totalSalesPersons ?? 0 }}</div>
-                                <div class="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#b45309]">
+                                <div class="text-base sm:text-2xl font-extrabold text-[#d97706] tracking-tight">{{ $totalSalesPersons ?? 0 }}</div>
+                                <div class="mt-1 sm:mt-2.5 flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-[#b45309]">
                                     <span class="text-slate-400 font-normal">added by you</span>
                                 </div>
                             @else
-                                <div class="text-xl sm:text-2xl font-extrabold text-[#d97706] tracking-tight">{{ $totalStaff ?? 0 }}</div>
-                                <div class="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#b45309]">
-                                    <span>{{ $totalSalesPersons ?? 0 }}</span>
-                                    <span class="text-slate-400 font-normal">sales persons</span>
-                                </div>
+                                <div class="text-base sm:text-2xl font-extrabold text-[#d97706] tracking-tight">{{ $totalStaff ?? 0 }}</div>
                             @endif
                         </div>
                     </div>
 
                     <!-- 5. Bulk Products / Incentive Earned (Sky / Blue light tint) -->
-                    <div class="bg-[#f0f9ff] rounded-2xl p-4 border border-[#bae6fd] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
-                        <div class="flex items-start justify-between">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ ($isStaff ?? false) ? 'INCENTIVE EARNED' : 'BULK PRODUCTS' }}</span>
-                            <div class="h-9 w-9 rounded-xl bg-white border border-[#bae6fd] flex items-center justify-center text-[#0284c7] shadow-2xs">
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="bg-[#f0f9ff] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border border-[#bae6fd] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+                        <div class="flex items-start justify-between gap-1">
+                            <span class="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ ($isStaff ?? false) ? 'INCENTIVE EARNED' : 'BULK PRODUCTS' }}</span>
+                            <div class="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-white border border-[#bae6fd] flex items-center justify-center text-[#0284c7] shadow-2xs shrink-0">
+                                <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
                                 </svg>
                             </div>
                         </div>
-                        <div class="mt-4">
+                        <div class="mt-2 sm:mt-4">
                             @if($isStaff ?? false)
-                                <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Rs {{ number_format((float)($incentiveEarned ?? 0), 2) }}</div>
-                                <div class="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                                <div class="text-base sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">Rs {{ number_format((float)($incentiveEarned ?? 0), 2) }}</div>
+                                <div class="mt-1 sm:mt-2.5 flex items-center gap-1 text-[10px] sm:text-xs text-slate-500 font-medium">
                                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
                                     <span class="text-slate-600 font-medium truncate">{{ $incentivePercent ?? 0 }}% incentive slab</span>
                                 </div>
                             @else
-                                <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ $totalBulkProducts ?? 0 }}</div>
-                                <div class="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                                <div class="text-base sm:text-2xl font-extrabold text-slate-900 tracking-tight">{{ $totalBulkProducts ?? 0 }}</div>
+                                <div class="mt-1 sm:mt-2.5 flex items-center gap-1 text-[10px] sm:text-xs text-slate-500 font-medium">
                                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
                                     <span class="text-slate-600 font-medium truncate">bulk inventory</span>
                                 </div>
@@ -271,19 +267,19 @@
                 </div>
 
                 <!-- 2 & 3. Sales Analytics & Payment Collection Layout -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-6">
 
                     <!-- Left: Sales Overview (2 Cols) -->
-                    <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+                    <div class="lg:col-span-2 bg-white rounded-xl sm:rounded-2xl p-3.5 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
                         <div>
                             <!-- Header & Filter Controls -->
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-slate-100">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 pb-3 sm:pb-5 border-b border-slate-100">
                                 <div>
                                     <div class="flex items-center gap-2">
-                                        <h2 class="text-base font-bold text-slate-900 tracking-tight">Sales Overview</h2>
-                                        <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">Real-time</span>
+                                        <h2 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight">Sales Overview</h2>
+                                        <span class="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">Real-time</span>
                                     </div>
-                                    <p class="text-xs text-slate-500 mt-0.5">Sales trends and revenue stream performance</p>
+                                    <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">Sales trends and revenue stream performance</p>
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2">

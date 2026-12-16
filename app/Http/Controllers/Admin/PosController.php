@@ -58,6 +58,8 @@ class PosController extends Controller
     {
         $validated = $request->validate([
             'customer_id' => 'nullable|exists:customers,id',
+            'customer_name' => 'nullable|string|max:255',
+            'customer_mobile' => 'nullable|string|max:30',
             'sales_person_id' => 'nullable|integer',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
@@ -78,12 +80,20 @@ class PosController extends Controller
 
         DB::beginTransaction();
         try {
-            $customerName = 'Walk In Customer';
+            $customerName = trim((string) ($validated['customer_name'] ?? '')) ?: 'Walk In Customer';
+            $customerMobile = trim((string) ($validated['customer_mobile'] ?? '')) ?: null;
             if (!empty($validated['customer_id'])) {
                 $cust = Customer::find($validated['customer_id']);
                 if ($cust) {
                     $customerName = $cust->name;
                 }
+            }
+
+            if ($customerName !== 'Walk In Customer' || $customerMobile) {
+                \App\Models\PosCustomer::firstOrCreate([
+                    'name' => $customerName,
+                    'mobile' => $customerMobile,
+                ]);
             }
 
             $subtotalSum = 0;
@@ -206,7 +216,12 @@ class PosController extends Controller
             }
             $changeAmount = max(0, $paidAmount - $grandTotal);
 
-            $invoiceNumber = 'POS-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
+            $datePrefix = date('Ymd') . '-FQ';
+            $lastInvoice = Sale::where('invoice_number', 'like', $datePrefix . '%')
+                ->orderByDesc('id')
+                ->value('invoice_number');
+            $nextSeq = $lastInvoice ? ((int) substr($lastInvoice, strlen($datePrefix)) + 1) : 1001;
+            $invoiceNumber = $datePrefix . $nextSeq;
 
             $sale = Sale::create([
                 'invoice_number' => $invoiceNumber,
@@ -271,5 +286,34 @@ class PosController extends Controller
     {
         $sale = Sale::with(['items.product', 'customer'])->findOrFail($id);
         return view('admin.pos.receipt', compact('sale'));
+    }
+
+    public function customers(Request $request)
+    {
+        $query = \App\Models\PosCustomer::latest();
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('mobile', 'like', "%{$search}%");
+            });
+        }
+        $customers = $query->paginate(20)->withQueryString();
+        return view('admin.pos-customers.index', compact('customers'));
+    }
+
+    public function searchCustomers(Request $request)
+    {
+        $q = trim((string) $request->get('q', ''));
+        if ($q === '') {
+            return response()->json([]);
+        }
+        $results = \App\Models\PosCustomer::where('name', 'like', "%{$q}%")
+            ->orWhere('mobile', 'like', "%{$q}%")
+            ->latest()
+            ->limit(10)
+            ->get(['id', 'name', 'mobile']);
+
+        return response()->json($results);
     }
 }
