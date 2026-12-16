@@ -87,7 +87,15 @@
                             <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-100">
                                 <div class="text-[10px] font-semibold uppercase text-slate-400">Available Quantity</div>
                                 <div class="text-sm font-extrabold {{ $bp->remaining_ml > 0 ? 'text-emerald-700' : 'text-rose-600' }} mt-0.5">
-                                    {{ rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.') }} ml <span class="text-xs font-semibold text-slate-500">({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)</span>
+                                    @php
+                                        $unitShort = $bp->unit?->short_name;
+                                        $qtyFormatted = rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.');
+                                    @endphp
+                                    @if($unitShort && strtolower($unitShort) !== 'ml')
+                                        {{ $qtyFormatted }} {{ $unitShort }}
+                                    @else
+                                        {{ $qtyFormatted }} ml <span class="text-xs font-semibold text-slate-500">({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)</span>
+                                    @endif
                                 </div>
                             </div>
                             @if(auth('admin')->id() === 1)
