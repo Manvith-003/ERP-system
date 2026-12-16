@@ -534,14 +534,32 @@ class ProductController extends Controller
      */
     private function extractBulkItems(Request $request): array
     {
-        $raw = $request->input('bulk_items', []);
+        return $this->extractBulkItemsFromArray($request->input('bulk_items', []));
+    }
+
+    /**
+     * Normalize a raw bulk_items array into [['bulk_product_id' => int, 'qty' => float], ...].
+     */
+    private function extractBulkItemsFromArray($raw): array
+    {
         if (!is_array($raw)) {
             return [];
         }
 
         $items = [];
         foreach ($raw as $bulkProductId => $data) {
-            if (!is_array($data) || empty($data['selected'])) {
+            if (!is_array($data)) {
+                continue;
+            }
+            // Already normalized
+            if (isset($data['bulk_product_id'], $data['qty']) && (float) $data['qty'] > 0) {
+                $items[] = [
+                    'bulk_product_id' => (int) $data['bulk_product_id'],
+                    'qty' => (float) $data['qty'],
+                ];
+                continue;
+            }
+            if (empty($data['selected'])) {
                 continue;
             }
             $qty = isset($data['qty']) ? (float) $data['qty'] : 0;

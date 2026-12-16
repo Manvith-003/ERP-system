@@ -735,6 +735,8 @@
             const singleSec = document.getElementById('singleProductSection');
             const variantSec = document.getElementById('variantProductSection');
             const serviceSec = document.getElementById('serviceProductSection');
+            const topBulkRecipe = document.getElementById('topBulkRecipeWrapper');
+            const topBulkItems = document.getElementById('topBulkItemsWrapper');
 
             singleSec.classList.add('hidden');
             variantSec.classList.add('hidden');
@@ -742,10 +744,16 @@
 
             if (type === 'single') {
                 singleSec.classList.remove('hidden');
+                if (topBulkRecipe) topBulkRecipe.classList.remove('hidden');
+                if (topBulkItems) topBulkItems.classList.remove('hidden');
             } else if (type === 'variant') {
                 variantSec.classList.remove('hidden');
+                if (topBulkRecipe) topBulkRecipe.classList.add('hidden');
+                if (topBulkItems) topBulkItems.classList.add('hidden');
             } else if (type === 'service') {
                 serviceSec.classList.remove('hidden');
+                if (topBulkRecipe) topBulkRecipe.classList.add('hidden');
+                if (topBulkItems) topBulkItems.classList.add('hidden');
             }
         }
 
@@ -834,6 +842,27 @@
                         <input type="number" name="variants[${idx}][essence_ml_per_unit]" min="0" step="0.01" placeholder="e.g. 70" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
                     </div>
                 </div>
+
+                @if(($bulkProducts ?? collect())->where('type', 'items')->count() > 0)
+                <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 space-y-1.5">
+                    <div class="text-[11px] font-semibold text-slate-700">Select Items</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                        @foreach(($bulkProducts ?? collect())->where('type', 'items') as $bi)
+                            <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200">
+                                <label class="flex items-center gap-1.5 text-[11px] text-slate-700 font-medium cursor-pointer truncate">
+                                    <input type="checkbox" name="variants[${idx}][bulk_items][{{ $bi->id }}][selected]" value="1"
+                                        onchange="const q = document.getElementById('var_${idx}_bulk_item_qty_{{ $bi->id }}'); q.disabled = !this.checked; if(this.checked && !q.value) q.value = 1;"
+                                        class="w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0">
+                                    <span class="truncate" title="{{ $bi->name }}">{{ $bi->name }}</span>
+                                </label>
+                                <input type="number" name="variants[${idx}][bulk_items][{{ $bi->id }}][qty]" id="var_${idx}_bulk_item_qty_{{ $bi->id }}"
+                                    min="0.01" step="0.01" placeholder="Qty" disabled
+                                    class="w-16 text-[11px] px-2 py-1 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white disabled:bg-slate-100 disabled:text-slate-400 shrink-0">
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
             `;
             tbody.appendChild(card);
             valInput.value = '';
