@@ -233,10 +233,6 @@
                                 </div>
                             @else
                                 <div class="text-base sm:text-2xl font-extrabold text-[#d97706] tracking-tight">{{ $totalStaff ?? 0 }}</div>
-                                <div class="mt-1 sm:mt-2.5 flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-[#b45309]">
-                                    <span>{{ $totalSalesPersons ?? 0 }}</span>
-                                    <span class="text-slate-400 font-normal">sales persons</span>
-                                </div>
                             @endif
                         </div>
                     </div>

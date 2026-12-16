@@ -19,7 +19,10 @@ class StaffController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = Admin::with(['role']);
+        $query = Admin::with(['role'])
+            ->where(function ($q) {
+                $q->where('is_it_team', false)->orWhereNull('is_it_team');
+            });
 
         if ($search = trim($request->input('search', ''))) {
             $query->where(function ($q) use ($search) {

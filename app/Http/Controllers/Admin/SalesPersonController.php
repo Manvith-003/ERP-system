@@ -10,7 +10,7 @@ class SalesPersonController extends Controller
 {
     public function index(Request $request)
     {
-        $query = SalesPerson::where('created_by', auth('admin')->id())->latest();
+        $query = SalesPerson::latest();
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -58,7 +58,7 @@ class SalesPersonController extends Controller
 
     public function update(Request $request, $id)
     {
-        $sp = SalesPerson::where('created_by', auth('admin')->id())->findOrFail($id);
+        $sp = SalesPerson::findOrFail($id);
 
         $validated = $request->validate([
             'sales_person_code' => 'required|string|max:50|unique:sales_persons,sales_person_code,' . $sp->id,
@@ -78,7 +78,7 @@ class SalesPersonController extends Controller
 
     public function toggleStatus($id)
     {
-        $sp = SalesPerson::where('created_by', auth('admin')->id())->findOrFail($id);
+        $sp = SalesPerson::findOrFail($id);
         $sp->status = !$sp->status;
         $sp->save();
 
@@ -87,7 +87,7 @@ class SalesPersonController extends Controller
 
     public function destroy($id)
     {
-        $sp = SalesPerson::where('created_by', auth('admin')->id())->findOrFail($id);
+        $sp = SalesPerson::findOrFail($id);
         $sp->delete();
 
         return redirect()->route('admin.sales-persons.index')->with('success', 'Sales person deleted successfully.');

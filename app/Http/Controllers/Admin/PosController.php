@@ -97,7 +97,7 @@ class PosController extends Controller
             ->whereColumn('used_coupons', '<', 'total_coupons')
             ->orderBy('discount_percentage', 'desc')
             ->get();
-        $salesPersons = \App\Models\SalesPerson::where('created_by', auth('admin')->id())->orderBy('name')->get();
+        $salesPersons = \App\Models\SalesPerson::orderBy('name')->get();
 
         return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers', 'coupons', 'salesPersons'));
     }
