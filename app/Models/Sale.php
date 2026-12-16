@@ -13,6 +13,7 @@ class Sale extends Model
         'invoice_number',
         'customer_id',
         'customer_name',
+        'customer_type',
         'sales_person_id',
         'created_by',
         'sale_date',

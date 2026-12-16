@@ -224,7 +224,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div>
+                                <div id="topItemCodeWrapper" class="{{ old('product_type', $product->product_type) === 'variant' ? 'hidden' : '' }}">
                                     <label class="block text-xs font-semibold text-slate-800 mb-1.5">
                                         <span class="text-rose-500">*</span> Item Code
                                     </label>
@@ -726,6 +726,7 @@
             const serviceSec = document.getElementById('serviceProductSection');
             const topBulkRecipe = document.getElementById('topBulkRecipeWrapper');
             const topBulkItems = document.getElementById('topBulkItemsWrapper');
+            const topItemCode = document.getElementById('topItemCodeWrapper');
 
             singleSec.classList.add('hidden');
             variantSec.classList.add('hidden');
@@ -735,10 +736,12 @@
                 singleSec.classList.remove('hidden');
                 if (topBulkRecipe) topBulkRecipe.classList.remove('hidden');
                 if (topBulkItems) topBulkItems.classList.remove('hidden');
+                if (topItemCode) topItemCode.classList.remove('hidden');
             } else if (type === 'variant') {
                 variantSec.classList.remove('hidden');
                 if (topBulkRecipe) topBulkRecipe.classList.add('hidden');
                 if (topBulkItems) topBulkItems.classList.add('hidden');
+                if (topItemCode) topItemCode.classList.add('hidden');
             } else if (type === 'service') {
                 serviceSec.classList.remove('hidden');
                 if (topBulkRecipe) topBulkRecipe.classList.add('hidden');

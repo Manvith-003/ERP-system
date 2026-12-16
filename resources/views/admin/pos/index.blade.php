@@ -196,6 +196,7 @@
                                         <select id="posCustomerSelect"
                                             class="w-full h-8 sm:h-10 px-2.5 sm:px-3.5 pr-8 sm:pr-9 text-[11px] sm:text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 font-medium appearance-none cursor-pointer">
                                             <option value="">Walk In Customer</option>
+                                            <option value="online">Online Customer</option>
                                             @foreach ($customers as $c)
                                                 <option value="{{ $c->id }}"
                                                     {{ $loop->first ? 'selected' : '' }}>
@@ -1182,7 +1183,7 @@
                 : (window.lastReceiptData?.id || window.lastReceiptData?.sale_id || null);
 
             const receiptUrl = saleId
-                ? `\nReceipt: {{ url('/admin/pos/receipt') }}/${saleId}`
+                ? `\nReceipt: {{ url('/pos/receipt') }}/${saleId}`
                 : '';
 
             const message = `*POS Receipt*\n` +
@@ -1406,7 +1407,8 @@
 
             const totals = calculateCartTotals();
             const payload = {
-                customer_id: document.getElementById('posCustomerSelect').value || null,
+                customer_id: (document.getElementById('posCustomerSelect').value === 'online' ? null : (document.getElementById('posCustomerSelect').value || null)),
+                customer_type: (document.getElementById('posCustomerSelect').value === 'online' ? 'online' : 'walk_in'),
                 customer_name: document.getElementById('posCustomerNameInput')?.value?.trim() || null,
                 customer_mobile: document.getElementById('posCustomerMobileInput')?.value?.trim() || null,
                 sales_person_id: document.getElementById('posSalesPersonSelect') ? (document.getElementById(
@@ -1487,7 +1489,8 @@
                 ...i
             })) : [];
             document.getElementById('receiptModalInvoice').textContent = data.invoice_number;
-            document.getElementById('receiptModalCustomer').textContent = data.customer_name;
+            const custTypeSel = document.getElementById('posCustomerSelect')?.value;
+            document.getElementById('receiptModalCustomer').textContent = (custTypeSel === 'online' && (!data.customer_name || data.customer_name === 'Walk In Customer')) ? 'Online Customer' : data.customer_name;
             document.getElementById('receiptModalDate').textContent = data.date;
             document.getElementById('receiptModalMethod').textContent = data.payment_method;
             document.getElementById('receiptModalTotal').textContent = 'Rs ' + parseFloat(data.grand_total).toLocaleString(
@@ -1515,7 +1518,7 @@
 
         function printGeneratedReceipt() {
             if (!currentSaleId) return;
-            const printWindow = window.open(`/admin/pos/receipt/${currentSaleId}?autoprint=1`, '_blank',
+            const printWindow = window.open(`/pos/receipt/${currentSaleId}?autoprint=1`, '_blank',
                 'width=450,height=650');
         }
 

@@ -48,7 +48,7 @@ Route::post('/user/addresses', [UserController::class, 'storeAddress'])->name('a
 Route::post('/user/addresses/{id}/default', [UserController::class, 'setDefaultAddress'])->name('addresses.setDefault');
 */
 
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::name('admin.')->group(function () {
     // Guest Admin Auth Routes
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
@@ -99,6 +99,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
             $endDateStr = $endDate->format('Y-m-d');
 
             $salesBase = \App\Models\Sale::whereBetween('sale_date', [$startDate, $endDate]);
+            if ($user && $user->is_it_team) {
+                $salesBase->where(function ($q) {
+                    $q->whereNull('customer_type')->orWhere('customer_type', '!=', 'online');
+                })->where(function ($q) {
+                    $q->whereNull('customer_name')->orWhere('customer_name', '!=', 'Online Customer');
+                });
+            }
             if ($isStaff) {
                 $salesBase->where('created_by', $user->id);
             }
@@ -147,6 +154,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 $date = $endDate->copy()->subDays($i);
                 $dailySalesLabels[] = $date->format('d M');
                 $dailyQuery = \App\Models\Sale::whereDate('sale_date', $date->toDateString());
+                if ($user && $user->is_it_team) {
+                    $dailyQuery->where(function ($q) {
+                        $q->whereNull('customer_type')->orWhere('customer_type', '!=', 'online');
+                    })->where(function ($q) {
+                        $q->whereNull('customer_name')->orWhere('customer_name', '!=', 'Online Customer');
+                    });
+                }
                 if ($isStaff) {
                     $dailyQuery->where('created_by', $user->id);
                 }

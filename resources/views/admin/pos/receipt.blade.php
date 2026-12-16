@@ -214,10 +214,15 @@
             <span class="meta-label">Date:</span>
             <span class="meta-value">{{ $sale->created_at->format('d/m/Y h:i A') }}</span>
         </div>
+        @php
+            $receiptCustomerName = $sale->customer ? $sale->customer->name : $sale->customer_name;
+        @endphp
+        @if(!empty($receiptCustomerName) && !in_array($receiptCustomerName, ['Walk In Customer', 'Online Customer']))
         <div class="meta-row">
             <span class="meta-label">Customer:</span>
-            <span class="meta-value">{{ $sale->customer ? $sale->customer->name : ($sale->customer_name ?: 'Walk In Customer') }}</span>
+            <span class="meta-value">{{ $receiptCustomerName }}</span>
         </div>
+        @endif
         <div class="meta-row">
             <span class="meta-label">Payment:</span>
             <span class="meta-value">{{ strtoupper($sale->payment_method ?? 'CASH') }}</span>

@@ -300,11 +300,17 @@
                                         <td class="py-4 px-4 font-medium text-slate-800">
                                             {{ $product->brand ? $product->brand->name : '-' }}
                                         </td>
+                                        @php
+                                            $variantsArr = is_array($product->variants) ? $product->variants : [];
+                                            $firstVariant = ($product->product_type === 'variant' && !empty($variantsArr)) ? $variantsArr[array_key_first($variantsArr)] : null;
+                                            $displayMrp = $firstVariant ? ($firstVariant['mrp'] ?? 0) : ($product->mrp ?? 0);
+                                            $displaySalesPrice = $firstVariant ? ($firstVariant['sales_price'] ?? 0) : ($product->sales_price ?? 0);
+                                        @endphp
                                         <td class="py-4 px-4 text-slate-600 font-medium">
-                                            Rs {{ number_format((float) ($product->mrp ?? 0), 2) }}
+                                            Rs {{ number_format((float) $displayMrp, 2) }}
                                         </td>
                                         <td class="py-4 px-4 font-bold text-slate-900">
-                                            Rs {{ number_format($product->sales_price, 2) }}
+                                            Rs {{ number_format((float) $displaySalesPrice, 2) }}
                                         </td>
                                         <td class="py-4 px-4">
                                             @if (auth('admin')->id() === 1)

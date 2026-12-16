@@ -107,6 +107,7 @@ class PosController extends Controller
         $validated = $request->validate([
             'customer_id' => 'nullable|exists:customers,id',
             'customer_name' => 'nullable|string|max:255',
+            'customer_type' => 'nullable|in:walk_in,online',
             'customer_mobile' => 'nullable|string|max:30',
             'sales_person_id' => 'nullable|integer',
             'items' => 'required|array|min:1',
@@ -137,10 +138,15 @@ class PosController extends Controller
                 }
             }
 
-            if ($customerName !== 'Walk In Customer' || $customerMobile) {
+            if ($customerMobile) {
+                \App\Models\PosCustomer::firstOrCreate(
+                    ['mobile' => $customerMobile],
+                    ['name' => $customerName]
+                );
+            } elseif ($customerName !== 'Walk In Customer') {
                 \App\Models\PosCustomer::firstOrCreate([
                     'name' => $customerName,
-                    'mobile' => $customerMobile,
+                    'mobile' => null,
                 ]);
             }
 
@@ -358,6 +364,7 @@ class PosController extends Controller
                 'invoice_number' => $invoiceNumber,
                 'customer_id' => $validated['customer_id'] ?? null,
                 'customer_name' => $customerName,
+                'customer_type' => $validated['customer_type'] ?? 'walk_in',
                 'sales_person_id' => $validated['sales_person_id'] ?? null,
                 'created_by' => auth('admin')->id(),
                 'sale_date' => now(),
@@ -417,6 +424,21 @@ class PosController extends Controller
     {
         $sale = Sale::with(['items.product', 'customer'])->findOrFail($id);
         return view('admin.pos.receipt', compact('sale'));
+    }
+
+    public function customers(Request $request)
+    {
+        $search = trim($request->input('search', ''));
+        $query = \App\Models\PosCustomer::latest();
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('mobile', 'like', "%{$search}%");
+            });
+        }
+        $customers = $query->paginate(15)->withQueryString();
+
+        return view('admin.pos.customers', compact('customers', 'search'));
     }
 
     private function deductBulkStock(int $bulkId, float $mlToDeduct, string $productName, string $label): void

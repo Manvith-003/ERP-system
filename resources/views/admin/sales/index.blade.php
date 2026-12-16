@@ -87,7 +87,13 @@
                             <td class="py-3 px-4 text-slate-500">{{ $sales->firstItem() + $index }}</td>
                             <td class="py-3 px-4 font-bold text-slate-900">{{ $sale->invoice_number }}</td>
                             <td class="py-3 px-4 text-slate-500 whitespace-nowrap">{{ $sale->sale_date ? $sale->sale_date->format('d M Y, h:i A') : $sale->created_at->format('d M Y, h:i A') }}</td>
-                            <td class="py-3 px-4 font-medium text-slate-800">{{ $sale->customer_name ?? 'Walk In Customer' }}</td>
+                            <td class="py-3 px-4 font-medium text-slate-800">
+                                <div>{{ $sale->customer_name ?? 'Walk In Customer' }}</div>
+                                @php $isOnlineCust = ($sale->customer_type === 'online') || strtolower($sale->customer_name ?? '') === 'online customer'; @endphp
+                                <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold {{ $isOnlineCust ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600' }}">
+                                    {{ $isOnlineCust ? 'Online' : 'Walk In' }}
+                                </span>
+                            </td>
                             <td class="py-3 px-4 text-slate-600">
                                 @if($sale->salesPerson)
                                     <span class="font-medium text-slate-800">{{ $sale->salesPerson->name }}</span>
@@ -245,7 +251,9 @@ function closeSaleDetailModal() {
 }
 
 function printSaleInvoice() {
-    if (!currentSaleForPrint) return;
+    if (!currentSaleForPrint || !currentSaleForPrint.id) return;
+    window.open(`{{ url('/pos/receipt') }}/${currentSaleForPrint.id}?autoprint=1`, 'pos_receipt', 'width=420,height=650');
+    return;
     const sale = currentSaleForPrint;
     const itemsHtml = (sale.items || []).map(item => `
         <tr>
