@@ -23,27 +23,57 @@ class PosController extends Controller
         $customers = Customer::where('status', true)->get();
         $taxes = Tax::all();
 
+        $bulkRemainingMap = BulkProduct::pluck('remaining_ml', 'id');
+
         $products = Product::where('status', true)
             ->where(function ($q) {
                 $q->whereNull('item_code')->orWhere('item_code', 'not like', 'INV-%');
             })
             ->with(['category', 'brand', 'oilBulk', 'essenceBulk'])
             ->get()
-            ->map(function ($p) {
-                $isBulkRecipe = (bool) ($p->oil_bulk_id || $p->essence_bulk_id);
-                if ($isBulkRecipe) {
-                    $possible = [];
-                    if ($p->oil_bulk_id && (float) $p->oil_ml_per_unit > 0) {
-                        $oilAvail = $p->oilBulk ? (float) $p->oilBulk->remaining_ml : 0;
-                        $possible[] = (int) floor($oilAvail / (float) $p->oil_ml_per_unit);
+            ->map(function ($p) use ($bulkRemainingMap) {
+                $variants = is_array($p->variants) ? $p->variants : [];
+
+                if (($p->product_type ?? 'single') === 'variant' && !empty($variants)) {
+                    $totalVariantStock = 0;
+                    foreach ($variants as &$v) {
+                        $vIsBulk = !empty($v['oil_bulk_id']) || !empty($v['essence_bulk_id']);
+                        if ($vIsBulk) {
+                            $vPossible = [];
+                            if (!empty($v['oil_bulk_id']) && (float) ($v['oil_ml_per_unit'] ?? 0) > 0) {
+                                $oilAvail = (float) ($bulkRemainingMap[$v['oil_bulk_id']] ?? 0);
+                                $vPossible[] = (int) floor($oilAvail / (float) $v['oil_ml_per_unit']);
+                            }
+                            if (!empty($v['essence_bulk_id']) && (float) ($v['essence_ml_per_unit'] ?? 0) > 0) {
+                                $essenceAvail = (float) ($bulkRemainingMap[$v['essence_bulk_id']] ?? 0);
+                                $vPossible[] = (int) floor($essenceAvail / (float) $v['essence_ml_per_unit']);
+                            }
+                            $vUnits = !empty($vPossible) ? min($vPossible) : 0;
+                            $v['total_units'] = $vUnits;
+                            $v['opening_stock'] = $vUnits;
+                        } else {
+                            $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
+                        }
+                        $totalVariantStock += $vUnits;
                     }
-                    if ($p->essence_bulk_id && (float) $p->essence_ml_per_unit > 0) {
-                        $essenceAvail = $p->essenceBulk ? (float) $p->essenceBulk->remaining_ml : 0;
-                        $possible[] = (int) floor($essenceAvail / (float) $p->essence_ml_per_unit);
-                    }
-                    $stock = !empty($possible) ? min($possible) : 0;
+                    unset($v);
+                    $stock = $totalVariantStock;
                 } else {
-                    $stock = (int) ($p->opening_stock ?? 0);
+                    $isBulkRecipe = (bool) ($p->oil_bulk_id || $p->essence_bulk_id);
+                    if ($isBulkRecipe) {
+                        $possible = [];
+                        if ($p->oil_bulk_id && (float) $p->oil_ml_per_unit > 0) {
+                            $oilAvail = $p->oilBulk ? (float) $p->oilBulk->remaining_ml : 0;
+                            $possible[] = (int) floor($oilAvail / (float) $p->oil_ml_per_unit);
+                        }
+                        if ($p->essence_bulk_id && (float) $p->essence_ml_per_unit > 0) {
+                            $essenceAvail = $p->essenceBulk ? (float) $p->essenceBulk->remaining_ml : 0;
+                            $possible[] = (int) floor($essenceAvail / (float) $p->essence_ml_per_unit);
+                        }
+                        $stock = !empty($possible) ? min($possible) : 0;
+                    } else {
+                        $stock = (int) ($p->opening_stock ?? 0);
+                    }
                 }
 
                 return [
@@ -55,7 +85,7 @@ class PosController extends Controller
                     'sales_price' => (float) ($p->sales_price ?? 0),
                     'stock' => $stock,
                     'product_type' => $p->product_type ?? 'single',
-                    'variants' => is_array($p->variants) ? $p->variants : [],
+                    'variants' => $variants,
                     'image' => $p->image ? asset('storage/' . $p->image) : null,
                 ];
             });
@@ -127,7 +157,26 @@ class PosController extends Controller
                     $v = $variants[$vIdx];
                     $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
 
-                    if ($vUnits < $qty) {
+                    $vIsBulk = !empty($v['oil_bulk_id']) || !empty($v['essence_bulk_id']);
+
+                    if ($vIsBulk) {
+                        if (!empty($v['oil_bulk_id']) && (float) ($v['oil_ml_per_unit'] ?? 0) > 0) {
+                            $oilBulk = BulkProduct::lockForUpdate()->find($v['oil_bulk_id']);
+                            $oilReq = (float) $v['oil_ml_per_unit'] * $qty;
+                            if (!$oilBulk || (float) $oilBulk->remaining_ml < $oilReq) {
+                                $avail = $oilBulk ? (float) $oilBulk->remaining_ml : 0;
+                                throw new \Exception("Insufficient Solvent bulk stock for {$product->name} ({$v['size_name']}). Available: {$avail} ml, Required: {$oilReq} ml.");
+                            }
+                        }
+                        if (!empty($v['essence_bulk_id']) && (float) ($v['essence_ml_per_unit'] ?? 0) > 0) {
+                            $essenceBulk = BulkProduct::lockForUpdate()->find($v['essence_bulk_id']);
+                            $essenceReq = (float) $v['essence_ml_per_unit'] * $qty;
+                            if (!$essenceBulk || (float) $essenceBulk->remaining_ml < $essenceReq) {
+                                $avail = $essenceBulk ? (float) $essenceBulk->remaining_ml : 0;
+                                throw new \Exception("Insufficient Essence bulk stock for {$product->name} ({$v['size_name']}). Available: {$avail} ml, Required: {$essenceReq} ml.");
+                            }
+                        }
+                    } elseif ($vUnits < $qty) {
                         throw new \Exception("Insufficient stock for {$product->name} ({$v['size_name']}). Available: {$vUnits}");
                     }
 
@@ -144,15 +193,35 @@ class PosController extends Controller
                         'subtotal' => $rowSubtotal,
                     ];
 
-                    $newVUnits = $vUnits - $qty;
-                    $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
-                    $variants[$vIdx]['total_units'] = $newVUnits;
-                    if ($vMlPerUnit > 0) {
-                        $variants[$vIdx]['total_ml'] = $newVUnits * $vMlPerUnit;
+                    if ($vIsBulk) {
+                        if (!empty($v['oil_bulk_id']) && (float) ($v['oil_ml_per_unit'] ?? 0) > 0) {
+                            $this->deductBulkStock($v['oil_bulk_id'], (float) $v['oil_ml_per_unit'] * $qty, $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')', 'Solvent');
+                        }
+                        if (!empty($v['essence_bulk_id']) && (float) ($v['essence_ml_per_unit'] ?? 0) > 0) {
+                            $this->deductBulkStock($v['essence_bulk_id'], (float) $v['essence_ml_per_unit'] * $qty, $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')', 'Essence');
+                        }
+                    } else {
+                        $newVUnits = $vUnits - $qty;
+                        $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
+                        $variants[$vIdx]['total_units'] = $newVUnits;
+                        if ($vMlPerUnit > 0) {
+                            $variants[$vIdx]['total_ml'] = $newVUnits * $vMlPerUnit;
+                        }
+                        $product->variants = $variants;
+                        $product->opening_stock = max(0, (int) $product->opening_stock - $qty);
+                        $product->save();
                     }
-                    $product->variants = $variants;
-                    $product->opening_stock = max(0, (int) $product->opening_stock - $qty);
-                    $product->save();
+
+                    $vBulkItems = !empty($v['bulk_items']) && is_array($v['bulk_items']) ? $v['bulk_items'] : ($product->bulk_items ?? []);
+                    if (!empty($vBulkItems) && is_array($vBulkItems)) {
+                        foreach ($vBulkItems as $bKey => $bItem) {
+                            $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (!empty($bItem['selected']) ? (int) $bKey : 0);
+                            $bQty = isset($bItem['qty']) ? (float) $bItem['qty'] : 0;
+                            if ($bpId > 0 && $bQty > 0) {
+                                $this->deductBulkStock($bpId, $bQty * $qty, $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')', 'Item');
+                            }
+                        }
+                    }
                 } else {
                     $isBulkRecipe = (bool) ($product->oil_bulk_id || $product->essence_bulk_id);
 
@@ -209,9 +278,11 @@ class PosController extends Controller
                     }
 
                     if (!empty($product->bulk_items) && is_array($product->bulk_items)) {
-                        foreach ($product->bulk_items as $bItem) {
-                            if (!empty($bItem['bulk_product_id']) && !empty($bItem['qty']) && (float) $bItem['qty'] > 0) {
-                                $this->deductBulkStock($bItem['bulk_product_id'], (float) $bItem['qty'] * $qty, $product->name, 'Item');
+                        foreach ($product->bulk_items as $bKey => $bItem) {
+                            $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (!empty($bItem['selected']) ? (int) $bKey : 0);
+                            $bQty = isset($bItem['qty']) ? (float) $bItem['qty'] : 0;
+                            if ($bpId > 0 && $bQty > 0) {
+                                $this->deductBulkStock($bpId, $bQty * $qty, $product->name, 'Item');
                             }
                         }
                     }

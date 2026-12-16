@@ -40,10 +40,19 @@
                         </div>
                     </div>
 
-                    <form action="{{ route('admin.stock') }}" method="GET" class="flex items-center">
-                        <input type="text" name="search" value="{{ $search }}" placeholder="Search product / SKU..." class="text-xs px-3.5 py-2 border border-slate-200 rounded-l-md focus:outline-none focus:border-blue-500 w-60">
-                        <button type="submit" class="px-3.5 py-2 bg-[#2563eb] text-white text-xs rounded-r-md hover:bg-blue-700 cursor-pointer">Search</button>
-                    </form>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="toggleHistoryBtn" onclick="toggleStockHistory()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors shadow-2xs cursor-pointer">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span id="toggleHistoryBtnText">History ({{ $histories->count() }})</span>
+                        </button>
+                        <form action="{{ route('admin.stock') }}" method="GET" class="flex items-center">
+                            <input type="text" name="search" value="{{ $search }}" placeholder="Search product / SKU..." class="text-xs px-3.5 py-2 border border-slate-200 rounded-l-md focus:outline-none focus:border-blue-500 w-60">
+                            <button type="submit" class="px-3.5 py-2 bg-[#2563eb] text-white text-xs rounded-r-md hover:bg-blue-700 cursor-pointer">Search</button>
+                        </form>
+                    </div>
                 </div>
 
                 @if(session('success'))
@@ -52,22 +61,6 @@
                 @if(session('error'))
                     <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">{{ session('error') }}</div>
                 @endif
-
-                <!-- Tabs -->
-                <div class="flex items-center gap-6 border-b border-slate-200">
-                    <button type="button" id="tabBulkBtn" onclick="switchStockTab('bulk')" class="pb-3 text-xs font-bold border-b-2 border-blue-600 text-blue-600 cursor-pointer">
-                        Bulk Product ({{ $bulkProducts->count() }})
-                    </button>
-                    <button type="button" id="tabProductsBtn" onclick="switchStockTab('products')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
-                        Product ({{ $products->total() }})
-                    </button>
-                    <button type="button" id="tabInventoryBtn" onclick="switchStockTab('inventory')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
-                        Inventory Product ({{ $inventoryProducts->count() }})
-                    </button>
-                    <button type="button" id="tabHistoryBtn" onclick="switchStockTab('history')" class="pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer">
-                        History ({{ $histories->count() }})
-                    </button>
-                </div>
 
                 <!-- Bulk Stock Section -->
                 <div id="bulkStockSection" class="space-y-3">
@@ -438,6 +431,23 @@
 
         function closeStockModal() {
             document.getElementById('updateStockModal').classList.add('hidden');
+        }
+
+        function toggleStockHistory() {
+            const bulkSec = document.getElementById('bulkStockSection');
+            const histSec = document.getElementById('historyStockSection');
+            const btnText = document.getElementById('toggleHistoryBtnText');
+            const showingHistory = histSec && !histSec.classList.contains('hidden');
+
+            if (showingHistory) {
+                if (histSec) histSec.classList.add('hidden');
+                if (bulkSec) bulkSec.classList.remove('hidden');
+                if (btnText) btnText.textContent = 'History ({{ $histories->count() }})';
+            } else {
+                if (bulkSec) bulkSec.classList.add('hidden');
+                if (histSec) histSec.classList.remove('hidden');
+                if (btnText) btnText.textContent = 'Back to Bulk Stock';
+            }
         }
 
         function switchStockTab(tab) {

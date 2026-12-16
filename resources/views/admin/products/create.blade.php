@@ -816,23 +816,23 @@
                         <input type="number" name="variants[${idx}][ml_per_unit]" min="0" step="0.01" placeholder="e.g. 100" oninput="splitVariantMl(this)" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white" required>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Oil (from Bulk)</label>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Solvent (from Bulk)</label>
                         <select name="variants[${idx}][oil_bulk_id]" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
-                            <option value="">Select Oil Bulk...</option>
-                            @foreach($bulkProducts ?? [] as $bp)
+                            <option value="">Select Solvent Bulk...</option>
+                            @foreach(($bulkProducts ?? collect())->where('type', 'solvent') as $bp)
                                 <option value="{{ $bp->id }}">{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Oil ML</label>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Solvent ML</label>
                         <input type="number" name="variants[${idx}][oil_ml_per_unit]" min="0" step="0.01" placeholder="e.g. 30" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Essence (from Bulk)</label>
                         <select name="variants[${idx}][essence_bulk_id]" class="w-full text-xs px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
                             <option value="">Select Essence Bulk...</option>
-                            @foreach($bulkProducts ?? [] as $bp)
+                            @foreach(($bulkProducts ?? collect())->where('type', 'essence') as $bp)
                                 <option value="{{ $bp->id }}">{{ $bp->name }} ({{ number_format((float) $bp->remaining_ml, 2) }} ml)</option>
                             @endforeach
                         </select>
