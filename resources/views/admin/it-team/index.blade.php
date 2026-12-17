@@ -76,7 +76,7 @@
                 <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
                     <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                         <h2 class="text-sm font-bold text-slate-900">IT Team Members</h2>
-                        <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">{{ $members->count() }} Members</span>
+                        <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">{{ $members->total() }} Members</span>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -117,6 +117,9 @@
                             </tbody>
                         </table>
                     </div>
+                    @if($members->hasPages())
+                        <div class="px-6 py-4 border-t border-slate-100">{{ $members->links() }}</div>
+                    @endif
                 </div>
             </div>
         </main>

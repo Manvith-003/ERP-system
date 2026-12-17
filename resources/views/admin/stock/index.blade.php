@@ -46,7 +46,7 @@
                             <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
-                            <span id="toggleHistoryBtnText">History ({{ $histories->count() }})</span>
+                            <span id="toggleHistoryBtnText">History ({{ $histories->total() }})</span>
                         </button>
                         <form action="{{ route('admin.stock') }}" method="GET" class="flex items-center">
                             <input type="text" name="search" value="{{ $search }}" placeholder="Search product / SKU..." class="text-xs px-3.5 py-2 border border-slate-200 rounded-l-md focus:outline-none focus:border-blue-500 w-60">
@@ -288,6 +288,7 @@
                             </tbody>
                         </table>
                     </div>
+                    <div>{{ $histories->links() }}</div>
                 </div>
 
             </div>
@@ -450,7 +451,7 @@
             if (showingHistory) {
                 if (histSec) histSec.classList.add('hidden');
                 if (bulkSec) bulkSec.classList.remove('hidden');
-                if (btnText) btnText.textContent = 'History ({{ $histories->count() }})';
+                if (btnText) btnText.textContent = 'History ({{ $histories->total() }})';
             } else {
                 if (bulkSec) bulkSec.classList.add('hidden');
                 if (histSec) histSec.classList.remove('hidden');
@@ -494,6 +495,12 @@
                 histBtn.className = activeCls;
             }
         }
+
+        @if(request()->has('histories_page'))
+        document.addEventListener('DOMContentLoaded', function () {
+            toggleStockHistory();
+        });
+        @endif
     </script>
 </body>
 </html>

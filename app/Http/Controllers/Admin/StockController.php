@@ -48,7 +48,7 @@ class StockController extends Controller
         }
         $bulkProducts = $bulkQuery->get();
 
-        $histories = StockHistory::latest()->take(100)->get();
+        $histories = StockHistory::latest()->paginate(20, ['*'], 'histories_page')->withQueryString();
 
         return view('admin.stock.index', compact('products', 'inventoryProducts', 'bulkProducts', 'histories', 'search'));
     }

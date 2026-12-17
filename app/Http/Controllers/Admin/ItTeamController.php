@@ -11,7 +11,7 @@ class ItTeamController extends Controller
 {
     public function index()
     {
-        $members = Admin::where('is_it_team', true)->latest()->get();
+        $members = Admin::where('is_it_team', true)->latest()->paginate(20)->withQueryString();
 
         return view('admin.it-team.index', compact('members'));
     }

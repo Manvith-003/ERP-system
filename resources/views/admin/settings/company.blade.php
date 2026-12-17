@@ -85,282 +85,85 @@
                 <form action="{{ route('admin.settings.company.update') }}" method="POST" enctype="multipart/form-data" class="space-y-6 pt-2">
                     @csrf
 
-                    <!-- Row 1: Company Name & Company Short Name -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Row 1: Company Name, Company Email, Company Phone -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                <span class="text-rose-500">*</span> Company Name
+                                Company Name
                             </label>
-                            <input 
-                                type="text" 
-                                name="company_name" 
+                            <input
+                                type="text"
+                                name="company_name"
                                 value="{{ old('company_name', $settings['company_name'] ?? '') }}"
                                 class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
-                                required
                             >
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                <span class="text-rose-500">*</span> Company Short Name
+                                Company Email
                             </label>
-                            <input 
-                                type="text" 
-                                name="company_short_name" 
-                                value="{{ old('company_short_name', $settings['company_short_name'] ?? '') }}"
-                                class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
-                                required
-                            >
-                        </div>
-                    </div>
-
-                    <!-- Row 2: Company Email & Company Phone -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                <span class="text-rose-500">*</span> Company Email
-                            </label>
-                            <input 
-                                type="email" 
-                                name="company_email" 
+                            <input
+                                type="email"
+                                name="company_email"
                                 value="{{ old('company_email', $settings['company_email'] ?? '') }}"
                                 class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
-                                required
                             >
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                <span class="text-rose-500">*</span> Company Phone
+                                Company Phone
                             </label>
-                            <input 
-                                type="text" 
-                                name="company_phone" 
+                            <input
+                                type="text"
+                                name="company_phone"
                                 value="{{ old('company_phone', $settings['company_phone'] ?? '') }}"
                                 class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs transition-colors h-[42px]"
-                                required
                             >
                         </div>
                     </div>
 
-                    <!-- Row 3: Company Address -->
+                    <!-- Row 2: Small Description -->
                     <div>
-                        <label class="block text-xs font-semibold text-slate-800 mb-1.5">Company Address</label>
-                        <textarea 
-                            name="company_address" 
-                            rows="3" 
+                        <label class="block text-xs font-semibold text-slate-800 mb-1.5">Small Description</label>
+                        <textarea
+                            name="company_description"
+                            rows="3"
                             class="w-full text-xs p-3.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white shadow-2xs transition-colors resize-y"
-                        >{{ old('company_address', $settings['company_address'] ?? '') }}</textarea>
+                        >{{ old('company_description', $settings['company_description'] ?? '') }}</textarea>
                     </div>
 
-                    <!-- Row 4: Left Sidebar Theme & Primary Color -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Left Sidebar Theme</label>
-                            <div class="relative">
-                                @php $currentTheme = old('left_sidebar_theme', $settings['left_sidebar_theme'] ?? 'dark'); @endphp
-                                <select name="left_sidebar_theme" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]">
-                                    <option value="dark" {{ $currentTheme === 'dark' ? 'selected' : '' }}>Dark</option>
-                                    <option value="light" {{ $currentTheme === 'light' ? 'selected' : '' }}>Light</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                </div>
+                    <!-- Row 3: Logo -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-800 mb-1.5">Logo</label>
+                        <label class="relative flex flex-col items-center justify-center w-full max-w-xs h-32 rounded-lg border-2 border-dashed border-slate-300 hover:border-blue-400 bg-white cursor-pointer transition-colors overflow-hidden group">
+                            <img
+                                id="logoPreview"
+                                src="{{ !empty($settings['dark_logo']) ? asset('storage/' . $settings['dark_logo']) : '' }}"
+                                alt="Company Logo"
+                                class="max-h-24 max-w-[90%] object-contain {{ empty($settings['dark_logo']) ? 'hidden' : '' }}"
+                            >
+                            <div id="logoPlaceholder" class="flex flex-col items-center justify-center text-slate-400 group-hover:text-blue-500 transition-colors {{ !empty($settings['dark_logo']) ? 'hidden' : '' }}">
+                                <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v16m8-8H4"/></svg>
+                                <span class="text-xs font-medium">Upload</span>
                             </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Primary Color</label>
-                            <div class="flex items-center gap-3">
-                                <div class="relative flex items-center">
-                                    <input 
-                                        type="color" 
-                                        id="primaryColorInput" 
-                                        name="primary_color" 
-                                        value="{{ old('primary_color', $settings['primary_color'] ?? '#0080ff') }}" 
-                                        class="w-16 h-[42px] rounded border border-slate-300 cursor-pointer p-0.5 bg-white"
-                                        onchange="document.getElementById('colorPreview').style.backgroundColor = this.value"
-                                    >
-                                </div>
-                                <div id="colorPreview" class="w-12 h-6 rounded shadow-2xs border border-slate-200" style="background-color: {{ old('primary_color', $settings['primary_color'] ?? '#0080ff') }};"></div>
-                            </div>
-                        </div>
+                            <input type="file" name="dark_logo" accept="image/*" class="hidden" onchange="previewCompanyLogo(this)">
+                        </label>
                     </div>
-
-                    <!-- Row 5: 4 Logos (Dark Logo, Light Logo, Small Dark Logo, Small Light Logo) -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-2">
-                        <!-- Dark Logo -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-2">Dark Logo</label>
-                            <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-slate-50/50 transition-colors group relative overflow-hidden">
-                                @if(!empty($settings['dark_logo']))
-                                    <img src="{{ asset('storage/' . $settings['dark_logo']) }}" alt="Dark Logo" class="absolute inset-0 w-full h-full object-contain p-2">
-                                @else
-                                    <div class="flex flex-col items-center justify-center text-slate-400 group-hover:text-blue-600">
-                                        <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                        </svg>
-                                        <span class="text-xs font-medium">Upload</span>
-                                    </div>
-                                @endif
-                                <input type="file" name="dark_logo" class="hidden" accept="image/*">
-                            </label>
-                        </div>
-
-                        <!-- Light Logo -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-2">Light Logo</label>
-                            <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-slate-50/50 transition-colors group relative overflow-hidden">
-                                @if(!empty($settings['light_logo']))
-                                    <img src="{{ asset('storage/' . $settings['light_logo']) }}" alt="Light Logo" class="absolute inset-0 w-full h-full object-contain p-2 bg-slate-800">
-                                @else
-                                    <div class="flex flex-col items-center justify-center text-slate-400 group-hover:text-blue-600">
-                                        <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                        </svg>
-                                        <span class="text-xs font-medium">Upload</span>
-                                    </div>
-                                @endif
-                                <input type="file" name="light_logo" class="hidden" accept="image/*">
-                            </label>
-                        </div>
-
-                        <!-- Small Dark Logo -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-2">Small Dark Logo</label>
-                            <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-slate-50/50 transition-colors group relative overflow-hidden">
-                                @if(!empty($settings['small_dark_logo']))
-                                    <img src="{{ asset('storage/' . $settings['small_dark_logo']) }}" alt="Small Dark Logo" class="absolute inset-0 w-full h-full object-contain p-2">
-                                @else
-                                    <div class="flex flex-col items-center justify-center text-slate-400 group-hover:text-blue-600">
-                                        <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                        </svg>
-                                        <span class="text-xs font-medium">Upload</span>
-                                    </div>
-                                @endif
-                                <input type="file" name="small_dark_logo" class="hidden" accept="image/*">
-                            </label>
-                        </div>
-
-                        <!-- Small Light Logo -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-2">Small Light Logo</label>
-                            <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-slate-50/50 transition-colors group relative overflow-hidden">
-                                @if(!empty($settings['small_light_logo']))
-                                    <img src="{{ asset('storage/' . $settings['small_light_logo']) }}" alt="Small Light Logo" class="absolute inset-0 w-full h-full object-contain p-2 bg-slate-800">
-                                @else
-                                    <div class="flex flex-col items-center justify-center text-slate-400 group-hover:text-blue-600">
-                                        <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                        </svg>
-                                        <span class="text-xs font-medium">Upload</span>
-                                    </div>
-                                @endif
-                                <input type="file" name="small_light_logo" class="hidden" accept="image/*">
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Row 6: Currency -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-                        <!-- Currency -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                <span class="text-rose-500">*</span> Currency
-                            </label>
-                            <div class="flex items-center gap-2">
-                                <div class="relative flex-1">
-                                    @php $currentCurrency = old('currency', $settings['currency'] ?? ''); @endphp
-                                    <select name="currency" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]" required>
-                                        <option value="">Select Currency</option>
-                                        @forelse($currencies ?? [] as $cur)
-                                            <option value="{{ $cur->code }}" {{ strtoupper($currentCurrency) === strtoupper($cur->code) ? 'selected' : '' }}>
-                                                {{ $cur->symbol }} ({{ $cur->code }}) - {{ $cur->name }}
-                                            </option>
-                                        @empty
-                                            <option value="INR" {{ strtoupper($currentCurrency) === 'INR' ? 'selected' : '' }}>₹ (INR)</option>
-                                            <option value="USD" {{ strtoupper($currentCurrency) === 'USD' ? 'selected' : '' }}>$ (USD)</option>
-                                            <option value="EUR" {{ strtoupper($currentCurrency) === 'EUR' ? 'selected' : '' }}>€ (EUR)</option>
-                                        @endforelse
-                                    </select>
-                                    <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                    </div>
-                                </div>
-                                <a href="{{ route('admin.settings.currencies') }}" class="w-[42px] h-[42px] border border-slate-300 rounded hover:border-blue-500 hover:bg-blue-50/30 flex items-center justify-center text-slate-700 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer" title="Manage Currencies">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                </a>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- Row 7: Auto Detect Timezone (Toggle Switch) & Default Timezone -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-end">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-2">Auto Detect Timezone</label>
-                            <label class="relative inline-flex items-center cursor-pointer select-none">
-                                <input type="checkbox" name="auto_detect_timezone" value="1" {{ old('auto_detect_timezone', $settings['auto_detect_timezone'] ?? '1') == '1' ? 'checked' : '' }} class="sr-only peer">
-                                <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                            </label>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                <span class="text-rose-500">*</span> Default Timezone
-                            </label>
-                            <div class="relative">
-                                @php $currentTimezone = old('default_timezone', $settings['default_timezone'] ?? 'Asia/Kolkata'); @endphp
-                                <select name="default_timezone" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]" required>
-                                    <option value="Asia/Kolkata" {{ $currentTimezone === 'Asia/Kolkata' ? 'selected' : '' }}>Asia/Kolkata (IST)</option>
-                                    <option value="UTC" {{ $currentTimezone === 'UTC' ? 'selected' : '' }}>UTC</option>
-                                    <option value="America/New_York" {{ $currentTimezone === 'America/New_York' ? 'selected' : '' }}>America/New_York (EST)</option>
-                                    <option value="Europe/London" {{ $currentTimezone === 'Europe/London' ? 'selected' : '' }}>Europe/London (GMT)</option>
-                                    <option value="Asia/Dubai" {{ $currentTimezone === 'Asia/Dubai' ? 'selected' : '' }}>Asia/Dubai (GST)</option>
-                                    <option value="Asia/Singapore" {{ $currentTimezone === 'Asia/Singapore' ? 'selected' : '' }}>Asia/Singapore (SGT)</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Row 8: Date Format & Time Format -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                <span class="text-rose-500">*</span> Date Format
-                            </label>
-                            <div class="relative">
-                                @php $currentDateFormat = old('date_format', $settings['date_format'] ?? 'd-m-Y'); @endphp
-                                <select name="date_format" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]" required>
-                                    <option value="d-m-Y" {{ $currentDateFormat === 'd-m-Y' ? 'selected' : '' }}>d-m-Y (31-10-2026)</option>
-                                    <option value="Y-m-d" {{ $currentDateFormat === 'Y-m-d' ? 'selected' : '' }}>Y-m-d (2026-10-31)</option>
-                                    <option value="m/d/Y" {{ $currentDateFormat === 'm/d/Y' ? 'selected' : '' }}>m/d/Y (10/31/2026)</option>
-                                    <option value="d/m/Y" {{ $currentDateFormat === 'd/m/Y' ? 'selected' : '' }}>d/m/Y (31/10/2026)</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                <span class="text-rose-500">*</span> Time Format
-                            </label>
-                            <div class="relative">
-                                @php $currentTimeFormat = old('time_format', $settings['time_format'] ?? '12'); @endphp
-                                <select name="time_format" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white appearance-none pr-8 cursor-pointer h-[42px]" required>
-                                    <option value="12" {{ $currentTimeFormat === '12' ? 'selected' : '' }}>12 Hours (hh:mm a)</option>
-                                    <option value="24" {{ $currentTimeFormat === '24' ? 'selected' : '' }}>24 Hours (HH:mm)</option>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <script>
+                        function previewCompanyLogo(input) {
+                            if (input.files && input.files[0]) {
+                                const reader = new FileReader();
+                                reader.onload = function (e) {
+                                    const img = document.getElementById('logoPreview');
+                                    const placeholder = document.getElementById('logoPlaceholder');
+                                    img.src = e.target.result;
+                                    img.classList.remove('hidden');
+                                    if (placeholder) placeholder.classList.add('hidden');
+                                };
+                                reader.readAsDataURL(input.files[0]);
+                            }
+                        }
+                    </script>
 
                     <!-- Footer Action: Update Button -->
                     <div class="pt-6 border-t border-slate-200">
