@@ -289,29 +289,6 @@
                 @csrf
                 <div id="methodSpoofContainer"></div>
                 <div class="p-6 space-y-5">
-                    <!-- Parent Category Dropdown -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                            Parent Category
-                        </label>
-                        <div class="relative">
-                            <select 
-                                id="parentCategorySelect"
-                                name="parent_id" 
-                                class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-700 bg-white appearance-none pr-8 cursor-pointer"
-                            >
-                                <option value="" selected>Select Category...</option>
-                                @foreach($parentCategories as $parent)
-                                    <option value="{{ $parent->id }}">{{ $parent->name }}</option>
-                                @endforeach
-                            </select>
-                            <svg class="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                        </div>
-                        <p class="text-[11px] text-blue-500 mt-1">Leave it blank to create parent category</p>
-                    </div>
-
                     <!-- Category Name -->
                     <div>
                         <label class="block text-xs font-semibold text-slate-800 mb-1.5">
@@ -486,7 +463,6 @@
             document.getElementById('categoryNameInput').value = '';
             document.getElementById('categorySlugInput').value = '';
             document.getElementById('categoryDescriptionInput').value = '';
-            document.getElementById('parentCategorySelect').value = '';
             document.getElementById('categoryStatusSwitch').checked = true;
             updateCategoryStatusLabel(true);
             document.getElementById('submitBtnText').textContent = 'Create';
@@ -512,7 +488,6 @@
             document.getElementById('categoryNameInput').value = category.name || '';
             document.getElementById('categorySlugInput').value = category.slug || '';
             document.getElementById('categoryDescriptionInput').value = category.description || '';
-            document.getElementById('parentCategorySelect').value = category.parent_id || '';
             
             const isEnabled = category.status === 'enabled';
             document.getElementById('categoryStatusSwitch').checked = isEnabled;
