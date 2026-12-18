@@ -67,9 +67,17 @@
                                         <td class="py-3.5 px-5 text-slate-500 font-medium">{{ $index + 1 }}</td>
                                         <td class="py-3.5 px-5">
                                             <div class="font-bold text-slate-900">{{ $item->bulkProduct->name ?? '—' }}</div>
-                                            @if($item->bulkProduct?->sku)
-                                                <div class="text-[11px] text-slate-400 font-mono">SKU: {{ $item->bulkProduct->sku }}</div>
-                                            @endif
+                                            <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-2 mt-0.5">
+                                                @if($item->bulkProduct?->sku)
+                                                    <span class="font-mono">SKU: {{ $item->bulkProduct->sku }}</span>
+                                                @endif
+                                                @if($item->bulkProduct?->category?->name)
+                                                    <span>• {{ $item->bulkProduct->category->name }}</span>
+                                                @endif
+                                                @if($item->bulkProduct?->brand?->name)
+                                                    <span>• {{ $item->bulkProduct->brand->name }}</span>
+                                                @endif
+                                            </div>
                                         </td>
                                         <td class="py-3.5 px-5 text-right font-semibold text-slate-700">{{ number_format((float) $item->quantity, 0) }} ml</td>
                                         @if($item->received_quantity === null)
@@ -79,11 +87,12 @@
                                                     <input
                                                         type="number"
                                                         name="received_quantity"
-                                                        value="{{ (float) $item->quantity }}"
+                                                        value=""
+                                                        placeholder="Enter qty"
                                                         min="0"
                                                         step="0.01"
                                                         required
-                                                        class="w-32 px-3 py-1.5 text-right text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500"
+                                                        class="w-32 px-3 py-1.5 text-center text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                                     >
                                                     <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">
                                                         Accept

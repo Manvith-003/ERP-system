@@ -38,41 +38,29 @@
                     </a>
                 </div>
 
-                <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-[#2563eb] text-white text-[11px] font-bold uppercase tracking-wider">
-                                    <th class="py-3.5 px-4 w-16">SL</th>
-                                    <th class="py-3.5 px-4">Bulk Product</th>
-                                    <th class="py-3.5 px-4">SKU</th>
-                                    <th class="py-3.5 px-4 text-right">Available Quantity</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 text-xs">
-                                @forelse($stocks as $index => $stock)
-                                    <tr class="hover:bg-slate-50/70">
-                                        <td class="py-3.5 px-4 text-slate-500 font-medium">{{ $stocks->firstItem() + $index }}</td>
-                                        <td class="py-3.5 px-4 font-bold text-slate-900">{{ $stock->bulkProduct->name ?? '—' }}</td>
-                                        <td class="py-3.5 px-4 font-mono text-slate-500">{{ $stock->bulkProduct->sku ?? '—' }}</td>
-                                        <td class="py-3.5 px-4 text-right">
-                                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">
-                                                {{ number_format((float) $stock->quantity, 0) }} ml
-                                            </span>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="py-10 text-center text-slate-400">No accepted stock yet. Accept incoming transfers in Transferred Stock.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                    @if($stocks->hasPages())
-                        <div class="px-4 py-3 border-t border-slate-100">{{ $stocks->links() }}</div>
-                    @endif
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    @forelse($stocks as $stock)
+                        <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-3 hover:shadow-md transition-shadow">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">{{ $stock->bulkProduct->name ?? '—' }}</h3>
+                                <p class="text-[11px] text-slate-400 font-mono mt-0.5">SKU: {{ $stock->bulkProduct->sku ?? '—' }}</p>
+                            </div>
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Available</span>
+                                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+                                    {{ number_format((float) $stock->quantity, 0) }} ml
+                                </span>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="col-span-full bg-white rounded-xl border border-slate-200/80 p-10 text-center text-xs text-slate-400">
+                            No accepted stock yet. Accept incoming transfers in Transferred Stock.
+                        </div>
+                    @endforelse
                 </div>
+                @if($stocks->hasPages())
+                    <div>{{ $stocks->links() }}</div>
+                @endif
             </div>
         </main>
     </div>

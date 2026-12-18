@@ -35,6 +35,13 @@ class StockTransferController extends Controller
         return view('admin.stock.transfers', compact('transfers', 'totalAmountSum', 'paidAmountSum', 'dueAmountSum'));
     }
 
+    public function show($id)
+    {
+        $transfer = StockTransfer::with(['store', 'items.bulkProduct', 'items.product'])->findOrFail($id);
+
+        return view('admin.stock.transfer-show', compact('transfer'));
+    }
+
     public function create()
     {
         $bulkProducts = BulkProduct::where('status', true)->orderBy('name')->get();
