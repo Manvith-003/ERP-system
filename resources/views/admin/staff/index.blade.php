@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Staff Members | POS System</title>
+    <title>Stores | POS System</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -94,7 +94,7 @@
                             <span>BACK</span>
                         </a>
                         <div>
-                            <h1 class="text-2xl font-bold text-slate-900 leading-tight">Staff Members</h1>
+                            <h1 class="text-2xl font-bold text-slate-900 leading-tight">Stores</h1>
                             <p class="text-xs text-slate-500 mt-0.5">Manage employees, assigned roles, and account access.</p>
                         </div>
                     </div>
@@ -102,7 +102,7 @@
                     <!-- Right: Search Bar & Actions -->
                     <div class="flex flex-wrap items-center gap-2.5">
                         <!-- Search Bar -->
-                        <form action="{{ route('admin.staff.index') }}" method="GET" class="inline-flex items-stretch rounded-md border border-slate-300 bg-white overflow-hidden shadow-2xs h-9">
+                        <form action="{{ route('admin.stores.index') }}" method="GET" class="inline-flex items-stretch rounded-md border border-slate-300 bg-white overflow-hidden shadow-2xs h-9">
                             <input 
                                 type="text" 
                                 name="search"
@@ -118,17 +118,17 @@
                         </form>
 
                         @if(request('search'))
-                            <a href="{{ route('admin.staff.index') }}" class="inline-flex items-center gap-1 px-3 py-2 h-9 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+                            <a href="{{ route('admin.stores.index') }}" class="inline-flex items-center gap-1 px-3 py-2 h-9 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
                                 Clear
                             </a>
                         @endif
 
-                        <!-- Add Staff Button -->
-                        <a href="{{ route('admin.staff.create') }}" class="inline-flex items-center gap-1 px-4 py-2 h-9 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer">
+                        <!-- Add Store Button -->
+                        <a href="{{ route('admin.stores.create') }}" class="inline-flex items-center gap-1 px-4 py-2 h-9 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                             </svg>
-                            <span>Add Staff</span>
+                            <span>Add Store</span>
                         </a>
                     </div>
                 </div>
@@ -154,7 +154,7 @@
                     </div>
                 @endif
 
-                <!-- Staff Members Data Table -->
+                <!-- Stores Data Table -->
                 <div class="bg-white rounded-lg shadow-xs border border-slate-200 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
@@ -162,7 +162,7 @@
                             <thead>
                                 <tr class="bg-[#3b66c4] text-white uppercase text-[11px] font-semibold tracking-wider select-none">
                                     <th class="py-3 px-4 w-14">SL</th>
-                                    <th class="py-3 px-4 min-w-[220px]">Staff Member</th>
+                                    <th class="py-3 px-4 min-w-[220px]">Store</th>
                                     <th class="py-3 px-4 min-w-[180px]">Contact Info</th>
                                     <th class="py-3 px-4 min-w-[140px]">Role</th>
                                     <th class="py-3 px-4 min-w-[110px]">Status</th>
@@ -220,12 +220,12 @@
                                         </td>
                                         <td class="py-4 px-4">
                                             <div class="flex items-center justify-center gap-1.5">
-                                                <a href="{{ route('admin.staff.edit', $staff) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-indigo-300 text-indigo-600 bg-indigo-50/40 hover:bg-indigo-50 text-[11px] font-medium transition-colors">
+                                                <a href="{{ route('admin.stores.edit', $staff) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-indigo-300 text-indigo-600 bg-indigo-50/40 hover:bg-indigo-50 text-[11px] font-medium transition-colors">
                                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                                     Edit
                                                 </a>
                                                 @if($staff->id !== 1 && auth('admin')->id() !== $staff->id)
-                                                    <form action="{{ route('admin.staff.destroy', $staff) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this staff member?');" class="inline">
+                                                    <form action="{{ route('admin.stores.destroy', $staff) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this Store?');" class="inline">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 hover:bg-rose-50 text-[11px] font-medium transition-colors cursor-pointer">
@@ -243,7 +243,7 @@
                                             <svg class="w-10 h-10 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                                             </svg>
-                                            <p class="font-medium text-slate-600 text-xs">No staff members found.</p>
+                                            <p class="font-medium text-slate-600 text-xs">No Stores found.</p>
                                         </td>
                                     </tr>
                                 @endforelse

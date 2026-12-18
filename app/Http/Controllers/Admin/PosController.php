@@ -140,13 +140,14 @@ class PosController extends Controller
 
             if ($customerMobile) {
                 \App\Models\PosCustomer::firstOrCreate(
-                    ['mobile' => $customerMobile],
+                    ['mobile' => $customerMobile, 'store_id' => auth('store')->id()],
                     ['name' => $customerName]
                 );
             } elseif ($customerName !== 'Walk In Customer') {
                 \App\Models\PosCustomer::firstOrCreate([
                     'name' => $customerName,
                     'mobile' => null,
+                    'store_id' => auth('store')->id(),
                 ]);
             }
 
@@ -361,6 +362,7 @@ class PosController extends Controller
             $invoiceNumber = $datePrefix . $nextSeq;
 
             $sale = Sale::create([
+                'store_id' => auth('store')->id(),
                 'invoice_number' => $invoiceNumber,
                 'customer_id' => $validated['customer_id'] ?? null,
                 'customer_name' => $customerName,
@@ -430,6 +432,9 @@ class PosController extends Controller
     {
         $search = trim($request->input('search', ''));
         $query = \App\Models\PosCustomer::latest();
+        if (auth('store')->check()) {
+            $query->where('store_id', auth('store')->id());
+        }
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")

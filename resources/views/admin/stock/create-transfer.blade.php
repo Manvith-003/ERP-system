@@ -83,8 +83,21 @@
                     
                     <!-- Top Fields Row: Invoice Number, Stock Transfer Date -->
                     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
                             
+                            <!-- To Store -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5"><span class="text-rose-500">*</span> To Store</label>
+                                <select name="store_id" required class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 transition-colors">
+                                    <option value="">Select Store...</option>
+                                    @foreach($stores as $store)
+                                        <option value="{{ $store->id }}" {{ old('store_id') == $store->id ? 'selected' : '' }}>
+                                            {{ $store->name }}{{ $store->code ? " ({$store->code})" : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
                             <!-- Invoice Number -->
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Invoice Number</label>
@@ -125,33 +138,139 @@
                     <!-- Product Search & Transfer Items Table -->
                     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
                         
-                        <!-- Product Search Dropdown with Quick Add -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Add Product to Transfer</label>
+                        <!-- Bulk Product Search Dropdown -->
+                        <div class="relative">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Add Bulk Product to Transfer</label>
                             <div class="flex items-center gap-2">
                                 <div class="relative flex-1">
-                                    <select id="productQuickSelect" class="w-full h-10 px-3.5 pr-8 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer appearance-none">
-                                        <option value="">Select product to add...</option>
-                                        @foreach($products as $prod)
-                                            <option 
-                                                value="{{ $prod->id }}" 
-                                                data-name="{{ $prod->name }}" 
-                                                data-sku="{{ $prod->item_code }}" 
-                                                data-price="{{ $prod->sales_price ?? 0 }}"
-                                                data-stock="{{ $prod->opening_stock ?? 0 }}"
+                                    <input
+                                        type="text"
+                                        id="bulkSearchInput"
+                                        placeholder="Search bulk product by name or SKU..."
+                                        autocomplete="off"
+                                        onfocus="openBulkDropdown()"
+                                        oninput="filterBulkDropdown(this.value)"
+                                        class="w-full h-10 px-3.5 pr-9 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 transition-colors"
+                                    >
+                                    <svg class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                    </svg>
+
+                                    <div id="bulkDropdownList" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg max-h-64 overflow-y-auto z-30 divide-y divide-slate-100">
+                                        @foreach($bulkProducts as $bp)
+                                            <button
+                                                type="button"
+                                                onclick="selectBulkProduct('{{ $bp->id }}')"
+                                                data-search="{{ strtolower($bp->name . ' ' . $bp->sku) }}"
+                                                class="bulk-option w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-blue-50/70 transition-colors cursor-pointer"
                                             >
-                                                {{ $prod->name }} (SKU: {{ $prod->item_code }} &bull; Price: Rs {{ number_format($prod->sales_price, 2) }} &bull; Stock: {{ $prod->opening_stock ?? 0 }})
-                                            </option>
+                                                <div>
+                                                    <div class="text-xs font-semibold text-slate-800">{{ $bp->name }}</div>
+                                                    <div class="text-[11px] text-slate-400 font-mono">SKU: {{ $bp->sku }}</div>
+                                                </div>
+                                                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                                                    {{ number_format((float) $bp->remaining_ml, 0) }} ml
+                                                </span>
+                                            </button>
                                         @endforeach
-                                    </select>
-                                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                                     </div>
                                 </div>
-                                <button type="button" onclick="addProductItem()" title="Add Product" class="px-4 h-10 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                    <span>Add</span>
-                                </button>
+                            </div>
+                        </div>
+                        <select id="productQuickSelect" class="hidden">
+                            <option value="">Select bulk product to add...</option>
+                            @foreach($bulkProducts as $bp)
+                                <option value="{{ $bp->id }}" data-name="{{ $bp->name }}" data-sku="{{ $bp->sku }}" data-price="0" data-stock="{{ (float) $bp->remaining_ml }}">{{ $bp->name }}</option>
+                            @endforeach
+                        </select>
+                        <script>
+                            function openBulkDropdown() {
+                                document.getElementById('bulkDropdownList').classList.remove('hidden');
+                            }
+                            function filterBulkDropdown(q) {
+                                openBulkDropdown();
+                                const term = q.toLowerCase().trim();
+                                document.querySelectorAll('#bulkDropdownList .bulk-option').forEach(el => {
+                                    el.classList.toggle('hidden', term && !el.dataset.search.includes(term));
+                                });
+                            }
+                            function selectBulkProduct(id) {
+                                const sel = document.getElementById('productQuickSelect');
+                                sel.value = id;
+                                const opt = sel.options[sel.selectedIndex];
+                                document.getElementById('bulkSearchInput').value = '';
+                                filterBulkDropdown('');
+                                document.getElementById('bulkDropdownList').classList.add('hidden');
+
+                                document.getElementById('qtyModalTitle').textContent = opt.dataset.name;
+                                document.getElementById('qtyModalSku').textContent = 'SKU: ' + opt.dataset.sku;
+                                document.getElementById('qtyModalAvailable').textContent = Number(opt.dataset.stock).toLocaleString() + ' ml';
+                                const qtyInput = document.getElementById('qtyModalInput');
+                                qtyInput.value = 1;
+                                qtyInput.max = opt.dataset.stock;
+                                document.getElementById('qtyModalError').classList.add('hidden');
+                                document.getElementById('transferQtyModal').classList.remove('hidden');
+                                setTimeout(() => qtyInput.focus(), 50);
+                            }
+                            function closeQtyModal() {
+                                document.getElementById('transferQtyModal').classList.add('hidden');
+                            }
+                            function confirmQtyModal() {
+                                const sel = document.getElementById('productQuickSelect');
+                                const opt = sel.options[sel.selectedIndex];
+                                const max = parseFloat(opt.dataset.stock) || 0;
+                                const qty = parseFloat(document.getElementById('qtyModalInput').value) || 0;
+                                const err = document.getElementById('qtyModalError');
+
+                                if (qty <= 0 || qty > max) {
+                                    err.textContent = qty <= 0 ? 'Enter a quantity greater than 0.' : `Cannot transfer more than ${max} ml available.`;
+                                    err.classList.remove('hidden');
+                                    return;
+                                }
+
+                                closeQtyModal();
+                                try {
+                                    addProductItem();
+                                } catch (e) {}
+                                const qtyInputs = document.querySelectorAll('#transferItemsBody .item-qty');
+                                if (qtyInputs.length > 0) {
+                                    qtyInputs[qtyInputs.length - 1].value = qty;
+                                }
+                            }
+                            document.addEventListener('click', function (e) {
+                                const input = document.getElementById('bulkSearchInput');
+                                const list = document.getElementById('bulkDropdownList');
+                                if (input && list && !input.contains(e.target) && !list.contains(e.target)) {
+                                    list.classList.add('hidden');
+                                }
+                            });
+                        </script>
+
+                        <!-- Quantity Modal -->
+                        <div id="transferQtyModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+                            <div class="bg-white rounded-xl shadow-xl max-w-sm w-full border border-slate-200 overflow-hidden">
+                                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                                    <div>
+                                        <h3 id="qtyModalTitle" class="text-sm font-bold text-slate-900">Bulk Product</h3>
+                                        <p id="qtyModalSku" class="text-[11px] text-slate-400 font-mono"></p>
+                                    </div>
+                                    <button type="button" onclick="closeQtyModal()" class="text-slate-400 hover:text-slate-600 text-base cursor-pointer">✕</button>
+                                </div>
+                                <div class="p-5 space-y-4">
+                                    <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-between text-xs">
+                                        <span class="font-semibold text-emerald-800">Available Quantity</span>
+                                        <span id="qtyModalAvailable" class="font-extrabold text-emerald-700">0 ml</span>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Quantity to Transfer (ml)</label>
+                                        <input type="number" id="qtyModalInput" min="1" step="1" value="1" class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500">
+                                        <p id="qtyModalError" class="hidden text-[11px] text-rose-600 font-semibold mt-1.5"></p>
+                                    </div>
+                                </div>
+                                <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                                    <button type="button" onclick="closeQtyModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Cancel</button>
+                                    <button type="button" onclick="confirmQtyModal()" class="px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold cursor-pointer">Add to Transfer</button>
+                                </div>
                             </div>
                         </div>
 
@@ -164,16 +283,12 @@
                                             <th class="py-3 px-4 w-12 text-center">#</th>
                                             <th class="py-3 px-4 min-w-[200px]">Name</th>
                                             <th class="py-3 px-4 min-w-[120px] text-center">Quantity</th>
-                                            <th class="py-3 px-4 min-w-[130px] text-right">Unit Price</th>
-                                            <th class="py-3 px-4 min-w-[110px] text-center">Discount</th>
-                                            <th class="py-3 px-4 min-w-[110px] text-center">Tax</th>
-                                            <th class="py-3 px-4 min-w-[130px] text-right">SubTotal</th>
                                             <th class="py-3 px-4 w-16 text-center">Action</th>
                                         </tr>
                                     </thead>
                                     <tbody id="transferItemsBody" class="divide-y divide-slate-100 text-slate-700">
                                         <tr id="emptyTransferRow">
-                                            <td colspan="8" class="py-14 text-center">
+                                            <td colspan="4" class="py-14 text-center">
                                                 <div class="flex flex-col items-center justify-center text-slate-400">
                                                     <div class="w-14 h-14 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 mb-2">
                                                         <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -185,13 +300,6 @@
                                             </td>
                                         </tr>
                                     </tbody>
-                                    <tfoot>
-                                        <tr class="bg-slate-50 border-t border-slate-200 font-bold text-slate-800 text-xs">
-                                            <td colspan="6" class="py-3 px-4 text-right pr-6 uppercase tracking-wider text-slate-600">SubTotal</td>
-                                            <td class="py-3 px-4 text-right font-extrabold text-slate-900" id="tableSubtotalDisplay">Rs 0.00</td>
-                                            <td></td>
-                                        </tr>
-                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -199,138 +307,15 @@
                     </div>
 
                     <!-- Bottom Grid: Left (Terms & Notes) vs Right (Order Status, Tax, Discount, Shipping & Total) -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                        
-                        <!-- Left Columns: Terms and Notes (col-span-7) -->
-                        <div class="lg:col-span-7 space-y-4">
-                            <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Terms & Conditions</label>
-                                    <textarea 
-                                        name="terms_and_conditions"
-                                        rows="3" 
-                                        class="w-full p-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 transition-colors"
-                                    >1. Goods once transferred will be inspected upon receipt.
-2. All disputes subject to jurisdiction only.</textarea>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Notes</label>
-                                    <textarea 
-                                        name="notes"
-                                        rows="3" 
-                                        placeholder="Notes regarding transfer..." 
-                                        class="w-full p-3 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 transition-colors"
-                                    ></textarea>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Right Columns: Order Status, Tax, Discount, Shipping and Totals (col-span-5) -->
-                        <div class="lg:col-span-5 space-y-4">
-                            <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
-                                
-                                <!-- Order Status -->
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                        <span class="text-rose-500 mr-0.5">*</span> Order Status
-                                    </label>
-                                    <div class="relative">
-                                        <select name="status" required class="w-full h-10 px-3.5 pr-8 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer appearance-none">
-                                            <option value="pending">Pending</option>
-                                            <option value="in_transit">In Transit</option>
-                                            <option value="completed" selected>Completed</option>
-                                        </select>
-                                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Order Tax -->
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Order Tax (%)</label>
-                                    <input 
-                                        type="number" 
-                                        id="orderTaxRate"
-                                        name="order_tax_rate" 
-                                        value="0" 
-                                        min="0"
-                                        step="0.01"
-                                        oninput="recalculateTotals()"
-                                        class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500"
-                                    >
-                                </div>
-
-                                <!-- Discount -->
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Discount</label>
-                                    <div class="flex items-center">
-                                        <span class="h-10 px-3 bg-slate-50 border border-r-0 border-slate-200 rounded-l-lg text-slate-500 text-xs flex items-center justify-center font-semibold">Rs</span>
-                                        <input 
-                                            type="number" 
-                                            id="orderDiscount"
-                                            name="discount" 
-                                            value="0" 
-                                            min="0"
-                                            step="0.01"
-                                            oninput="recalculateTotals()"
-                                            class="w-full h-10 px-3.5 text-xs rounded-r-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500"
-                                        >
-                                    </div>
-                                </div>
-
-                                <!-- Shipping -->
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Shipping</label>
-                                    <div class="flex items-center">
-                                        <span class="h-10 px-3 bg-slate-50 border border-r-0 border-slate-200 rounded-l-lg text-slate-500 text-xs flex items-center justify-center font-semibold">Rs</span>
-                                        <input 
-                                            type="number" 
-                                            id="orderShipping"
-                                            name="shipping" 
-                                            value="0" 
-                                            min="0"
-                                            step="0.01"
-                                            oninput="recalculateTotals()"
-                                            class="w-full h-10 px-3.5 text-xs rounded-r-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500"
-                                        >
-                                    </div>
-                                </div>
-
-                                <!-- Calculation Breakdown -->
-                                <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
-                                    <div class="flex items-center justify-between text-slate-600">
-                                        <span>Order Tax Amount</span>
-                                        <span class="font-bold text-slate-800" id="summaryTax">Rs 0.00</span>
-                                    </div>
-                                    <div class="flex items-center justify-between text-slate-600">
-                                        <span>Discount</span>
-                                        <span class="font-bold text-slate-800" id="summaryDiscount">Rs 0.00</span>
-                                    </div>
-                                    <div class="flex items-center justify-between text-slate-600">
-                                        <span>Shipping</span>
-                                        <span class="font-bold text-slate-800" id="summaryShipping">Rs 0.00</span>
-                                    </div>
-                                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-sm font-extrabold text-slate-900">
-                                        <span>Grand Total</span>
-                                        <span id="summaryGrandTotal">Rs 0.00</span>
-                                    </div>
-                                </div>
-
-                                <!-- Bottom Full-Width Save Button -->
-                                <div class="pt-2">
-                                    <button 
-                                        type="submit" 
-                                        class="w-full h-10 rounded-lg bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs hover:shadow flex items-center justify-center gap-1.5 cursor-pointer"
-                                    >
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-                                        <span>Save</span>
-                                    </button>
-                                </div>
-
-                            </div>
-                        </div>
-
+                    <input type="hidden" name="status" value="pending">
+                    <div class="flex justify-end">
+                        <button
+                            type="submit"
+                            class="px-6 h-10 rounded-lg bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs hover:shadow inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                            <span>Transfer</span>
+                        </button>
                     </div>
 
                 </form>
@@ -377,45 +362,9 @@
                         name="items[${itemIndex}][quantity]" 
                         value="1" 
                         min="1" 
-                        class="w-20 px-2 py-1 text-center text-xs rounded border border-slate-300 focus:outline-none focus:border-blue-500 item-qty"
-                        oninput="updateRowSubtotal(${itemIndex})"
+                        class="w-24 px-2 py-1 text-center text-xs rounded border border-slate-300 focus:outline-none focus:border-blue-500 item-qty"
                     >
-                </td>
-                <td class="py-3 px-4 text-right">
-                    <input 
-                        type="number" 
-                        name="items[${itemIndex}][unit_price]" 
-                        value="${price.toFixed(2)}" 
-                        step="0.01" 
-                        min="0"
-                        class="w-24 px-2 py-1 text-right text-xs rounded border border-slate-300 focus:outline-none focus:border-blue-500 item-price"
-                        oninput="updateRowSubtotal(${itemIndex})"
-                    >
-                </td>
-                <td class="py-3 px-4 text-center">
-                    <input 
-                        type="number" 
-                        name="items[${itemIndex}][discount]" 
-                        value="0" 
-                        step="0.01" 
-                        min="0"
-                        class="w-20 px-2 py-1 text-center text-xs rounded border border-slate-300 focus:outline-none focus:border-blue-500 item-discount"
-                        oninput="updateRowSubtotal(${itemIndex})"
-                    >
-                </td>
-                <td class="py-3 px-4 text-center">
-                    <input 
-                        type="number" 
-                        name="items[${itemIndex}][tax]" 
-                        value="0" 
-                        step="0.01" 
-                        min="0"
-                        class="w-20 px-2 py-1 text-center text-xs rounded border border-slate-300 focus:outline-none focus:border-blue-500 item-tax"
-                        oninput="updateRowSubtotal(${itemIndex})"
-                    >
-                </td>
-                <td class="py-3 px-4 text-right font-bold text-slate-900 row-subtotal-display">
-                    Rs ${price.toFixed(2)}
+                    <input type="hidden" name="items[${itemIndex}][unit_price]" value="0">
                 </td>
                 <td class="py-3 px-4 text-center">
                     <button type="button" onclick="removeTransferRow(${itemIndex})" class="w-7 h-7 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center mx-auto transition-colors cursor-pointer">

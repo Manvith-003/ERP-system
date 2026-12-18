@@ -16,6 +16,7 @@ class Sale extends Model
         'customer_type',
         'sales_person_id',
         'created_by',
+        'store_id',
         'sale_date',
         'subtotal',
         'tax_rate',

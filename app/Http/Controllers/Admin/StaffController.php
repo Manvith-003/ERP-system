@@ -15,7 +15,7 @@ use Illuminate\View\View;
 class StaffController extends Controller
 {
     /**
-     * Display a listing of staff members with search and filter.
+     * Display a listing of Stores with search and filter.
      */
     public function index(Request $request): View
     {
@@ -39,7 +39,7 @@ class StaffController extends Controller
     }
 
     /**
-     * Show the form for creating a new staff member.
+     * Show the form for creating a new Store.
      */
     public function create(): View
     {
@@ -48,7 +48,7 @@ class StaffController extends Controller
     }
 
     /**
-     * Store a newly created staff member in storage.
+     * Store a newly created Store in storage.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -99,11 +99,11 @@ class StaffController extends Controller
             'profile_image' => $profileImagePath,
         ]);
 
-        return redirect()->route('admin.staff.index')->with('success', 'Staff member created successfully.');
+        return redirect()->route('admin.stores.index')->with('success', 'Store created successfully.');
     }
 
     /**
-     * Show the form for editing the specified staff member.
+     * Show the form for editing the specified Store.
      */
     public function edit(Admin $staff): View
     {
@@ -112,7 +112,7 @@ class StaffController extends Controller
     }
 
     /**
-     * Update the specified staff member in storage.
+     * Update the specified Store in storage.
      */
     public function update(Request $request, Admin $staff): RedirectResponse
     {
@@ -157,17 +157,17 @@ class StaffController extends Controller
 
         $staff->update($updateData);
 
-        return redirect()->route('admin.staff.index')->with('success', 'Staff member updated successfully.');
+        return redirect()->route('admin.stores.index')->with('success', 'Store updated successfully.');
     }
 
     /**
-     * Remove the specified staff member from storage.
+     * Remove the specified Store from storage.
      */
     public function destroy(Admin $staff): RedirectResponse
     {
         // Prevent deleting currently logged in admin or user ID 1
         if (auth('admin')->id() === $staff->id || $staff->id === 1) {
-            return redirect()->route('admin.staff.index')->with('error', 'Cannot delete current logged-in super administrator.');
+            return redirect()->route('admin.stores.index')->with('error', 'Cannot delete current logged-in super administrator.');
         }
 
         if ($staff->profile_image && Storage::disk('public')->exists($staff->profile_image)) {
@@ -176,6 +176,6 @@ class StaffController extends Controller
 
         $staff->delete();
 
-        return redirect()->route('admin.staff.index')->with('success', 'Staff member deleted successfully.');
+        return redirect()->route('admin.stores.index')->with('success', 'Store deleted successfully.');
     }
 }

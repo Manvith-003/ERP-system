@@ -57,7 +57,7 @@ Route::name('admin.')->group(function () {
     Route::get('/pos/receipt/{id}', [\App\Http\Controllers\Admin\PosController::class, 'receipt'])->name('pos.receipt');
 
     // Authenticated Admin Routes
-    Route::middleware('auth:admin')->group(function () {
+    Route::middleware('auth:admin,store')->group(function () {
         Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
             $user = auth('admin')->user();
             $isStaff = $user && $user->id !== 1 && !$user->is_it_team;
@@ -99,6 +99,9 @@ Route::name('admin.')->group(function () {
             $endDateStr = $endDate->format('Y-m-d');
 
             $salesBase = \App\Models\Sale::whereBetween('sale_date', [$startDate, $endDate]);
+            if (auth('store')->check()) {
+                $salesBase->where('store_id', auth('store')->id());
+            }
             if ($user && $user->is_it_team) {
                 $salesBase->where(function ($q) {
                     $q->whereNull('customer_type')->orWhere('customer_type', '!=', 'online');
@@ -154,6 +157,9 @@ Route::name('admin.')->group(function () {
                 $date = $endDate->copy()->subDays($i);
                 $dailySalesLabels[] = $date->format('d M');
                 $dailyQuery = \App\Models\Sale::whereDate('sale_date', $date->toDateString());
+                if (auth('store')->check()) {
+                    $dailyQuery->where('store_id', auth('store')->id());
+                }
                 if ($user && $user->is_it_team) {
                     $dailyQuery->where(function ($q) {
                         $q->whereNull('customer_type')->orWhere('customer_type', '!=', 'online');
@@ -354,13 +360,13 @@ Route::name('admin.')->group(function () {
             Route::get('/categories', fn () => redirect()->route('admin.dashboard'))->name('categories');
         });
 
-        Route::prefix('staff')->name('staff.')->group(function () {
-            Route::get('/', [\App\Http\Controllers\Admin\StaffController::class, 'index'])->name('index');
-            Route::get('/create', [\App\Http\Controllers\Admin\StaffController::class, 'create'])->name('create');
-            Route::post('/', [\App\Http\Controllers\Admin\StaffController::class, 'store'])->name('store');
-            Route::get('/{staff}/edit', [\App\Http\Controllers\Admin\StaffController::class, 'edit'])->name('edit');
-            Route::put('/{staff}', [\App\Http\Controllers\Admin\StaffController::class, 'update'])->name('update');
-            Route::delete('/{staff}', [\App\Http\Controllers\Admin\StaffController::class, 'destroy'])->name('destroy');
+        Route::prefix('stores')->name('stores.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\StoreController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Admin\StoreController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Admin\StoreController::class, 'store'])->name('store');
+            Route::get('/{id}/edit', [\App\Http\Controllers\Admin\StoreController::class, 'edit'])->name('edit');
+            Route::put('/{id}', [\App\Http\Controllers\Admin\StoreController::class, 'update'])->name('update');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\StoreController::class, 'destroy'])->name('destroy');
         });
 
         Route::get('/online-orders', fn () => redirect()->route('admin.dashboard'))->name('online-orders');
@@ -451,4 +457,104 @@ Route::name('admin.')->group(function () {
             });
         });
     });
+});
+
+// Store Panel Dashboard
+Route::middleware('auth:store')->group(function () {
+    Route::get('/store-dashboard', function () {
+        return redirect()->route('admin.dashboard');
+    })->name('store.dashboard');
+
+    Route::get('/store-stock', function () {
+        $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
+        $stocks = \App\Models\StoreStock::with('bulkProduct')
+            ->where('store_id', $store->id)
+            ->orderByDesc('updated_at')
+            ->paginate(15);
+        return view('store.stock', compact('store', 'stocks'));
+    })->name('store.stock');
+
+    Route::get('/store-transferred-stock', function () {
+        $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
+        $transfers = \App\Models\StockTransfer::with(['items.bulkProduct'])
+            ->where('store_id', $store->id)
+            ->latest('transfer_date')
+            ->paginate(15);
+        return view('store.transferred-stock', compact('store', 'transfers'));
+    })->name('store.transferred-stock');
+
+    Route::get('/store-transferred-stock/{id}', function ($id) {
+        $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
+        $transfer = \App\Models\StockTransfer::with(['items.bulkProduct'])
+            ->where('store_id', $store->id)
+            ->findOrFail($id);
+        return view('store.transferred-stock-show', compact('store', 'transfer'));
+    })->name('store.transferred-stock.show');
+
+    Route::post('/store-transferred-stock/{id}/accept', function (\Illuminate\Http\Request $request, $id) {
+        $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
+        $transfer = \App\Models\StockTransfer::with('items')
+            ->where('store_id', $store->id)
+            ->where('status', 'pending')
+            ->findOrFail($id);
+
+        $validated = $request->validate([
+            'received_quantities' => 'required|array',
+            'received_quantities.*' => 'required|numeric|min:0',
+        ]);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($transfer, $store, $validated) {
+            foreach ($transfer->items as $item) {
+                $received = (float) ($validated['received_quantities'][$item->id] ?? $item->quantity);
+                $item->update(['received_quantity' => $received]);
+
+                if ($item->bulk_product_id && $received > 0) {
+                    $storeStock = \App\Models\StoreStock::firstOrCreate(
+                        ['store_id' => $store->id, 'bulk_product_id' => $item->bulk_product_id],
+                        ['quantity' => 0]
+                    );
+                    $storeStock->increment('quantity', $received);
+                }
+            }
+
+            $transfer->update(['status' => 'completed']);
+        });
+
+        return redirect()->route('store.transferred-stock')->with('success', "Transfer {$transfer->invoice_number} accepted and added to your store stock.");
+    })->name('store.transferred-stock.accept');
+
+    Route::post('/store-transferred-stock/item/{itemId}/accept', function (\Illuminate\Http\Request $request, $itemId) {
+        $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
+        $item = \App\Models\StockTransferItem::with('stockTransfer')
+            ->whereHas('stockTransfer', fn ($q) => $q->where('store_id', $store->id))
+            ->findOrFail($itemId);
+
+        if ($item->received_quantity !== null) {
+            return redirect()->route('store.transferred-stock')->with('success', 'Item already accepted.');
+        }
+
+        $validated = $request->validate([
+            'received_quantity' => 'required|numeric|min:0',
+        ]);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($item, $store, $validated) {
+            $received = (float) $validated['received_quantity'];
+            $item->update(['received_quantity' => $received]);
+
+            if ($item->bulk_product_id && $received > 0) {
+                $storeStock = \App\Models\StoreStock::firstOrCreate(
+                    ['store_id' => $store->id, 'bulk_product_id' => $item->bulk_product_id],
+                    ['quantity' => 0]
+                );
+                $storeStock->increment('quantity', $received);
+            }
+
+            $transfer = $item->stockTransfer;
+            if ($transfer && !$transfer->items()->whereNull('received_quantity')->exists()) {
+                $transfer->update(['status' => 'completed']);
+            }
+        });
+
+        return back()->with('success', 'Item accepted and added to your store stock.');
+    })->name('store.transferred-stock.item.accept');
 });

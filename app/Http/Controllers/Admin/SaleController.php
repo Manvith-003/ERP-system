@@ -15,7 +15,9 @@ class SaleController extends Controller
 
         $query = Sale::with(['customer', 'salesPerson', 'creator', 'items'])->latest('sale_date');
 
-        if (!$isAdmin) {
+        if (auth('store')->check()) {
+            $query->where('store_id', auth('store')->id());
+        } elseif (!$isAdmin && $user) {
             $query->where('created_by', $user->id);
         }
 

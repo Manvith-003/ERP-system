@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BulkProduct;
 use App\Models\Product;
+use App\Models\StockHistory;
 use App\Models\StockTransfer;
 use App\Models\StockTransferItem;
+use App\Models\Store;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -12,7 +15,7 @@ class StockTransferController extends Controller
 {
     public function index(Request $request)
     {
-        $query = StockTransfer::with(['items.product'])->latest('transfer_date');
+        $query = StockTransfer::with(['store', 'items.product'])->latest('transfer_date');
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -34,22 +37,24 @@ class StockTransferController extends Controller
 
     public function create()
     {
-        $products = Product::where('status', true)->get();
+        $bulkProducts = BulkProduct::where('status', true)->orderBy('name')->get();
+        $stores = Store::where('is_active', true)->orderBy('name')->get();
         $nextInvoice = 'ST-' . strtoupper(uniqid());
 
-        return view('admin.stock.create-transfer', compact('products', 'nextInvoice'));
+        return view('admin.stock.create-transfer', compact('bulkProducts', 'stores', 'nextInvoice'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'store_id' => 'required|exists:stores,id',
             'invoice_number' => 'nullable|string|max:100|unique:stock_transfers,invoice_number',
             'transfer_date' => 'required',
             'status' => 'required|in:pending,completed,in_transit',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => 'required|exists:bulk_products,id',
             'items.*.quantity' => 'required|integer|min:1',
-            'items.*.unit_price' => 'required|numeric|min:0',
+            'items.*.unit_price' => 'nullable|numeric|min:0',
             'items.*.discount' => 'nullable|numeric|min:0',
             'items.*.tax' => 'nullable|numeric|min:0',
             'order_tax_rate' => 'nullable|numeric|min:0',
@@ -68,15 +73,38 @@ class StockTransferController extends Controller
             $itemsData = [];
 
             foreach ($validated['items'] as $item) {
-                $qty = (int) $item['quantity'];
-                $price = (float) $item['unit_price'];
+                $qty = (float) $item['quantity'];
+                $bulk = BulkProduct::lockForUpdate()->findOrFail($item['product_id']);
+                $before = (float) $bulk->remaining_ml;
+
+                if ($before < $qty) {
+                    throw new \RuntimeException("Insufficient stock for {$bulk->name} ({$before} ml available).");
+                }
+
+                $after = $before - $qty;
+                $bulk->update(['remaining_ml' => $after]);
+
+                StockHistory::create([
+                    'type' => 'bulk',
+                    'reference_id' => $bulk->id,
+                    'item_name' => $bulk->name,
+                    'action' => 'subtract',
+                    'quantity' => $qty,
+                    'unit' => 'ml',
+                    'before_stock' => $before,
+                    'after_stock' => $after,
+                    'notes' => "Stock Transfer ({$invoiceNumber})",
+                ]);
+
+                $price = (float) ($item['unit_price'] ?? 0);
                 $discount = (float) ($item['discount'] ?? 0);
                 $tax = (float) ($item['tax'] ?? 0);
                 $subtotal = ($qty * $price) - $discount + $tax;
                 $subtotalSum += $subtotal;
 
                 $itemsData[] = [
-                    'product_id' => $item['product_id'],
+                    'product_id' => null,
+                    'bulk_product_id' => $item['product_id'],
                     'quantity' => $qty,
                     'unit_price' => $price,
                     'discount' => $discount,
@@ -100,6 +128,7 @@ class StockTransferController extends Controller
             $grandTotal = $subtotalSum + $orderTax - $orderDiscount + $orderShipping;
 
             $transfer = StockTransfer::create([
+                'store_id' => $validated['store_id'],
                 'invoice_number' => $invoiceNumber,
                 'transfer_date' => $transferDate,
                 'status' => $validated['status'],

@@ -9,5 +9,6 @@ class PosCustomer extends Model
     protected $fillable = [
         'name',
         'mobile',
+        'store_id',
     ];
 }

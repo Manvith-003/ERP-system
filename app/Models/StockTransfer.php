@@ -11,6 +11,7 @@ class StockTransfer extends Model
 
     protected $fillable = [
         'invoice_number',
+        'store_id',
         'transfer_date',
         'status',
         'total_amount',
@@ -36,6 +37,11 @@ class StockTransfer extends Model
         'shipping' => 'decimal:2',
         'grand_total' => 'decimal:2',
     ];
+
+    public function store()
+    {
+        return $this->belongsTo(Store::class);
+    }
 
     public function items()
     {

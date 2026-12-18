@@ -21,6 +21,10 @@ class AuthController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
+        if (Auth::guard('store')->check()) {
+            return redirect()->route('store.dashboard');
+        }
+
         return view('admin.login');
     }
 
@@ -38,6 +42,20 @@ class AuthController extends Controller
 
         // Check credentials with admin guard and is_active check
         if (! Auth::guard('admin')->attempt(array_merge($credentials, ['is_active' => true]), $remember)) {
+            if (Auth::guard('store')->attempt(array_merge($credentials, ['is_active' => true]), $remember)) {
+                $request->session()->regenerate();
+
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Login successful',
+                        'redirect_url' => route('store.dashboard'),
+                    ]);
+                }
+
+                return redirect()->route('store.dashboard');
+            }
+
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
@@ -77,6 +95,7 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse|RedirectResponse
     {
         Auth::guard('admin')->logout();
+        Auth::guard('store')->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
