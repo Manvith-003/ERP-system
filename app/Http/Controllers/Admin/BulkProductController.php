@@ -25,7 +25,50 @@ class BulkProductController extends Controller
 
         $bulkProducts = $query->paginate(15);
 
-        return view('admin.bulk-products.index', compact('bulkProducts'));
+        $usedInMap = [];
+        $allProducts = \App\Models\Product::all();
+        foreach ($allProducts as $product) {
+            $ids = [];
+            if ($product->product_type !== 'variant') {
+                $ids = array_filter([
+                    (int) $product->bulk_product_id,
+                    (int) $product->oil_bulk_id,
+                    (int) $product->essence_bulk_id,
+                ]);
+                if (is_array($product->bulk_items)) {
+                    foreach ($product->bulk_items as $bKey => $bItem) {
+                        if (empty($bItem['selected'])) continue;
+                        $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (int) $bKey;
+                        if ($bpId > 0 && (float) ($bItem['qty'] ?? 0) > 0) {
+                            $ids[] = $bpId;
+                        }
+                    }
+                }
+            }
+            if (is_array($product->variants)) {
+                foreach ($product->variants as $v) {
+                    if (!empty($v['oil_bulk_id'])) $ids[] = (int) $v['oil_bulk_id'];
+                    if (!empty($v['essence_bulk_id'])) $ids[] = (int) $v['essence_bulk_id'];
+                    if (!empty($v['bulk_items']) && is_array($v['bulk_items'])) {
+                        foreach ($v['bulk_items'] as $bKey => $bItem) {
+                            if (empty($bItem['selected'])) continue;
+                            $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (int) $bKey;
+                            if ($bpId > 0 && (float) ($bItem['qty'] ?? 0) > 0) {
+                                $ids[] = $bpId;
+                            }
+                        }
+                    }
+                }
+            }
+            foreach (array_unique($ids) as $bpId) {
+                $usedInMap[$bpId][] = $product->name;
+            }
+        }
+        foreach ($usedInMap as $bpId => $names) {
+            $usedInMap[$bpId] = array_values(array_unique($names));
+        }
+
+        return view('admin.bulk-products.index', compact('bulkProducts', 'usedInMap'));
     }
 
     public function create()
@@ -42,7 +85,7 @@ class BulkProductController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'sku' => 'required|string|max:100|unique:bulk_products,sku',
-            'type' => 'required|in:essence,solvent,items,atomizer',
+            'type' => 'required|in:essence,solvent,items,atomizer,carry_bag',
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
@@ -85,7 +128,7 @@ class BulkProductController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'sku' => 'required|string|max:100|unique:bulk_products,sku,' . $bulkProduct->id,
-            'type' => 'required|in:essence,solvent,items,atomizer',
+            'type' => 'required|in:essence,solvent,items,atomizer,carry_bag',
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
@@ -124,6 +167,58 @@ class BulkProductController extends Controller
     public function destroy($id)
     {
         $bulkProduct = BulkProduct::findOrFail($id);
+
+        $usedIn = [];
+        $products = \App\Models\Product::all();
+        foreach ($products as $product) {
+            $isUsed = false;
+            if ($product->product_type !== 'variant') {
+                $isUsed = (int) $product->bulk_product_id === (int) $bulkProduct->id
+                    || (int) $product->oil_bulk_id === (int) $bulkProduct->id
+                    || (int) $product->essence_bulk_id === (int) $bulkProduct->id;
+
+                if (!$isUsed && is_array($product->bulk_items)) {
+                    foreach ($product->bulk_items as $bKey => $bItem) {
+                        if (empty($bItem['selected'])) continue;
+                        $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (int) $bKey;
+                        if ($bpId === (int) $bulkProduct->id && (float) ($bItem['qty'] ?? 0) > 0) {
+                            $isUsed = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!$isUsed && is_array($product->variants)) {
+                foreach ($product->variants as $v) {
+                    if ((int) ($v['oil_bulk_id'] ?? 0) === (int) $bulkProduct->id
+                        || (int) ($v['essence_bulk_id'] ?? 0) === (int) $bulkProduct->id) {
+                        $isUsed = true;
+                        break;
+                    }
+                    if (!empty($v['bulk_items']) && is_array($v['bulk_items'])) {
+                        foreach ($v['bulk_items'] as $bKey => $bItem) {
+                            if (empty($bItem['selected'])) continue;
+                            $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (int) $bKey;
+                            if ($bpId === (int) $bulkProduct->id && (float) ($bItem['qty'] ?? 0) > 0) {
+                                $isUsed = true;
+                                break 2;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if ($isUsed) {
+                $usedIn[] = $product->name;
+            }
+        }
+
+        if (!empty($usedIn)) {
+            return redirect()->route('admin.bulk-products.index')
+                ->with('error', 'Cannot delete "' . $bulkProduct->name . '" because it is used in: ' . implode(', ', array_unique($usedIn)) . '.');
+        }
+
         $bulkProduct->delete();
 
         return redirect()->route('admin.bulk-products.index')->with('success', 'Bulk product deleted successfully.');

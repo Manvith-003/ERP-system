@@ -46,7 +46,7 @@
                 type="text"
                 name="search"
                 value="{{ request('search') }}"
-                placeholder="Invoice # or Customer..."
+                placeholder="Invoice #, Customer, or Mobile..."
                 class="h-9 px-3 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-blue-500 w-56"
             >
             <button type="submit" class="h-9 px-3.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors cursor-pointer">

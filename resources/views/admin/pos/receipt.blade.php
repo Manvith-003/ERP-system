@@ -240,14 +240,28 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($sale->items as $item)
+                @if (str_contains($sale->notes ?? '', '[GIFT_HAMPER]'))
                     <tr>
-                        <td>{{ $item->product_name }}</td>
-                        <td class="qty">{{ (int) $item->quantity }}</td>
-                        <td class="num">{{ number_format((float) $item->unit_price, 2) }}</td>
-                        <td class="num">{{ number_format((float) $item->subtotal, 2) }}</td>
+                        <td>
+                            <strong>Gift Hamper</strong>
+                            @foreach ($sale->items as $item)
+                                <div style="font-size: 11px; color: #555; padding-left: 8px;">- {{ $item->product_name }} ({{ (int) $item->quantity }})</div>
+                            @endforeach
+                        </td>
+                        <td class="qty">1</td>
+                        <td class="num"></td>
+                        <td class="num">{{ number_format((float) $sale->subtotal, 2) }}</td>
                     </tr>
-                @endforeach
+                @else
+                    @foreach ($sale->items as $item)
+                        <tr>
+                            <td>{{ $item->product_name }}</td>
+                            <td class="qty">{{ (int) $item->quantity }}</td>
+                            <td class="num">{{ number_format((float) $item->unit_price, 2) }}</td>
+                            <td class="num">{{ number_format((float) $item->subtotal, 2) }}</td>
+                        </tr>
+                    @endforeach
+                @endif
             </tbody>
         </table>
 

@@ -97,6 +97,7 @@
                                 >
                                     <option value="single" selected>Single Type Product</option>
                                     <option value="variant">Variant Type Product</option>
+                                    <option value="atomizer">Atomizer</option>
                                 </select>
                                 <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -327,6 +328,43 @@
                     @endif
 
                     <!-- 3. Dynamic Section: Single Type Product (Price & Tax) -->
+                    <div id="atomizerDetailsWrapper" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50/70 border border-slate-200 rounded-lg p-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Total ML</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                name="ml_per_unit"
+                                value="{{ old('ml_per_unit') }}"
+                                placeholder="e.g. 10"
+                                class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Atomizer Type (from Bulk)</label>
+                            <select name="bulk_product_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white">
+                                <option value="">Select Atomizer Bulk...</option>
+                                @foreach($bulkProducts->where('type', 'atomizer') as $bp)
+                                    <option value="{{ $bp->id }}" {{ old('bulk_product_id') == $bp->id ? 'selected' : '' }}>
+                                        {{ $bp->name }} (SKU: {{ $bp->sku }} • {{ rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.') }} {{ $bp->unit?->short_name ?? 'ml' }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Discount (%)</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                name="discount"
+                                value="{{ old('discount') }}"
+                                placeholder="e.g. 10"
+                                class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white"
+                            >
+                        </div>
+                    </div>
                     <div id="singleProductSection" class="space-y-5 pt-3">
                         <div class="border-b border-slate-200 pb-2">
                             <h3 class="text-sm font-bold text-slate-900">Price & Tax</h3>
@@ -738,15 +776,31 @@
             const topBulkRecipe = document.getElementById('topBulkRecipeWrapper');
             const topBulkItems = document.getElementById('topBulkItemsWrapper');
             const topItemCode = document.getElementById('topItemCodeWrapper');
+            const atomizerDetails = document.getElementById('atomizerDetailsWrapper');
 
             singleSec.classList.add('hidden');
             variantSec.classList.add('hidden');
             serviceSec.classList.add('hidden');
+            if (atomizerDetails) atomizerDetails.classList.add('hidden');
 
             if (type === 'single') {
                 singleSec.classList.remove('hidden');
-                if (topBulkRecipe) topBulkRecipe.classList.remove('hidden');
+                if (topBulkRecipe) {
+                    topBulkRecipe.classList.remove('hidden');
+                    topBulkRecipe.style.display = '';
+                    topBulkRecipe.querySelectorAll('input, select').forEach(el => el.disabled = false);
+                }
                 if (topBulkItems) topBulkItems.classList.remove('hidden');
+                if (topItemCode) topItemCode.classList.remove('hidden');
+            } else if (type === 'atomizer') {
+                singleSec.classList.remove('hidden');
+                if (atomizerDetails) atomizerDetails.classList.remove('hidden');
+                if (topBulkRecipe) {
+                    topBulkRecipe.classList.add('hidden');
+                    topBulkRecipe.style.display = 'none';
+                    topBulkRecipe.querySelectorAll('input, select').forEach(el => el.disabled = true);
+                }
+                if (topBulkItems) topBulkItems.classList.add('hidden');
                 if (topItemCode) topItemCode.classList.remove('hidden');
             } else if (type === 'variant') {
                 variantSec.classList.remove('hidden');

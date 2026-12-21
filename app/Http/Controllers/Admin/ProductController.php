@@ -23,7 +23,7 @@ class ProductController extends Controller
             })
             ->latest();
 
-        if ($request->filled('type') && in_array($request->type, ['single', 'variant', 'service'])) {
+        if ($request->filled('type') && in_array($request->type, ['single', 'variant', 'service', 'atomizer'])) {
             $query->where('product_type', $request->type);
         }
 
@@ -66,7 +66,7 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'product_type' => 'nullable|string|in:single,variant,service',
+            'product_type' => 'nullable|string|in:single,variant,service,atomizer',
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:products,slug',
             'item_code' => 'nullable|string|max:100|unique:products,item_code',
@@ -86,6 +86,7 @@ class ProductController extends Controller
             'sales_price' => 'nullable|numeric|min:0',
             'sales_tax_type' => 'nullable|string',
             'mrp' => 'nullable|numeric|min:0',
+            'discount' => 'nullable|numeric|min:0',
             'tax' => 'nullable|string',
             'opening_stock' => 'nullable|integer|min:0',
             'total_liters' => 'nullable|numeric|min:0',
@@ -226,7 +227,7 @@ class ProductController extends Controller
             } elseif (!empty($validated['oil_bulk_id']) || !empty($validated['essence_bulk_id'])) {
                 $validated['opening_stock'] = (int) ($validated['opening_stock'] ?? 0);
                 $validated['bulk_product_id'] = $validated['oil_bulk_id'] ?? $validated['essence_bulk_id'];
-            } elseif (!empty($validated['bulk_product_id'])) {
+            } elseif (!empty($validated['bulk_product_id']) && ($validated['product_type'] ?? 'single') !== 'atomizer') {
                 $bulk = BulkProduct::lockForUpdate()->findOrFail($validated['bulk_product_id']);
 
                 if ($requiredMl <= 0) {
@@ -279,7 +280,7 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
 
         $validated = $request->validate([
-            'product_type' => 'nullable|string|in:single,variant,service',
+            'product_type' => 'nullable|string|in:single,variant,service,atomizer',
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:products,slug,' . $product->id,
             'item_code' => 'required|string|max:100|unique:products,item_code,' . $product->id,
@@ -299,6 +300,7 @@ class ProductController extends Controller
             'sales_price' => 'nullable|numeric|min:0',
             'sales_tax_type' => 'nullable|string',
             'mrp' => 'nullable|numeric|min:0',
+            'discount' => 'nullable|numeric|min:0',
             'tax' => 'nullable|string',
             'opening_stock' => 'nullable|integer|min:0',
             'total_liters' => 'nullable|numeric|min:0',
@@ -427,7 +429,7 @@ class ProductController extends Controller
             } elseif (!empty($validated['oil_bulk_id']) || !empty($validated['essence_bulk_id'])) {
                 $validated['opening_stock'] = (int) ($validated['opening_stock'] ?? 0);
                 $validated['bulk_product_id'] = $validated['oil_bulk_id'] ?? $validated['essence_bulk_id'];
-            } elseif (!empty($validated['bulk_product_id'])) {
+            } elseif (!empty($validated['bulk_product_id']) && ($validated['product_type'] ?? 'single') !== 'atomizer') {
                 if ($product->product_type === 'variant' && !empty($product->variants) && is_array($product->variants)) {
                     $oldProductMl = 0;
                     foreach ($product->variants as $ov) {

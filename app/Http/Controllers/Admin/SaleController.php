@@ -23,9 +23,16 @@ class SaleController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
+            $posNames = \App\Models\PosCustomer::where('mobile', 'like', "%{$search}%")->pluck('name')->toArray();
+            $query->where(function ($q) use ($search, $posNames) {
                 $q->where('invoice_number', 'like', "%{$search}%")
-                  ->orWhere('customer_name', 'like', "%{$search}%");
+                  ->orWhere('customer_name', 'like', "%{$search}%")
+                  ->orWhereHas('customer', function ($cq) use ($search) {
+                      $cq->where('phone_number', 'like', "%{$search}%");
+                  });
+                if (!empty($posNames)) {
+                    $q->orWhereIn('customer_name', $posNames);
+                }
             });
         }
 

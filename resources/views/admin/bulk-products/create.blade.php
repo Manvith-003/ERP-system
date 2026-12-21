@@ -64,6 +64,7 @@
                                 <option value="solvent" {{ old('type') === 'solvent' ? 'selected' : '' }}>Solvent</option>
                                 <option value="items" {{ old('type') === 'items' ? 'selected' : '' }}>Items</option>
                                 <option value="atomizer" {{ old('type') === 'atomizer' ? 'selected' : '' }}>Atomizer</option>
+                                <option value="carry_bag" {{ old('type') === 'carry_bag' ? 'selected' : '' }}>Carry Bag</option>
                             </select>
                         </div>
                         <div>

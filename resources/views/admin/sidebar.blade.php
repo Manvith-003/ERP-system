@@ -219,7 +219,7 @@
             <span>IT Team</span>
         </a>
 
-        <!-- 7. Stock Adjustment -->
+        <!-- 7. Stock Adjustment -->    
         <a href="{{ route('admin.stock-adjustment') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.stock-adjustment*') ? 'active font-semibold' : '' }}">
             <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>

@@ -79,7 +79,13 @@
                                 </div>
                                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                                     <a href="{{ route('admin.bulk-products.edit', $bp->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 text-[11px] font-medium">Edit</a>
-                                    <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST" onsubmit="return confirm('Delete this bulk product?');" class="inline">
+                                    <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST"
+                                        @if(!empty($usedInMap[$bp->id]))
+                                            onsubmit="openCannotDeleteModal({{ json_encode($bp->name) }}, {{ json_encode($usedInMap[$bp->id]) }}); return false;"
+                                        @else
+                                            onsubmit="return confirm('Delete this bulk product?');"
+                                        @endif
+                                        class="inline">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 text-[11px] font-medium cursor-pointer">Delete</button>
@@ -92,6 +98,12 @@
                     </div>
 
                     <div class="hidden md:block overflow-x-auto">
+                @if(session('error'))
+                    <div class="mb-4 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                        {{ session('error') }}
+                    </div>
+                    <script>alert(@json(session('error')));</script>
+                @endif
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     @forelse($bulkProducts as $index => $bp)
                         <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-4 hover:shadow-md transition-shadow">
@@ -131,7 +143,13 @@
                                 </span>
                                 <div class="flex items-center gap-1.5">
                                     <a href="{{ route('admin.bulk-products.edit', $bp->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium">Edit</a>
-                                    <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST" onsubmit="return confirm('Delete this bulk product?');" class="inline">
+                                    <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST"
+                                        @if(!empty($usedInMap[$bp->id]))
+                                            onsubmit="openCannotDeleteModal({{ json_encode($bp->name) }}, {{ json_encode($usedInMap[$bp->id]) }}); return false;"
+                                        @else
+                                            onsubmit="return confirm('Delete this bulk product?');"
+                                        @endif
+                                        class="inline">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 hover:bg-rose-50 text-[11px] font-medium cursor-pointer">Delete</button>
@@ -150,5 +168,44 @@
             </div>
         </main>
     </div>
+    <div id="cannotDeleteModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 overflow-hidden">
+            <div class="p-6 text-center space-y-3">
+                <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900">Cannot Delete Bulk Product</h3>
+                <p class="text-xs text-slate-600">
+                    <span id="cannotDeleteName" class="font-bold text-slate-900"></span> is currently used in:
+                </p>
+                <div id="cannotDeleteList" class="flex flex-wrap justify-center gap-1.5 pt-1"></div>
+                <p class="text-[11px] text-slate-400">Remove it from these products or disable it instead.</p>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-center">
+                <button type="button" onclick="closeCannotDeleteModal()" class="px-6 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold cursor-pointer">
+                    OK
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        function openCannotDeleteModal(name, products) {
+            document.getElementById('cannotDeleteName').textContent = '"' + name + '"';
+            const list = document.getElementById('cannotDeleteList');
+            list.innerHTML = '';
+            (products || []).forEach(p => {
+                const badge = document.createElement('span');
+                badge.className = 'px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold';
+                badge.textContent = p;
+                list.appendChild(badge);
+            });
+            document.getElementById('cannotDeleteModal').classList.remove('hidden');
+        }
+        function closeCannotDeleteModal() {
+            document.getElementById('cannotDeleteModal').classList.add('hidden');
+        }
+    </script>
 </body>
 </html>

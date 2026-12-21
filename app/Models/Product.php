@@ -29,6 +29,7 @@ class Product extends Model
         'sales_price',
         'sales_tax_type',
         'mrp',
+        'discount',
         'tax',
         'opening_stock',
         'total_liters',

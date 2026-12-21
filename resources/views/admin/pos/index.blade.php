@@ -263,6 +263,8 @@
                                 <div>
                                     <label class="block text-[10px] sm:text-[11px] font-semibold text-slate-600 mb-0.5 sm:mb-1">Mobile</label>
                                     <input type="text" id="posCustomerMobileInput" placeholder="Enter mobile number"
+                                        inputmode="numeric" pattern="[0-9]*" maxlength="15"
+                                        oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                                         class="w-full h-8 sm:h-10 px-2.5 sm:px-3.5 text-[11px] sm:text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
                                         autocomplete="off">
                                 </div>
@@ -270,8 +272,27 @@
                                     <label class="block text-[10px] sm:text-[11px] font-semibold text-slate-600 mb-0.5 sm:mb-1">Customer
                                         Name</label>
                                     <input type="text" id="posCustomerNameInput" placeholder="Enter customer name"
+                                        pattern="[A-Za-z\s]*"
+                                        oninput="this.value = this.value.replace(/[^A-Za-z\s]/g, '')"
                                         class="w-full h-8 sm:h-10 px-2.5 sm:px-3.5 text-[11px] sm:text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
                                         autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                    <input type="checkbox" id="posGiftHamperCheckbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="text-xs font-semibold text-slate-700">Gift Hamper</span>
+                                </label>
+                                <div class="flex items-center gap-2">
+                                    <select id="posCarryBagSelect" class="h-8 px-2.5 text-[11px] rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500">
+                                        @forelse($carryBags ?? [] as $bag)
+                                            <option value="{{ $bag->id }}" {{ $loop->first ? 'selected' : '' }}>{{ $bag->name }}</option>
+                                        @empty
+                                            <option value="">Carry Bag (None)</option>
+                                        @endforelse
+                                    </select>
+                                    <input type="number" id="posCarryBagQty" min="0" step="1" value="{{ (!empty($carryBags) && $carryBags->count() > 0) ? 1 : 0 }}" placeholder="Qty"
+                                        class="w-16 h-8 px-2 text-center text-[11px] rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
                                 </div>
                             </div>
                         </div>
@@ -509,10 +530,12 @@
                                     onclick="addProductToCart({{ $p['id'] }}, '{{ addslashes($p['name']) }}', {{ $p['sales_price'] }}, {{ $p['stock'] }}, '{{ $p['item_code'] }}')" @endif>
                                     <div>
                                         <div class="flex items-center justify-between mb-1.5 sm:mb-2">
-                                            <span
-                                                class="text-[9px] sm:text-[10px] font-bold {{ $p['stock'] > 5 ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50' }} px-1.5 sm:px-2 py-0.5 rounded">
-                                                {{ $p['stock'] }} In Stock
-                                            </span>
+                                            @if (!$hasVariants)
+                                                <span
+                                                    class="text-[9px] sm:text-[10px] font-bold {{ $p['stock'] > 5 ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50' }} px-1.5 sm:px-2 py-0.5 rounded">
+                                                    {{ $p['stock'] }} In Stock
+                                                </span>
+                                            @endif
                                             @if ($hasVariants)
                                                 <span
                                                     class="text-[9px] sm:text-[10px] font-bold text-blue-700 bg-blue-50 px-1.5 sm:px-2 py-0.5 rounded">{{ count($p['variants']) }}
@@ -649,9 +672,13 @@
                         class="w-full h-11 px-3.5 text-base font-bold rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500 bg-white text-slate-900 shadow-2xs">
                 </div>
 
-                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
+                <div class="hidden p-3 bg-slate-50 rounded-lg border border-slate-200 items-center justify-between">
                     <span class="font-semibold text-slate-600">Change Return:</span>
                     <span id="modalChangeAmount" class="font-extrabold text-sm text-emerald-600">Rs 0.00</span>
+                </div>
+
+                <div id="modalGiftHamperBadge" class="hidden px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-2">
+                    <span>Gift Hamper Selected</span>
                 </div>
 
                 <div>
@@ -714,7 +741,7 @@
                     <span>Cash Tendered:</span>
                     <span id="receiptModalPaid" class="font-medium text-slate-800">Rs 0.00</span>
                 </div>
-                <div class="flex justify-between text-emerald-600 font-semibold">
+                <div class="hidden justify-between text-emerald-600 font-semibold">
                     <span>Change Returned:</span>
                     <span id="receiptModalChange">Rs 0.00</span>
                 </div>
@@ -936,6 +963,25 @@
                 emptyNotice.classList.add('hidden');
                 payBtn.disabled = false;
 
+                // Apply atomizer discount only when paired with another non-atomizer product
+                const productsArr = @json($products);
+                const hasOtherProduct = cartItems.some(ci => {
+                    const prod = productsArr.find(p => p.id == ci.product_id || p.id == ci.id);
+                    return !prod || prod.product_type !== 'atomizer';
+                });
+                window.atomizerDiscountTotal = 0;
+                cartItems.forEach(ci => {
+                    const prod = productsArr.find(p => p.id == ci.product_id || p.id == ci.id);
+                    if (prod && prod.product_type === 'atomizer') {
+                        const base = parseFloat(prod.sales_price) || 0;
+                        const disc = parseFloat(prod.discount) || 0;
+                        ci.price = base;
+                        if (hasOtherProduct && disc > 0) {
+                            window.atomizerDiscountTotal += (base * disc / 100) * (parseFloat(ci.qty) || 1);
+                        }
+                    }
+                });
+
                 cartItems.forEach((item, index) => {
                     const subtotal = item.price * item.qty;
                     const tr = document.createElement('tr');
@@ -1065,7 +1111,7 @@
             const shippingCost = parseFloat(document.getElementById('posShippingCost').value) || 0;
 
             const taxAmount = (subtotal * taxPercent) / 100;
-            let discountAmount = (subtotal * discountPercent) / 100;
+            let discountAmount = (subtotal * discountPercent) / 100 + (window.atomizerDiscountTotal || 0);
 
             const offerSelect = document.getElementById('posOfferSelect');
             if (offerSelect && offerSelect.value) {
@@ -1266,6 +1312,14 @@
 
         // Checkout & Billing Generation
         function openCheckoutModal() {
+            const isGiftHamper = document.getElementById('posGiftHamperCheckbox')?.checked || false;
+            const totalQty = cartItems.reduce((sum, i) => sum + (parseInt(i.qty, 10) || 0), 0);
+            if (isGiftHamper && cartItems.length < 2 && totalQty < 2) {
+                alert('Please select more than 1 product for a Gift Hamper.');
+                return;
+            }
+            const hamperBadge = document.getElementById('modalGiftHamperBadge');
+            if (hamperBadge) hamperBadge.classList.toggle('hidden', !isGiftHamper);
             if (cartItems.length === 0) return;
             const totals = calculateCartTotals();
             document.getElementById('modalTotalPayable').textContent = 'Rs ' + totals.grandTotal.toLocaleString('en-US', {
@@ -1401,6 +1455,13 @@
         }
 
         async function submitPosSale() {
+            const isGiftHamper = document.getElementById('posGiftHamperCheckbox')?.checked || false;
+            const totalQty = cartItems.reduce((sum, i) => sum + (parseInt(i.qty, 10) || 0), 0);
+            if (isGiftHamper && cartItems.length < 2 && totalQty < 2) {
+                alert('Please select more than 1 perfume for a Gift Hamper.');
+                return;
+            }
+
             const btn = document.getElementById('btnSubmitPayment');
             btn.disabled = true;
             btn.innerHTML = '<span>Processing...</span>';
@@ -1424,6 +1485,9 @@
                 shipping_cost: totals.shippingCost,
                 paid_amount: parseFloat(document.getElementById('modalCashTendered').value) || totals.grandTotal,
                 notes: document.getElementById('modalSaleNotes').value || null,
+                is_gift_hamper: isGiftHamper ? 1 : 0,
+                carry_bag_id: document.getElementById('posCarryBagSelect')?.value || null,
+                carry_bag_qty: parseFloat(document.getElementById('posCarryBagQty')?.value) || 0,
                 items: cartItems.map(i => ({
                     product_id: i.id,
                     variant_index: i.variantIndex,
