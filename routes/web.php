@@ -468,12 +468,19 @@ Route::middleware('auth:store')->group(function () {
 
     Route::get('/store-stock', function () {
         $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
-        $stocks = \App\Models\StoreStock::with('bulkProduct')
+        $stocks = \App\Models\StoreStock::with('bulkProduct.unit')
             ->where('store_id', $store->id)
             ->orderByDesc('updated_at')
             ->paginate(15);
         return view('store.stock', compact('store', 'stocks'));
     })->name('store.stock');
+
+    Route::post('/store-stock/{id}/toggle-status', function ($id) {
+        $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
+        $stock = \App\Models\StoreStock::where('store_id', $store->id)->findOrFail($id);
+        $stock->update(['is_active' => !$stock->is_active]);
+        return back()->with('success', 'Stock status updated.');
+    })->name('store.stock.toggle-status');
 
     Route::get('/store-transferred-stock', function () {
         $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
@@ -486,7 +493,7 @@ Route::middleware('auth:store')->group(function () {
 
     Route::get('/store-transferred-stock/{id}', function ($id) {
         $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
-        $transfer = \App\Models\StockTransfer::with(['items.bulkProduct'])
+        $transfer = \App\Models\StockTransfer::with(['items.bulkProduct.unit'])
             ->where('store_id', $store->id)
             ->findOrFail($id);
         return view('store.transferred-stock-show', compact('store', 'transfer'));

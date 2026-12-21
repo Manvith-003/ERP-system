@@ -13,6 +13,8 @@
         .sidebar-item { color: #94a3b8; background-color: transparent; transition: all 0.15s ease-in-out; cursor: pointer; }
         .sidebar-item:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.06); }
         .sidebar-item.active { color: #ffffff; background: linear-gradient(90deg, #2563eb 0%, #1d4ed8 100%); box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3); }
+        .sidebar-subitem { color: #94a3b8; transition: all 0.15s ease-in-out; }
+        .sidebar-subitem:hover, .sidebar-subitem.active { color: #ffffff; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-full">
@@ -54,6 +56,7 @@
                                     <th class="py-3.5 px-5">Bulk Product</th>
                                     <th class="py-3.5 px-5 text-right">Transferred</th>
                                     <th class="py-3.5 px-5 text-right">Received</th>
+                                    <th class="py-3.5 px-5 text-right">Missing</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -66,9 +69,23 @@
                                                 <div class="text-[11px] text-slate-400 font-mono">SKU: {{ $item->bulkProduct->sku }}</div>
                                             @endif
                                         </td>
-                                        <td class="py-3.5 px-5 text-right font-semibold text-slate-700">{{ number_format((float) $item->quantity, 0) }} ml</td>
-                                        <td class="py-3.5 px-5 text-right font-bold {{ $item->received_quantity !== null ? 'text-emerald-700' : 'text-slate-400' }}">
-                                            {{ $item->received_quantity !== null ? number_format((float) $item->received_quantity, 0) . ' ml' : 'Pending' }}
+                                        @php
+                                            $unit = $item->bulkProduct?->unit?->short_name ?? 'ml';
+                                            $isMissing = $item->received_quantity !== null && (float) $item->received_quantity < (float) $item->quantity;
+                                            $missingQty = $isMissing ? ((float) $item->quantity - (float) $item->received_quantity) : 0;
+                                        @endphp
+                                        <td class="py-3.5 px-5 text-right font-semibold text-slate-700">{{ number_format((float) $item->quantity, 0) }} {{ $unit }}</td>
+                                        <td class="py-3.5 px-5 text-right font-bold {{ $isMissing ? 'text-rose-600' : ($item->received_quantity !== null ? 'text-emerald-700' : 'text-slate-400') }}">
+                                            {{ $item->received_quantity !== null ? number_format((float) $item->received_quantity, 0) . ' ' . $unit : 'Pending' }}
+                                        </td>
+                                        <td class="py-3.5 px-5 text-right font-bold">
+                                            @if($isMissing)
+                                                <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[11px]">
+                                                    -{{ number_format($missingQty, 0) }} {{ $unit }} Missing
+                                                </span>
+                                            @else
+                                                <span class="text-slate-300">—</span>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach

@@ -40,15 +40,42 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     @forelse($stocks as $stock)
-                        <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-3 hover:shadow-md transition-shadow">
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-900">{{ $stock->bulkProduct->name ?? '—' }}</h3>
-                                <p class="text-[11px] text-slate-400 font-mono mt-0.5">SKU: {{ $stock->bulkProduct->sku ?? '—' }}</p>
+                        @php
+                            $bp = $stock->bulkProduct;
+                            $unitShort = $bp?->unit?->short_name;
+                            $qtyFormatted = rtrim(rtrim(number_format((float) $stock->quantity, 2), '0'), '.');
+                            $isEnabled = (bool) ($stock->is_active ?? true);
+                        @endphp
+                        <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-4 hover:shadow-md transition-shadow">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">{{ $bp->name ?? '—' }}</h3>
+                                    <p class="text-[11px] text-slate-400 font-mono mt-0.5">SKU: {{ $bp->sku ?? '—' }}</p>
+                                </div>
+                                <form action="{{ route('store.stock.toggle-status', $stock->id) }}" method="POST" class="inline-flex items-center">
+                                    @csrf
+                                    <button type="submit" title="{{ $isEnabled ? 'Click to Disable' : 'Click to Enable' }}" class="inline-flex items-center gap-1.5 cursor-pointer focus:outline-none">
+                                        <span class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 {{ $isEnabled ? 'bg-emerald-500' : 'bg-slate-300' }}">
+                                            <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 {{ $isEnabled ? 'translate-x-4.5' : 'translate-x-0.5' }}"></span>
+                                        </span>
+                                    </button>
+                                </form>
                             </div>
-                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Available</span>
-                                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
-                                    {{ number_format((float) $stock->quantity, 0) }} ml
+
+                            <div>
+                                <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Remaining</div>
+                                <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold {{ $stock->quantity > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600' }}">
+                                    @if($unitShort && strtolower($unitShort) !== 'ml')
+                                        {{ $qtyFormatted }} {{ $unitShort }}
+                                    @else
+                                        {{ $qtyFormatted }} ml ({{ number_format((float) $stock->quantity / 1000, 2) }} L)
+                                    @endif
+                                </span>
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-semibold {{ $isEnabled ? 'text-emerald-700' : 'text-slate-400' }}">
+                                    {{ $isEnabled ? 'Enabled' : 'Disabled' }}
                                 </span>
                             </div>
                         </div>

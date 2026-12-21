@@ -42,7 +42,7 @@ class BulkProductController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'sku' => 'required|string|max:100|unique:bulk_products,sku',
-            'type' => 'required|in:essence,solvent,items',
+            'type' => 'required|in:essence,solvent,items,atomizer',
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
@@ -85,7 +85,7 @@ class BulkProductController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'sku' => 'required|string|max:100|unique:bulk_products,sku,' . $bulkProduct->id,
-            'type' => 'required|in:essence,solvent,items',
+            'type' => 'required|in:essence,solvent,items,atomizer',
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',

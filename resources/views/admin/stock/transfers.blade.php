@@ -100,17 +100,17 @@
                         @endif
                     </form>
 
-                    <!-- Add New Transfer Button (Directly below filters, aligned left) -->
+                    <!-- Transfer Stock Button -->
                     <div>
                         <a 
                             href="{{ route('admin.stock-transfer.create') }}" 
                             id="btnAddNewTransfer"
-                            class="inline-flex items-center gap-1.5 px-4 py-2 h-9 rounded-md bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer shrink-0"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 h-9 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold transition-colors shadow-xs cursor-pointer shrink-0"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
                             </svg>
-                            <span>Add New Transfer</span>
+                            <span>Transfer Stock</span>
                         </a>
                     </div>
                 </div>
@@ -140,9 +140,6 @@
                             <!-- Blue Table Header matching POS System -->
                             <thead>
                                 <tr class="bg-[#3b66c4] text-white uppercase text-[11px] font-semibold tracking-wider select-none">
-                                    <th class="py-3 px-4 w-10 text-center">
-                                        <input type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer">
-                                    </th>
                                     <th class="py-3 px-4 min-w-[150px]">Invoice Number</th>
                                     <th class="py-3 px-4 min-w-[150px]">Stock Transfer Date</th>
                                     <th class="py-3 px-4 min-w-[160px]">Stock Transfer Status</th>
@@ -153,9 +150,6 @@
                             <tbody class="divide-y divide-slate-100 text-slate-700">
                                 @forelse($transfers as $transfer)
                                 <tr class="hover:bg-slate-50/80 transition-colors">
-                                    <td class="py-4 px-4 text-center">
-                                        <input type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer">
-                                    </td>
                                     <td class="py-4 px-4 font-mono font-bold text-blue-600">
                                         {{ $transfer->invoice_number }}
                                     </td>
@@ -163,13 +157,21 @@
                                         {{ $transfer->transfer_date ? $transfer->transfer_date->format('d-m-Y h:i a') : '-' }}
                                     </td>
                                     <td class="py-4 px-4">
-                                        @if($transfer->status === 'completed')
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Completed</span>
-                                        @elseif($transfer->status === 'in_transit')
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">In Transit</span>
-                                        @else
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">Pending</span>
-                                        @endif
+                                        @php
+                                            $hasMissing = $transfer->items->contains(fn ($i) => $i->received_quantity !== null && (float) $i->received_quantity < (float) $i->quantity);
+                                        @endphp
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            @if($transfer->status === 'completed')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Completed</span>
+                                            @elseif($transfer->status === 'in_transit')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">In Transit</span>
+                                            @else
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">Pending</span>
+                                            @endif
+                                            @if($hasMissing)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200">Missing Stock</span>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td class="py-4 px-4 text-center font-bold text-slate-800">
                                         {{ $transfer->items->count() }}

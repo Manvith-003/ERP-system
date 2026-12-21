@@ -37,14 +37,14 @@ class StockTransferController extends Controller
 
     public function show($id)
     {
-        $transfer = StockTransfer::with(['store', 'items.bulkProduct', 'items.product'])->findOrFail($id);
+        $transfer = StockTransfer::with(['store', 'items.bulkProduct.unit', 'items.product'])->findOrFail($id);
 
         return view('admin.stock.transfer-show', compact('transfer'));
     }
 
     public function create()
     {
-        $bulkProducts = BulkProduct::where('status', true)->orderBy('name')->get();
+        $bulkProducts = BulkProduct::with('unit')->where('status', true)->orderBy('name')->get();
         $stores = Store::where('is_active', true)->orderBy('name')->get();
         $nextInvoice = 'ST-' . strtoupper(uniqid());
 

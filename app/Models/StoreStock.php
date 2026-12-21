@@ -13,6 +13,11 @@ class StoreStock extends Model
         'store_id',
         'bulk_product_id',
         'quantity',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
     ];
 
     public function store()

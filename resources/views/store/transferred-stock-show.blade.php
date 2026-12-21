@@ -57,7 +57,7 @@
                                     <th class="py-3.5 px-5 w-16">SL</th>
                                     <th class="py-3.5 px-5">Bulk Product</th>
                                     <th class="py-3.5 px-5 text-right">Transferred Qty</th>
-                                    <th class="py-3.5 px-5 text-right">Amount Received (ml)</th>
+                                    <th class="py-3.5 px-5 text-right">Amount Received</th>
                                     <th class="py-3.5 px-5 text-right">Action</th>
                                 </tr>
                             </thead>
@@ -79,7 +79,10 @@
                                                 @endif
                                             </div>
                                         </td>
-                                        <td class="py-3.5 px-5 text-right font-semibold text-slate-700">{{ number_format((float) $item->quantity, 0) }} ml</td>
+                                        @php
+                                            $unit = $item->bulkProduct?->unit?->short_name ?? 'ml';
+                                        @endphp
+                                        <td class="py-3.5 px-5 text-right font-semibold text-slate-700">{{ number_format((float) $item->quantity, 0) }} {{ $unit }}</td>
                                         @if($item->received_quantity === null)
                                             <td colspan="2" class="py-3.5 px-5 text-right">
                                                 <form method="POST" action="{{ route('store.transferred-stock.item.accept', $item->id) }}" class="inline-flex items-center justify-end gap-2">
@@ -100,7 +103,7 @@
                                                 </form>
                                             </td>
                                         @else
-                                            <td class="py-3.5 px-5 text-right font-bold text-emerald-700">{{ number_format((float) $item->received_quantity, 0) }} ml</td>
+                                            <td class="py-3.5 px-5 text-right font-bold text-emerald-700">{{ number_format((float) $item->received_quantity, 0) }} {{ $unit }}</td>
                                             <td class="py-3.5 px-5 text-right">
                                                 <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">Accepted</span>
                                             </td>

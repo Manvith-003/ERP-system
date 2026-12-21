@@ -448,8 +448,43 @@ class PosController extends Controller
 
     private function deductBulkStock(int $bulkId, float $mlToDeduct, string $productName, string $label): void
     {
+        if ($mlToDeduct <= 0) {
+            return;
+        }
+
+        if (auth('store')->check()) {
+            $storeId = auth('store')->id();
+            $storeStock = \App\Models\StoreStock::lockForUpdate()
+                ->where('store_id', $storeId)
+                ->where('bulk_product_id', $bulkId)
+                ->first();
+
+            if (!$storeStock) {
+                return;
+            }
+
+            $before = (float) $storeStock->quantity;
+            $after = max(0, $before - $mlToDeduct);
+            $storeStock->update(['quantity' => $after]);
+
+            $bulk = BulkProduct::with('unit')->find($bulkId);
+            StockHistory::create([
+                'type' => 'bulk',
+                'reference_id' => $bulkId,
+                'item_name' => $bulk?->name ?? "Bulk #{$bulkId}",
+                'action' => 'subtract',
+                'quantity' => $mlToDeduct,
+                'unit' => $bulk?->unit?->short_name ?? 'ml',
+                'before_stock' => $before,
+                'after_stock' => $after,
+                'notes' => "Store POS Sale ({$label}): {$productName}",
+            ]);
+
+            return;
+        }
+
         $bulk = BulkProduct::lockForUpdate()->find($bulkId);
-        if (!$bulk || $mlToDeduct <= 0) {
+        if (!$bulk) {
             return;
         }
 

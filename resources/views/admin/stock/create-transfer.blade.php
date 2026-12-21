@@ -169,7 +169,7 @@
                                                     <div class="text-[11px] text-slate-400 font-mono">SKU: {{ $bp->sku }}</div>
                                                 </div>
                                                 <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
-                                                    {{ number_format((float) $bp->remaining_ml, 0) }} ml
+                                                    {{ number_format((float) $bp->remaining_ml, 0) }} {{ $bp->unit?->short_name ?? 'ml' }}
                                                 </span>
                                             </button>
                                         @endforeach
@@ -180,7 +180,7 @@
                         <select id="productQuickSelect" class="hidden">
                             <option value="">Select bulk product to add...</option>
                             @foreach($bulkProducts as $bp)
-                                <option value="{{ $bp->id }}" data-name="{{ $bp->name }}" data-sku="{{ $bp->sku }}" data-price="0" data-stock="{{ (float) $bp->remaining_ml }}">{{ $bp->name }}</option>
+                                <option value="{{ $bp->id }}" data-name="{{ $bp->name }}" data-sku="{{ $bp->sku }}" data-price="0" data-stock="{{ (float) $bp->remaining_ml }}" data-unit="{{ $bp->unit?->short_name ?? 'ml' }}">{{ $bp->name }}</option>
                             @endforeach
                         </select>
                         <script>
@@ -204,7 +204,9 @@
 
                                 document.getElementById('qtyModalTitle').textContent = opt.dataset.name;
                                 document.getElementById('qtyModalSku').textContent = 'SKU: ' + opt.dataset.sku;
-                                document.getElementById('qtyModalAvailable').textContent = Number(opt.dataset.stock).toLocaleString() + ' ml';
+                                const unit = opt.dataset.unit || 'ml';
+                                document.getElementById('qtyModalAvailable').textContent = Number(opt.dataset.stock).toLocaleString() + ' ' + unit;
+                                document.getElementById('qtyModalLabel').textContent = 'Quantity to Transfer (' + unit + ')';
                                 const qtyInput = document.getElementById('qtyModalInput');
                                 qtyInput.value = 1;
                                 qtyInput.max = opt.dataset.stock;
@@ -222,8 +224,9 @@
                                 const qty = parseFloat(document.getElementById('qtyModalInput').value) || 0;
                                 const err = document.getElementById('qtyModalError');
 
-                                if (qty <= 0 || qty > max) {
-                                    err.textContent = qty <= 0 ? 'Enter a quantity greater than 0.' : `Cannot transfer more than ${max} ml available.`;
+                                    if (qty <= 0 || qty > max) {
+                                    const unit = opt.dataset.unit || 'ml';
+                                    err.textContent = qty <= 0 ? 'Enter a quantity greater than 0.' : `Cannot transfer more than ${max} ${unit} available.`;
                                     err.classList.remove('hidden');
                                     return;
                                 }
@@ -262,7 +265,7 @@
                                         <span id="qtyModalAvailable" class="font-extrabold text-emerald-700">0 ml</span>
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Quantity to Transfer (ml)</label>
+                                        <label id="qtyModalLabel" class="block text-xs font-semibold text-slate-700 mb-1.5">Quantity to Transfer</label>
                                         <input type="number" id="qtyModalInput" min="1" step="1" value="1" class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500">
                                         <p id="qtyModalError" class="hidden text-[11px] text-rose-600 font-semibold mt-1.5"></p>
                                     </div>
