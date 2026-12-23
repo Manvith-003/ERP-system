@@ -35,11 +35,11 @@
     </style>
 </head>
 
-<body class="bg-slate-50 text-slate-900 min-h-full">
-    <div class="min-h-screen flex">
+<body class="bg-slate-50 text-slate-900">
+    <div class="h-screen overflow-hidden flex">
         @include('admin.sidebar')
 
-        <main class="flex-1 min-w-0 flex flex-col">
+        <main class="flex-1 min-w-0 flex flex-col overflow-y-auto">
             <div class="p-6 max-w-7xl w-full mx-auto space-y-5">
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div class="flex items-center gap-3">

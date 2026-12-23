@@ -1,3 +1,30 @@
+<style>
+    .sidebar-subitem {
+        color: #94a3b8;
+        background-color: transparent;
+        transition: all 0.15s ease-in-out;
+    }
+
+    .sidebar-subitem:hover {
+        color: #ffffff !important;
+        background-color: rgba(255, 255, 255, 0.07) !important;
+    }
+
+    .sidebar-subitem:hover svg {
+        color: #ffffff !important;
+    }
+
+    .sidebar-subitem.active {
+        background-color: #2563eb !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+    }
+
+    .sidebar-subitem.active svg {
+        color: #ffffff !important;
+    }
+</style>
+
 <!-- Mobile Menu Toggle Button -->
 <button id="adminMobileMenuBtn" type="button" onclick="toggleAdminSidebar()" class="lg:hidden fixed top-3 left-3 z-30 p-2 rounded-lg bg-[#071322] text-white border border-slate-700/80 shadow-md hover:bg-slate-800 cursor-pointer" aria-label="Open Menu">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -251,6 +278,7 @@
             <span>Coupons</span>
         </a>
 
+        {{-- Hidden: Cash & Bank & Expenses
         <!-- 9. Cash & Bank -->
         <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl">
             <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -283,6 +311,7 @@
                 </a>
             </div>
         </div>
+        --}}
 
         <!-- 11. Stores -->
         <a href="{{ route('admin.stores.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->is('admin/staff*') ? 'active' : '' }}">
@@ -304,6 +333,7 @@
             <span>Customers</span>
         </a>
 
+        {{-- Hidden: Reports
         <!-- 12. Reports (Dropdown) -->
         <div class="menu-item" data-menu="reports">
             <button type="button" class="sidebar-item menu-toggle w-full flex items-center justify-between px-3 py-2.5 rounded-xl {{ request()->is('admin/reports*') ? 'text-white' : '' }}">
@@ -365,6 +395,7 @@
                 </a>
             </div>
         </div>
+        --}}
 
         {{-- Hidden for now: Online Orders & HRM
         <!-- 13. Online Orders -->

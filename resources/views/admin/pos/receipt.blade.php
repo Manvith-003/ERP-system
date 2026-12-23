@@ -92,11 +92,15 @@
         table.items-table thead th.num,
         table.items-table tbody td.num {
             text-align: right;
+            padding-left: 8px;
+            white-space: nowrap;
         }
 
         table.items-table thead th.qty,
         table.items-table tbody td.qty {
             text-align: center;
+            padding-left: 8px;
+            white-space: nowrap;
         }
 
         table.items-table tbody td {
