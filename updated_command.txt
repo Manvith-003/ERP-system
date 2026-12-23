@@ -1,0 +1,6 @@
+php artisan tinker --execute="DB::table('migrations')->insert(['migration' => '2026_12_10_100726_create_coupons_table', 'batch' => 13]);"
+php artisan tinker --execute="DB::table('migrations')->insert(['migration' => '2026_12_10_101308_add_max_purchase_to_coupons_table', 'batch' => 13]);"
+php artisan tinker --execute="DB::table('migrations')->insert(['migration' => '2026_12_11_000001_add_type_to_bulk_products_table', 'batch' => 13]);"
+php artisan tinker --execute="DB::table('migrations')->insert(['migration' => '2026_12_11_000002_add_is_it_team_to_admins_table', 'batch' => 13]);"
+php artisan tinker --execute="DB::table('migrations')->insert(['migration' => '2026_12_15_000001_create_pos_customers_table', 'batch' => 14]);"
+php artisan migrate
