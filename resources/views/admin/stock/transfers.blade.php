@@ -73,7 +73,7 @@
                 </div>
 
                 <!-- Filters & Action Buttons (Below Title) -->
-                <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <!-- Filters Row: Search & Date Picker -->
                     <form method="GET" action="{{ route('admin.stock-transfer') }}" class="flex flex-wrap items-center gap-2.5">
                         <!-- Search by Invoice Number -->
@@ -115,7 +115,7 @@
                     </div>
                 </div>
 
-                <!-- Tabs: Transferred vs Received -->
+                <!-- Tabs: Transferred -->
                 <div class="flex items-center gap-6 border-b border-slate-200">
                     <button 
                         type="button" 
@@ -123,13 +123,6 @@
                         class="transfer-tab active pb-3 text-sm flex items-center gap-2"
                     >
                         <span>Transferred</span>
-                    </button>
-                    <button 
-                        type="button" 
-                        onclick="switchTransferTab('received', this)" 
-                        class="transfer-tab pb-3 text-sm flex items-center gap-2"
-                    >
-                        <span>Received</span>
                     </button>
                 </div>
 

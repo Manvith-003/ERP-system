@@ -347,12 +347,18 @@ Route::name('admin.')->group(function () {
             Route::delete('/{id}', [\App\Http\Controllers\Admin\CouponController::class, 'destroy'])->name('destroy');
         });
 
+        Route::get('/performance', [\App\Http\Controllers\Admin\PerformanceController::class, 'index'])->name('performance');
+
         // Sales Persons (No login)
         Route::prefix('sales-persons')->name('sales-persons.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\SalesPersonController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Admin\SalesPersonController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\Admin\SalesPersonController::class, 'store'])->name('store');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\SalesPersonController::class, 'show'])->name('show');
+            Route::get('/{id}/edit', [\App\Http\Controllers\Admin\SalesPersonController::class, 'edit'])->name('edit');
             Route::put('/{id}', [\App\Http\Controllers\Admin\SalesPersonController::class, 'update'])->name('update');
             Route::post('/{id}/toggle-status', [\App\Http\Controllers\Admin\SalesPersonController::class, 'toggleStatus'])->name('toggle-status');
+            Route::post('/{id}/assign-store', [\App\Http\Controllers\Admin\SalesPersonController::class, 'assignStore'])->name('assign-store');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\SalesPersonController::class, 'destroy'])->name('destroy');
         });
 
@@ -463,7 +469,7 @@ Route::name('admin.')->group(function () {
 // Store Panel Dashboard
 Route::middleware('auth:store')->group(function () {
     Route::get('/store-dashboard', function () {
-        return redirect()->route('admin.dashboard');
+        return redirect()->route('admin.pos');
     })->name('store.dashboard');
 
     Route::get('/store-stock', function () {

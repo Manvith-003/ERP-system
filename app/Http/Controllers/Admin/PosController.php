@@ -103,10 +103,17 @@ class PosController extends Controller
             ->whereColumn('used_coupons', '<', 'total_coupons')
             ->orderBy('discount_percentage', 'desc')
             ->get();
-        $salesPersons = \App\Models\SalesPerson::orderBy('name')->get();
+        $salesPersonsQuery = \App\Models\SalesPerson::where('status', true)->orderBy('name');
+        if (auth('store')->check()) {
+            $salesPersonsQuery->where('store_id', auth('store')->id());
+        }
+        $salesPersons = $salesPersonsQuery->get();
         $carryBags = BulkProduct::with('unit')->where('status', true)->where('type', 'carry_bag')->orderBy('name')->get();
+        $bulkSolvents = BulkProduct::with('unit')->where('status', true)->where('type', 'solvent')->orderBy('name')->get();
+        $bulkEssences = BulkProduct::with('unit')->where('status', true)->whereIn('type', ['essence', 'oil'])->orderBy('name')->get();
+        $bulkItemsList = BulkProduct::with('unit')->where('status', true)->where('type', 'items')->orderBy('name')->get();
 
-        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers', 'coupons', 'salesPersons', 'carryBags'));
+        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers', 'coupons', 'salesPersons', 'carryBags', 'bulkSolvents', 'bulkEssences', 'bulkItemsList', 'bulkRemainingMap'));
     }
 
     public function store(Request $request)
@@ -118,7 +125,14 @@ class PosController extends Controller
             'customer_mobile' => 'nullable|string|max:30',
             'sales_person_id' => 'nullable|integer',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => 'nullable|exists:products,id',
+            'items.*.is_custom' => 'nullable|boolean',
+            'items.*.custom_name' => 'nullable|string|max:255',
+            'items.*.custom_price' => 'nullable|numeric|min:0',
+            'items.*.solvent_id' => 'nullable|exists:bulk_products,id',
+            'items.*.solvent_ml' => 'nullable|numeric|min:0',
+            'items.*.essences' => 'nullable|array',
+            'items.*.bulk_items' => 'nullable|array',
             'items.*.quantity' => 'required|integer|min:1',
             'items.*.variant_index' => 'nullable|integer|min:0',
             'tax_rate' => 'nullable|numeric|min:0',
@@ -163,10 +177,68 @@ class PosController extends Controller
 
             $subtotalSum = 0;
             $itemsData = [];
+            $customSummaryLines = [];
 
             foreach ($validated['items'] as $item) {
-                $product = Product::findOrFail($item['product_id']);
                 $qty = (int) $item['quantity'];
+
+                if (!empty($item['is_custom'])) {
+                    $cName = trim($item['custom_name'] ?? 'Custom Perfume');
+                    $cPrice = (float) ($item['custom_price'] ?? 0);
+                    $rowSubtotal = $cPrice * $qty;
+                    $subtotalSum += $rowSubtotal;
+
+                    $itemsData[] = [
+                        'product_id' => null,
+                        'product_name' => $cName,
+                        'item_code' => 'CUSTOM',
+                        'quantity' => $qty,
+                        'unit_price' => $cPrice,
+                        'subtotal' => $rowSubtotal,
+                    ];
+
+                    $parts = [];
+                    if (!empty($item['solvent_id']) && (float) ($item['solvent_ml'] ?? 0) > 0) {
+                        $sol = BulkProduct::with('unit')->find((int) $item['solvent_id']);
+                        $solUnit = $sol?->unit?->short_name ?? 'ml';
+                        $parts[] = ($sol?->name ?? 'Solvent') . ': ' . ((float) $item['solvent_ml'] * $qty) . ' ' . $solUnit;
+                        $this->deductBulkStock((int) $item['solvent_id'], (float) $item['solvent_ml'] * $qty, $cName, 'Custom Solvent');
+                    }
+
+                    if (!empty($item['essences']) && is_array($item['essences'])) {
+                        foreach ($item['essences'] as $ess) {
+                            $essId = (int) ($ess['bulk_id'] ?? 0);
+                            $essMl = (float) ($ess['ml'] ?? 0);
+                            if ($essId > 0 && $essMl > 0) {
+                                $eb = BulkProduct::with('unit')->find($essId);
+                                $ebUnit = $eb?->unit?->short_name ?? 'ml';
+                                $parts[] = ($eb?->name ?? 'Essence') . ': ' . ($essMl * $qty) . ' ' . $ebUnit;
+                                $this->deductBulkStock($essId, $essMl * $qty, $cName, 'Custom Essence');
+                            }
+                        }
+                    }
+
+                    if (!empty($item['bulk_items']) && is_array($item['bulk_items'])) {
+                        foreach ($item['bulk_items'] as $bi) {
+                            $biId = (int) ($bi['bulk_id'] ?? 0);
+                            $biQty = (float) ($bi['qty'] ?? 0);
+                            if ($biId > 0 && $biQty > 0) {
+                                $bb = BulkProduct::with('unit')->find($biId);
+                                $bbUnit = $bb?->unit?->short_name ?? 'pc';
+                                $parts[] = ($bb?->name ?? 'Item') . ': ' . ($biQty * $qty) . ' ' . $bbUnit;
+                                $this->deductBulkStock($biId, $biQty * $qty, $cName, 'Custom Item');
+                            }
+                        }
+                    }
+
+                    if (!empty($parts)) {
+                        $customSummaryLines[] = $cName . ' => ' . implode(', ', $parts);
+                    }
+
+                    continue;
+                }
+
+                $product = Product::findOrFail($item['product_id']);
                 $vIdx = isset($item['variant_index']) ? (int) $item['variant_index'] : null;
 
                 if ($vIdx !== null && $product->product_type === 'variant' && is_array($product->variants) && isset($product->variants[$vIdx])) {
@@ -210,11 +282,16 @@ class PosController extends Controller
                         'subtotal' => $rowSubtotal,
                     ];
 
+                    $vParts = [];
                     if ($vIsBulk) {
                         if (!empty($v['oil_bulk_id']) && (float) ($v['oil_ml_per_unit'] ?? 0) > 0) {
+                            $ob = BulkProduct::with('unit')->find($v['oil_bulk_id']);
+                            $vParts[] = ($ob?->name ?? 'Solvent') . ': ' . ((float) $v['oil_ml_per_unit'] * $qty) . ' ' . ($ob?->unit?->short_name ?? 'ml');
                             $this->deductBulkStock($v['oil_bulk_id'], (float) $v['oil_ml_per_unit'] * $qty, $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')', 'Solvent');
                         }
                         if (!empty($v['essence_bulk_id']) && (float) ($v['essence_ml_per_unit'] ?? 0) > 0) {
+                            $eb = BulkProduct::with('unit')->find($v['essence_bulk_id']);
+                            $vParts[] = ($eb?->name ?? 'Essence') . ': ' . ((float) $v['essence_ml_per_unit'] * $qty) . ' ' . ($eb?->unit?->short_name ?? 'ml');
                             $this->deductBulkStock($v['essence_bulk_id'], (float) $v['essence_ml_per_unit'] * $qty, $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')', 'Essence');
                         }
                     } else {
@@ -235,9 +312,15 @@ class PosController extends Controller
                             $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (!empty($bItem['selected']) ? (int) $bKey : 0);
                             $bQty = isset($bItem['qty']) ? (float) $bItem['qty'] : 0;
                             if ($bpId > 0 && $bQty > 0) {
+                                $bb = BulkProduct::with('unit')->find($bpId);
+                                $vParts[] = ($bb?->name ?? 'Item') . ': ' . ($bQty * $qty) . ' ' . ($bb?->unit?->short_name ?? 'pc');
                                 $this->deductBulkStock($bpId, $bQty * $qty, $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')', 'Item');
                             }
                         }
+                    }
+
+                    if (!empty($vParts)) {
+                        $customSummaryLines[] = $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ') => ' . implode(', ', $vParts);
                     }
                 } else {
                     $isBulkRecipe = (bool) ($product->oil_bulk_id || $product->essence_bulk_id);
@@ -297,13 +380,20 @@ class PosController extends Controller
                     }
 
                     // Deduct from linked Bulk stock on POS sale
+                    $stdParts = [];
                     if ($product->oil_bulk_id && (float) $product->oil_ml_per_unit > 0) {
+                        $ob = BulkProduct::with('unit')->find($product->oil_bulk_id);
+                        $stdParts[] = ($ob?->name ?? 'Solvent') . ': ' . ((float) $product->oil_ml_per_unit * $qty) . ' ' . ($ob?->unit?->short_name ?? 'ml');
                         $this->deductBulkStock($product->oil_bulk_id, (float) $product->oil_ml_per_unit * $qty, $product->name, 'Oil');
                     }
                     if ($product->essence_bulk_id && (float) $product->essence_ml_per_unit > 0) {
+                        $eb = BulkProduct::with('unit')->find($product->essence_bulk_id);
+                        $stdParts[] = ($eb?->name ?? 'Essence') . ': ' . ((float) $product->essence_ml_per_unit * $qty) . ' ' . ($eb?->unit?->short_name ?? 'ml');
                         $this->deductBulkStock($product->essence_bulk_id, (float) $product->essence_ml_per_unit * $qty, $product->name, 'Essence');
                     } elseif (!$product->oil_bulk_id && $product->bulk_product_id && (float) $product->ml_per_unit > 0) {
                         if ($product->product_type === 'atomizer') {
+                            $ab = BulkProduct::with('unit')->find($product->bulk_product_id);
+                            $stdParts[] = ($ab?->name ?? 'Atomizer') . ': ' . ((float) $product->ml_per_unit * $qty) . ' ' . ($ab?->unit?->short_name ?? 'ml');
                             $this->deductBulkStock($product->bulk_product_id, (float) $product->ml_per_unit * $qty, $product->name, 'Atomizer');
                         } else {
                             $bulk = BulkProduct::lockForUpdate()->find($product->bulk_product_id);
@@ -318,9 +408,15 @@ class PosController extends Controller
                             $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (!empty($bItem['selected']) ? (int) $bKey : 0);
                             $bQty = isset($bItem['qty']) ? (float) $bItem['qty'] : 0;
                             if ($bpId > 0 && $bQty > 0) {
+                                $bb = BulkProduct::with('unit')->find($bpId);
+                                $stdParts[] = ($bb?->name ?? 'Item') . ': ' . ($bQty * $qty) . ' ' . ($bb?->unit?->short_name ?? 'pc');
                                 $this->deductBulkStock($bpId, $bQty * $qty, $product->name, 'Item');
                             }
                         }
+                    }
+
+                    if (!empty($stdParts)) {
+                        $customSummaryLines[] = $product->name . ' => ' . implode(', ', $stdParts);
                     }
                 }
             }
@@ -425,9 +521,11 @@ class PosController extends Controller
                 'payment_details' => $paymentDetails,
                 'payment_status' => $paidAmount >= $grandTotal ? 'paid' : 'partial',
                 'status' => 'completed',
-                'notes' => $request->boolean('is_gift_hamper')
-                    ? trim('[GIFT_HAMPER] ' . ($validated['notes'] ?? ''))
-                    : ($validated['notes'] ?? null),
+                'notes' => trim(
+                    ($request->boolean('is_gift_hamper') ? '[GIFT_HAMPER] ' : '') .
+                    ($validated['notes'] ?? '') .
+                    (!empty($customSummaryLines) ? ' [CUSTOM_DETAILS]' . implode(' | ', $customSummaryLines) . '[/CUSTOM_DETAILS]' : '')
+                ) ?: null,
             ]);
 
             foreach ($itemsData as $itemRow) {

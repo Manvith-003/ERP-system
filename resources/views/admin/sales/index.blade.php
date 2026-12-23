@@ -41,18 +41,35 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('admin.sales.index') }}" class="flex items-center gap-2">
+        @php
+            $showRecordsDefault = request()->anyFilled(['page', 'search', 'start_date', 'end_date']);
+        @endphp
+        <form id="salesRecordsFilterForm" method="GET" action="{{ route('admin.sales.index') }}" class="{{ $showRecordsDefault ? 'flex' : 'hidden' }} flex-wrap items-center gap-2">
             <input
                 type="text"
                 name="search"
                 value="{{ request('search') }}"
                 placeholder="Invoice #, Customer, or Mobile..."
-                class="h-9 px-3 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-blue-500 w-56"
+                class="h-9 px-3 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-blue-500 w-52"
+            >
+            <input
+                type="date"
+                name="start_date"
+                value="{{ request('start_date') }}"
+                title="From Date"
+                class="h-9 px-3 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-blue-500"
+            >
+            <input
+                type="date"
+                name="end_date"
+                value="{{ request('end_date') }}"
+                title="To Date"
+                class="h-9 px-3 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:border-blue-500"
             >
             <button type="submit" class="h-9 px-3.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors cursor-pointer">
-                Search
+                Filter
             </button>
-            @if(request('search'))
+            @if(request()->anyFilled(['search', 'start_date', 'end_date']))
                 <a href="{{ route('admin.sales.index') }}" class="h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold flex items-center">
                     Clear
                 </a>
@@ -60,6 +77,17 @@
         </form>
     </div>
 
+    <!-- Tabs: Sales Analytics & Sales Records -->
+    <div class="flex items-center gap-6 border-b border-slate-200">
+        <button type="button" id="tabSalesAnalyticsBtn" onclick="switchSalesTab('analytics')" class="pb-3 text-xs {{ !$showRecordsDefault ? 'font-bold border-b-2 border-[#2563eb] text-[#2563eb]' : 'font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800' }} cursor-pointer">
+            Sales Analytics
+        </button>
+        <button type="button" id="tabSalesRecordsBtn" onclick="switchSalesTab('records')" class="pb-3 text-xs {{ $showRecordsDefault ? 'font-bold border-b-2 border-[#2563eb] text-[#2563eb]' : 'font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800' }} cursor-pointer">
+            Sales Records
+        </button>
+    </div>
+
+    <div id="salesRecordsTab" class="{{ $showRecordsDefault ? '' : 'hidden' }}">
     <!-- Sales Table -->
     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
         <div class="overflow-x-auto">
@@ -144,6 +172,210 @@
     </div>
 </div>
 
+    </div>
+
+    <!-- Sales Analytics Tab -->
+    <div id="salesAnalyticsTab" class="{{ $showRecordsDefault ? 'hidden' : '' }} space-y-5">
+        <div class="flex flex-wrap items-center justify-end gap-1.5">
+            @foreach([
+                'today' => 'Today',
+                'yesterday' => 'Yesterday',
+                'last_7_days' => 'Last 7 Days',
+                'this_month' => 'This Month',
+                'this_year' => 'This Year',
+            ] as $key => $label)
+                <a href="{{ route('admin.sales.index', ['range' => $key]) }}"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors {{ ($range ?? 'this_year') === $key ? 'bg-[#0ea5e9] text-white border-[#0ea5e9]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+                    {{ $label }}
+                </a>
+            @endforeach
+        </div>
+        @php
+            $topBest = $bestSelling->first();
+            $topSlow = $slowMoving->first();
+            $topProfit = $mostProfitable->first();
+        @endphp
+        <!-- Dashboard-Style KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-[#f4fcf6] rounded-2xl p-4 border border-[#dcf3e2] shadow-xs flex flex-col justify-between">
+                <div class="flex items-start justify-between gap-2">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Best-Selling</span>
+                    <div class="h-8 w-8 rounded-xl bg-white border border-[#dcf3e2] flex items-center justify-center text-emerald-600 shadow-2xs shrink-0">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-base sm:text-lg font-extrabold text-slate-900 truncate">{{ $topBest->product_name ?? '—' }}</div>
+                    <div class="mt-1 text-xs font-semibold text-emerald-600">{{ $topBest ? (int)$topBest->total_qty . ' sold' : '0 sold' }}</div>
+                </div>
+            </div>
+
+            <div class="bg-[#fffdf2] rounded-2xl p-4 border border-[#fdebb8] shadow-xs flex flex-col justify-between">
+                <div class="flex items-start justify-between gap-2">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Slow-Moving</span>
+                    <div class="h-8 w-8 rounded-xl bg-white border border-[#fdebb8] flex items-center justify-center text-[#d97706] shadow-2xs shrink-0">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/></svg>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-base sm:text-lg font-extrabold text-slate-900 truncate">{{ $topSlow->product_name ?? '—' }}</div>
+                    <div class="mt-1 text-xs font-semibold text-[#d97706]">{{ $topSlow ? (int)$topSlow->total_qty . ' sold' : '0 sold' }}</div>
+                </div>
+            </div>
+
+            <div class="bg-[#fff5f5] rounded-2xl p-4 border border-[#fed7d7] shadow-xs flex flex-col justify-between">
+                <div class="flex items-start justify-between gap-2">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Non-Selling</span>
+                    <div class="h-8 w-8 rounded-xl bg-white border border-[#fed7d7] flex items-center justify-center text-rose-600 shadow-2xs shrink-0">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-2xl font-extrabold text-rose-600">{{ $nonSelling->count() }}</div>
+                    <div class="mt-1 text-xs font-medium text-slate-500">0 sales in period</div>
+                </div>
+            </div>
+
+            <div class="bg-[#f7f7ff] rounded-2xl p-4 border border-[#e3e4ff] shadow-xs flex flex-col justify-between">
+                <div class="flex items-start justify-between gap-2">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Most Profitable</span>
+                    <div class="h-8 w-8 rounded-xl bg-white border border-[#e3e4ff] flex items-center justify-center text-[#4f46e5] shadow-2xs shrink-0">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-base sm:text-lg font-extrabold text-slate-900 truncate">{{ $topProfit->product_name ?? '—' }}</div>
+                    <div class="mt-1 text-xs font-semibold text-[#4f46e5]">{{ $topProfit ? 'Rs ' . number_format((float)$topProfit->estimated_profit, 2) : 'Rs 0.00' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- 1. Best-Selling Perfumes -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            <div class="px-5 py-3.5 bg-emerald-50/60 border-b border-emerald-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Best-Selling Perfumes</h3>
+                    <p class="text-[11px] text-slate-500">Highest quantity sold in selected period</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase">Top</span>
+            </div>
+            <div class="divide-y divide-slate-100 text-xs">
+                @forelse($bestSelling ?? [] as $item)
+                    <div class="px-5 py-3 flex items-center justify-between hover:bg-slate-50/60">
+                        <div>
+                            <div class="font-bold text-slate-800">{{ $item->product_name }}</div>
+                            <div class="text-[11px] text-slate-400">Revenue: Rs {{ number_format((float)$item->total_revenue, 2) }}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px]">{{ (int)$item->total_qty }} sold</span>
+                    </div>
+                @empty
+                    <div class="p-6 text-center text-slate-400">No sales data found.</div>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- 2. Slow-Moving Perfumes -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            <div class="px-5 py-3.5 bg-amber-50/60 border-b border-amber-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Slow-Moving Perfumes</h3>
+                    <p class="text-[11px] text-slate-500">Lowest quantity sold among active sellers</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase">Slow</span>
+            </div>
+            <div class="divide-y divide-slate-100 text-xs">
+                @forelse($slowMoving ?? [] as $item)
+                    <div class="px-5 py-3 flex items-center justify-between hover:bg-slate-50/60">
+                        <div>
+                            <div class="font-bold text-slate-800">{{ $item->product_name }}</div>
+                            <div class="text-[11px] text-slate-400">Revenue: Rs {{ number_format((float)$item->total_revenue, 2) }}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-bold text-[11px]">{{ (int)$item->total_qty }} sold</span>
+                    </div>
+                @empty
+                    <div class="p-6 text-center text-slate-400">No sales data found.</div>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- 3. Non-Selling Perfumes -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            <div class="px-5 py-3.5 bg-rose-50/60 border-b border-rose-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Non-Selling Perfumes</h3>
+                    <p class="text-[11px] text-slate-500">Active products with 0 sales in selected period</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold uppercase">0 Sales</span>
+            </div>
+            <div class="divide-y divide-slate-100 text-xs">
+                @forelse($nonSelling ?? [] as $prod)
+                    <div class="px-5 py-3 flex items-center justify-between hover:bg-slate-50/60">
+                        <div>
+                            <div class="font-bold text-slate-800">{{ $prod->name }}</div>
+                            @if($prod->item_code)
+                                <div class="text-[11px] text-slate-400 font-mono">SKU: {{ $prod->item_code }}</div>
+                            @endif
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 font-bold text-[11px]">Rs {{ number_format((float)$prod->sales_price, 2) }}</span>
+                    </div>
+                @empty
+                    <div class="p-6 text-center text-slate-400">All active products have sales in this period!</div>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- 4. Most Profitable Perfumes -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+            <div class="px-5 py-3.5 bg-blue-50/60 border-b border-blue-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Most Profitable Perfumes</h3>
+                    <p class="text-[11px] text-slate-500">Estimated profit (or revenue if cost not set)</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase">Profit</span>
+            </div>
+            <div class="divide-y divide-slate-100 text-xs">
+                @forelse($mostProfitable ?? [] as $item)
+                    <div class="px-5 py-3 flex items-center justify-between hover:bg-slate-50/60">
+                        <div>
+                            <div class="font-bold text-slate-800">{{ $item->product_name }}</div>
+                            <div class="text-[11px] text-slate-400">{{ (int)$item->total_qty }} sold • {{ $item->is_revenue_fallback ? 'Revenue' : 'Est. Profit' }}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-bold text-[11px]">Rs {{ number_format((float)$item->estimated_profit, 2) }}</span>
+                    </div>
+                @empty
+                    <div class="p-6 text-center text-slate-400">No profit data found.</div>
+                @endforelse
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <script>
+        function switchSalesTab(tab) {
+            const recTab = document.getElementById('salesRecordsTab');
+            const anaTab = document.getElementById('salesAnalyticsTab');
+            const recBtn = document.getElementById('tabSalesRecordsBtn');
+            const anaBtn = document.getElementById('tabSalesAnalyticsBtn');
+            const filterForm = document.getElementById('salesRecordsFilterForm');
+            const activeCls = 'pb-3 text-xs font-bold border-b-2 border-[#2563eb] text-[#2563eb] cursor-pointer';
+            const inactiveCls = 'pb-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer';
+            if (tab === 'analytics') {
+                recTab.classList.add('hidden');
+                anaTab.classList.remove('hidden');
+                if (filterForm) { filterForm.classList.add('hidden'); filterForm.classList.remove('flex'); }
+                recBtn.className = inactiveCls;
+                anaBtn.className = activeCls;
+            } else {
+                anaTab.classList.add('hidden');
+                recTab.classList.remove('hidden');
+                if (filterForm) { filterForm.classList.remove('hidden'); filterForm.classList.add('flex'); }
+                anaBtn.className = inactiveCls;
+                recBtn.className = activeCls;
+            }
+        }
+    </script>
+
 <!-- Sale Details Modal -->
 <div id="saleDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden">
@@ -183,6 +415,12 @@
                     </thead>
                     <tbody id="modalItemsBody" class="divide-y divide-slate-100"></tbody>
                 </table>
+                <div id="modalCustomDetailsWrap" class="hidden mt-3">
+                    <button type="button" onclick="openCustomProductDetailsModal()"
+                        class="px-3.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold cursor-pointer">
+                        View Product Details
+                    </button>
+                </div>
             </div>
 
             <div class="flex flex-col items-end space-y-1 pt-2 border-t border-slate-100 text-xs">
@@ -207,7 +445,23 @@
 <script>
 let currentSaleForPrint = null;
 
+let currentCustomDetailsLines = [];
+
 function openSaleDetailModal(sale) {
+    const customWrap = document.getElementById('modalCustomDetailsWrap');
+    currentCustomDetailsLines = [];
+    if (customWrap) {
+        const notes = sale.notes || '';
+        const match = notes.match(/\[CUSTOM_DETAILS\]([\s\S]*?)\[\/CUSTOM_DETAILS\]/);
+        if (match && match[1].trim()) {
+            currentCustomDetailsLines = match[1].split(' | ').map(l => l.trim()).filter(Boolean);
+            // Hidden for now: uncomment to re-enable View Product Details button
+            // customWrap.classList.remove('hidden');
+            customWrap.classList.add('hidden');
+        } else {
+            customWrap.classList.add('hidden');
+        }
+    }
     currentSaleForPrint = sale;
     document.getElementById('modalInvoiceTitle').textContent = 'Invoice: ' + (sale.invoice_number || '');
     document.getElementById('modalInvoiceMeta').textContent = sale.sale_date ? new Date(sale.sale_date).toLocaleString() : '';
@@ -310,5 +564,62 @@ function printSaleInvoice() {
             </div>
         </main>
     </div>
+    <div id="customProductDetailsModal" class="fixed inset-0 z-[60] hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Product Details</h3>
+                    <p class="text-[11px] text-slate-500">Ingredients and quantities used</p>
+                </div>
+                <button type="button" onclick="closeCustomProductDetailsModal()" class="text-slate-400 hover:text-slate-600 text-base cursor-pointer">✕</button>
+            </div>
+            <div id="customProductDetailsBody" class="p-5 max-h-[65vh] overflow-y-auto space-y-4"></div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button type="button" onclick="closeCustomProductDetailsModal()" class="px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold cursor-pointer">Close</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        function openCustomProductDetailsModal() {
+            const body = document.getElementById('customProductDetailsBody');
+            body.innerHTML = '';
+            currentCustomDetailsLines.forEach(line => {
+                const splitIdx = line.indexOf(' => ');
+                const title = splitIdx !== -1 ? line.slice(0, splitIdx) : 'Custom Perfume';
+                const rest = splitIdx !== -1 ? line.slice(splitIdx + 4) : line;
+                const items = rest.split(', ').map(s => s.trim()).filter(Boolean);
+
+                const rows = items.map(it => {
+                    const colIdx = it.lastIndexOf(': ');
+                    const name = colIdx !== -1 ? it.slice(0, colIdx) : it;
+                    const qty = colIdx !== -1 ? it.slice(colIdx + 2) : '—';
+                    return `<tr class="border-b border-slate-100 last:border-0">
+                        <td class="py-2 px-3 font-medium text-slate-800">${name}</td>
+                        <td class="py-2 px-3 text-right font-bold text-emerald-700">${qty}</td>
+                    </tr>`;
+                }).join('');
+
+                const card = document.createElement('div');
+                card.className = 'rounded-xl border border-slate-200 overflow-hidden';
+                card.innerHTML = `
+                    <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-900">${title}</div>
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="text-[10px] uppercase text-slate-400 border-b border-slate-100">
+                                <th class="py-1.5 px-3">Ingredient / Item</th>
+                                <th class="py-1.5 px-3 text-right">Quantity Used</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                `;
+                body.appendChild(card);
+            });
+            document.getElementById('customProductDetailsModal').classList.remove('hidden');
+        }
+        function closeCustomProductDetailsModal() {
+            document.getElementById('customProductDetailsModal').classList.add('hidden');
+        }
+    </script>
 </body>
 </html>

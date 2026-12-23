@@ -22,7 +22,7 @@ class AuthController extends Controller
         }
 
         if (Auth::guard('store')->check()) {
-            return redirect()->route('store.dashboard');
+            return redirect()->route('admin.pos');
         }
 
         return view('admin.login');
@@ -49,11 +49,11 @@ class AuthController extends Controller
                     return response()->json([
                         'success' => true,
                         'message' => 'Login successful',
-                        'redirect_url' => route('store.dashboard'),
+                        'redirect_url' => route('admin.pos'),
                     ]);
                 }
 
-                return redirect()->route('store.dashboard');
+                return redirect()->route('admin.pos');
             }
 
             if ($request->expectsJson() || $request->is('api/*')) {

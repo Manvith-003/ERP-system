@@ -156,6 +156,13 @@
 
                     <!-- Right Side: Recent Invoices Button & Offer Select -->
                     <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openCustomPerfumeModal()"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[11px] sm:text-xs font-bold transition-colors shadow-xs cursor-pointer">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            <span>Custom Perfume</span>
+                        </button>
                         <button type="button" onclick="openRecentSalesModal()"
                             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] sm:text-xs font-semibold transition-colors shadow-2xs cursor-pointer">
                             <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500" fill="none" stroke="currentColor"
@@ -1488,7 +1495,16 @@
                 is_gift_hamper: isGiftHamper ? 1 : 0,
                 carry_bag_id: document.getElementById('posCarryBagSelect')?.value || null,
                 carry_bag_qty: parseFloat(document.getElementById('posCarryBagQty')?.value) || 0,
-                items: cartItems.map(i => ({
+                items: cartItems.map(i => i.is_custom ? ({
+                    is_custom: 1,
+                    custom_name: i.name,
+                    custom_price: i.price,
+                    quantity: i.qty,
+                    solvent_id: i.solvent_id || null,
+                    solvent_ml: i.solvent_ml || 0,
+                    essences: i.essences || [],
+                    bulk_items: i.bulk_items || []
+                }) : ({
                     product_id: i.id,
                     variant_index: i.variantIndex,
                     quantity: i.qty
@@ -1663,6 +1679,195 @@
                 box.classList.add('hidden');
             }
         });
+    </script>
+    <!-- Custom Perfume Modal -->
+    <div id="customPerfumeModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Create Custom Perfume</h3>
+                    <p class="text-[11px] text-slate-500">For this POS bill only — will not be saved in Products.</p>
+                </div>
+                <button type="button" onclick="closeCustomPerfumeModal()" class="text-slate-400 hover:text-slate-600 text-base cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block font-semibold text-slate-700 mb-1"><span class="text-rose-500">*</span> Perfume Name</label>
+                        <input type="text" id="cpName" placeholder="e.g. Custom Oud Mix" class="w-full h-9 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1"><span class="text-rose-500">*</span> Price (Rs)</label>
+                        <input type="number" id="cpPrice" min="0" step="0.01" placeholder="e.g. 999" class="w-full h-9 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Qty</label>
+                        <input type="number" id="cpQty" min="1" step="1" value="1" class="w-full h-9 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Total ML</label>
+                        <input type="number" id="cpTotalMl" min="0" step="0.01" placeholder="e.g. 100" oninput="updateCustomMlSummary()" class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Solvent (from Bulk)</label>
+                        <select id="cpSolventId" class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                            <option value="">Select Solvent...</option>
+                            @foreach($bulkSolvents ?? [] as $sol)
+                                <option value="{{ $sol->id }}">{{ $sol->name }} ({{ number_format((float)($bulkRemainingMap[$sol->id] ?? 0), 0) }} {{ $sol->unit?->short_name ?? 'ml' }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Solvent ML</label>
+                        <input type="number" id="cpSolventMl" min="0" step="0.01" placeholder="e.g. 50" oninput="updateCustomMlSummary()" class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-bold text-slate-800">Essences (Multiple)</label>
+                        <div class="flex items-center gap-3">
+                            <span id="cpMlSummary" class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">Used: 0 ml</span>
+                            <button type="button" onclick="addCustomEssenceRow()" class="px-2.5 py-1 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold cursor-pointer">+ Add Essence</button>
+                        </div>
+                    </div>
+                    <div id="cpEssencesContainer" class="space-y-2"></div>
+                </div>
+
+                @if(!empty($bulkItemsList) && $bulkItemsList->count() > 0)
+                    <div class="space-y-2">
+                        <label class="font-bold text-slate-800">Select Items (Optional)</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            @foreach($bulkItemsList as $bi)
+                                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-white">
+                                    <label class="inline-flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                                        <input type="checkbox" class="cp-item-check rounded border-slate-300 text-blue-600" value="{{ $bi->id }}"
+                                            onchange="const q=this.closest('div').querySelector('.cp-item-qty'); if(this.checked && (!q.value || q.value <= 0)) q.value=1;">
+                                        <span class="truncate font-medium text-slate-700">{{ $bi->name }}</span>
+                                    </label>
+                                    <input type="number" min="0" step="1" placeholder="Qty" class="cp-item-qty w-16 h-7 px-2 text-center rounded border border-slate-300 text-[11px]" data-id="{{ $bi->id }}">
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                <button type="button" onclick="closeCustomPerfumeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Cancel</button>
+                <button type="button" onclick="addCustomPerfumeToCart()" class="px-5 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold cursor-pointer">Add to Cart</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cpEssencesData = @json($bulkEssences ?? []);
+        const cpRemainingMap = @json($bulkRemainingMap ?? []);
+
+        function openCustomPerfumeModal() {
+            document.getElementById('cpName').value = '';
+            document.getElementById('cpPrice').value = '';
+            document.getElementById('cpQty').value = '1';
+            document.getElementById('cpTotalMl').value = '';
+            document.getElementById('cpSolventId').value = '';
+            document.getElementById('cpSolventMl').value = '';
+            document.getElementById('cpEssencesContainer').innerHTML = '';
+            document.querySelectorAll('.cp-item-check').forEach(cb => cb.checked = false);
+            document.querySelectorAll('.cp-item-qty').forEach(inp => inp.value = '');
+            addCustomEssenceRow();
+            updateCustomMlSummary();
+            document.getElementById('customPerfumeModal').classList.remove('hidden');
+        }
+
+        function closeCustomPerfumeModal() {
+            document.getElementById('customPerfumeModal').classList.add('hidden');
+        }
+
+        function addCustomEssenceRow() {
+            const container = document.getElementById('cpEssencesContainer');
+            const row = document.createElement('div');
+            row.className = 'cp-essence-row flex items-center gap-2';
+            const opts = cpEssencesData.map(e => {
+                const avail = Number(cpRemainingMap[e.id] || 0).toLocaleString();
+                const unit = e.unit && e.unit.short_name ? e.unit.short_name : 'ml';
+                return `<option value="${e.id}">${e.name} (${avail} ${unit})</option>`;
+            }).join('');
+            row.innerHTML = `
+                <select class="cp-ess-select flex-1 h-9 px-3 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                    <option value="">Select Essence...</option>
+                    ${opts}
+                </select>
+                <input type="number" min="0" step="0.01" placeholder="ML" oninput="updateCustomMlSummary()" class="cp-ess-ml w-24 h-9 px-3 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                <button type="button" onclick="this.parentElement.remove(); updateCustomMlSummary();" class="w-8 h-9 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold cursor-pointer">×</button>
+            `;
+            container.appendChild(row);
+        }
+
+        function updateCustomMlSummary() {
+            const totalMl = parseFloat(document.getElementById('cpTotalMl').value) || 0;
+            const solventMl = parseFloat(document.getElementById('cpSolventMl').value) || 0;
+            let essMl = 0;
+            document.querySelectorAll('.cp-ess-ml').forEach(inp => essMl += parseFloat(inp.value) || 0);
+            const used = solventMl + essMl;
+            const badge = document.getElementById('cpMlSummary');
+            badge.textContent = totalMl > 0 ? `Used: ${used} / ${totalMl} ml` : `Used: ${used} ml`;
+        }
+
+        function addCustomPerfumeToCart() {
+            const name = document.getElementById('cpName').value.trim();
+            const price = parseFloat(document.getElementById('cpPrice').value);
+            const qty = Math.max(1, parseInt(document.getElementById('cpQty').value, 10) || 1);
+
+            if (!name) {
+                alert('Please enter a perfume name.');
+                return;
+            }
+            if (isNaN(price) || price < 0) {
+                alert('Please enter a valid price.');
+                return;
+            }
+
+            const solventId = document.getElementById('cpSolventId').value || null;
+            const solventMl = parseFloat(document.getElementById('cpSolventMl').value) || 0;
+
+            const essences = [];
+            document.querySelectorAll('.cp-essence-row').forEach(row => {
+                const eId = row.querySelector('.cp-ess-select').value;
+                const eMl = parseFloat(row.querySelector('.cp-ess-ml').value) || 0;
+                if (eId && eMl > 0) essences.push({ bulk_id: eId, ml: eMl });
+            });
+
+            const bulkItems = [];
+            document.querySelectorAll('.cp-item-check:checked').forEach(cb => {
+                const id = cb.value;
+                const qInput = document.querySelector(`.cp-item-qty[data-id="${id}"]`);
+                const bQty = parseFloat(qInput ? qInput.value : 0) || 0;
+                if (bQty > 0) bulkItems.push({ bulk_id: id, qty: bQty });
+            });
+
+            cartItems.push({
+                cartKey: 'custom_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                id: null,
+                variantIndex: null,
+                name: name,
+                sku: 'CUSTOM',
+                price: price,
+                qty: qty,
+                maxStock: 999999,
+                is_custom: true,
+                solvent_id: solventId,
+                solvent_ml: solventMl,
+                essences: essences,
+                bulk_items: bulkItems
+            });
+
+            closeCustomPerfumeModal();
+            renderPosCart();
+        }
     </script>
 </body>
 

@@ -218,7 +218,7 @@
                     <!-- 3. Total Staff / Sales Persons (Amber / Warm gold light tint) -->
                     <div class="bg-[#fffdf2] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border border-[#fdebb8] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
                         <div class="flex items-start justify-between gap-1">
-                            <span class="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ ($isStaff ?? false) ? 'SALES PERSONS' : 'TOTAL STAFF' }}</span>
+                            <span class="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider">{{ ($isStaff ?? false) ? 'SALES PERSONS' : 'TOTAL STORES' }}</span>
                             <div class="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-white border border-[#fdebb8] flex items-center justify-center text-[#d97706] shadow-2xs shrink-0">
                                 <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -232,7 +232,7 @@
                                     <span class="text-slate-400 font-normal">added by you</span>
                                 </div>
                             @else
-                                <div class="text-base sm:text-2xl font-extrabold text-[#d97706] tracking-tight">{{ $totalStaff ?? 0 }}</div>
+                                <div class="text-base sm:text-2xl font-extrabold text-[#d97706] tracking-tight">{{ \App\Models\Store::count() }}</div>
                             @endif
                         </div>
                     </div>
@@ -265,6 +265,46 @@
                     </div>
 
                 </div>
+
+                @if(!auth('store')->check() && !($isStaff ?? false))
+                    @php
+                        $dashboardStores = \App\Models\Store::orderBy('name')->get();
+                    @endphp
+                    @if($dashboardStores->count() > 0)
+                        <div class="space-y-2.5">
+                            <h2 class="text-xs sm:text-sm font-bold text-slate-800">Store Sales</h2>
+                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                            @foreach($dashboardStores as $st)
+                                @php
+                                    $stSalesQuery = \App\Models\Sale::where('store_id', $st->id);
+                                    if (isset($startDate, $endDate)) {
+                                        $stSalesQuery->whereBetween('sale_date', [$startDate, $endDate]);
+                                    }
+                                    $stTotal = (float) $stSalesQuery->sum('grand_total');
+                                    $stOrders = (int) $stSalesQuery->count();
+                                @endphp
+                                <div class="bg-[#f7f7ff] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border border-[#e3e4ff] shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+                                    <div class="flex items-start justify-between gap-1">
+                                        <span class="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">{{ $st->name }}</span>
+                                        <div class="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-white border border-[#e3e4ff] flex items-center justify-center text-[#4f46e5] shadow-2xs shrink-0">
+                                            <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2 sm:mt-4">
+                                        <div class="text-base sm:text-2xl font-extrabold text-slate-900 tracking-tight">Rs {{ number_format($stTotal, 2) }}</div>
+                                        <div class="mt-1 sm:mt-2.5 flex items-center gap-1 text-[10px] sm:text-xs font-semibold">
+                                            <span class="text-emerald-600">{{ $stOrders }} orders</span>
+                                            <span class="text-slate-400 font-normal">completed</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                            </div>
+                        </div>
+                    @endif
+                @endif
 
                 <!-- 2 & 3. Sales Analytics & Payment Collection Layout -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-6">
