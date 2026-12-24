@@ -60,7 +60,7 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="text-rose-500">*</span> Type</label>
                             <select name="type" required class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white">
-                                <option value="essence" {{ old('type', 'essence') === 'essence' ? 'selected' : '' }}>Essence</option>
+                                <option value="essence" {{ old('type', 'essence') === 'essence' ? 'selected' : '' }}>Essence (Oil)</option>
                                 <option value="solvent" {{ old('type') === 'solvent' ? 'selected' : '' }}>Solvent</option>
                                 <option value="items" {{ old('type') === 'items' ? 'selected' : '' }}>Items</option>
                                 <option value="atomizer" {{ old('type') === 'atomizer' ? 'selected' : '' }}>Atomizer</option>
@@ -77,7 +77,7 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="text-rose-500">*</span> Total Quantity (ml)</label>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1.5"><span class="text-rose-500">*</span> Total Quantity</label>
                             <input type="number" step="0.01" min="1" name="total_ml" id="bulk_total_ml" value="{{ old('total_ml', 1000) }}" required placeholder="e.g. 1000" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
                         </div>
                     </div>
