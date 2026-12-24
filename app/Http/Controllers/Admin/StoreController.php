@@ -98,6 +98,26 @@ class StoreController extends Controller
         return redirect()->route('admin.stores.index')->with('success', 'Store updated successfully.');
     }
 
+    public function stock(Request $request, $id)
+    {
+        $store = Store::findOrFail($id);
+        $search = $request->get('search');
+
+        $query = \App\Models\StoreStock::with('bulkProduct.unit')
+            ->where('store_id', $store->id);
+
+        if ($search) {
+            $query->whereHas('bulkProduct', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('sku', 'like', "%{$search}%");
+            });
+        }
+
+        $stocks = $query->latest('id')->get();
+
+        return view('admin.stores.stock', compact('store', 'stocks', 'search'));
+    }
+
     public function destroy($id)
     {
         $store = Store::findOrFail($id);

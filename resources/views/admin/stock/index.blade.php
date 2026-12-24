@@ -364,13 +364,13 @@
 
             title.textContent = 'Update Stock: ' + name;
             if (type === 'bulk') {
-                form.action = '/admin/stock/bulk/' + id;
+                form.action = '/stock/bulk/' + id;
                 label.textContent = 'Quantity to Add / Subtract (ml)';
                 input.step = '0.01';
                 input.min = '0.01';
                 hint.textContent = 'Currently Available: ' + activeStockCurrent.toLocaleString() + ' ml (' + (activeStockCurrent / 1000).toFixed(2) + ' L)';
             } else {
-                form.action = '/admin/stock/product/' + id;
+                form.action = '/stock/product/' + id;
                 label.textContent = 'Quantity to Add / Subtract (Units)';
                 input.step = '1';
                 input.min = '1';

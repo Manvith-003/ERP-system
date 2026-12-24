@@ -1755,6 +1755,12 @@
                         </div>
                     </div>
                 @endif
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Note (Optional)</label>
+                    <textarea id="cpNote" rows="2" placeholder="Add a note for this custom perfume..."
+                        class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:border-blue-500"></textarea>
+                </div>
             </div>
 
             <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
@@ -1776,6 +1782,7 @@
             document.getElementById('cpSolventId').value = '';
             document.getElementById('cpSolventMl').value = '';
             document.getElementById('cpEssencesContainer').innerHTML = '';
+            document.getElementById('cpNote').value = '';
             document.querySelectorAll('.cp-item-check').forEach(cb => cb.checked = false);
             document.querySelectorAll('.cp-item-qty').forEach(inp => inp.value = '');
             addCustomEssenceRow();
@@ -1864,6 +1871,16 @@
                 essences: essences,
                 bulk_items: bulkItems
             });
+
+            const noteVal = document.getElementById('cpNote').value.trim();
+            if (noteVal) {
+                const saleNotesEl = document.getElementById('modalSaleNotes');
+                if (saleNotesEl) {
+                    saleNotesEl.value = saleNotesEl.value.trim()
+                        ? saleNotesEl.value.trim() + '\n' + name + ': ' + noteVal
+                        : noteVal;
+                }
+            }
 
             closeCustomPerfumeModal();
             renderPosCart();

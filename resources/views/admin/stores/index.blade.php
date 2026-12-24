@@ -94,6 +94,7 @@
                                             @endif
                                         </td>
                                         <td class="py-3.5 px-4 text-right space-x-1.5">
+                                            <a href="{{ route('admin.stores.stock', $store->id) }}" class="inline-flex items-center px-2.5 py-1 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 text-[11px] font-semibold">View Stock</a>
                                             <a href="{{ route('admin.stores.edit', $store->id) }}" class="inline-flex items-center px-2.5 py-1 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] font-semibold">Edit</a>
                                             <form method="POST" action="{{ route('admin.stores.destroy', $store->id) }}" onsubmit="return confirm('Delete {{ addslashes($store->name) }}?');" class="inline">
                                                 @csrf

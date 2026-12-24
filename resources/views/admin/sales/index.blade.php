@@ -430,6 +430,11 @@
                 <div class="flex justify-between w-56"><span class="text-slate-500">Shipping:</span><span class="font-semibold" id="modalShipping">Rs 0.00</span></div>
                 <div class="flex justify-between w-56 pt-1 border-t border-slate-200 text-sm font-bold text-slate-900"><span>Grand Total:</span><span id="modalGrandTotal">Rs 0.00</span></div>
             </div>
+
+            <div id="modalNotesWrapper" class="hidden pt-3 border-t border-slate-100" style="display: none;">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Note</div>
+                <p id="modalNotes" class="text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 whitespace-pre-line"></p>
+            </div>
         </div>
         <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2">
             <button type="button" onclick="printSaleInvoice()" class="px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-colors cursor-pointer">
@@ -492,6 +497,21 @@ function openSaleDetailModal(sale) {
     document.getElementById('modalDiscount').textContent = 'Rs ' + Number(sale.discount_amount || 0).toFixed(2);
     document.getElementById('modalShipping').textContent = 'Rs ' + Number(sale.shipping_cost || 0).toFixed(2);
     document.getElementById('modalGrandTotal').textContent = 'Rs ' + Number(sale.grand_total || 0).toFixed(2);
+
+    const notesWrapper = document.getElementById('modalNotesWrapper');
+    const notesEl = document.getElementById('modalNotes');
+    const cleanNotes = String(sale.notes || '')
+        .replace(/\[CUSTOM_DETAILS\][\s\S]*?\[\/CUSTOM_DETAILS\]/g, '')
+        .trim();
+    if (cleanNotes !== '' && cleanNotes.toLowerCase() !== 'null') {
+        notesEl.textContent = cleanNotes;
+        notesWrapper.classList.remove('hidden');
+        notesWrapper.style.display = 'block';
+    } else {
+        notesEl.textContent = '';
+        notesWrapper.classList.add('hidden');
+        notesWrapper.style.display = 'none';
+    }
 
     const modal = document.getElementById('saleDetailModal');
     modal.classList.remove('hidden');

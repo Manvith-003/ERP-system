@@ -103,6 +103,9 @@ Route::name('admin.')->group(function () {
                 $salesBase->where('store_id', auth('store')->id());
             }
             if ($user && $user->is_it_team) {
+                if ($user->store_id) {
+                    $salesBase->where('store_id', $user->store_id);
+                }
                 $salesBase->where(function ($q) {
                     $q->whereNull('customer_type')->orWhere('customer_type', '!=', 'online');
                 })->where(function ($q) {
@@ -320,6 +323,7 @@ Route::name('admin.')->group(function () {
         Route::get('/it-team', [\App\Http\Controllers\Admin\ItTeamController::class, 'index'])->name('it-team.index');
         Route::post('/it-team', [\App\Http\Controllers\Admin\ItTeamController::class, 'store'])->name('it-team.store');
         Route::post('/it-team/{id}/toggle-status', [\App\Http\Controllers\Admin\ItTeamController::class, 'toggleStatus'])->name('it-team.toggle-status');
+        Route::put('/it-team/{id}', [\App\Http\Controllers\Admin\ItTeamController::class, 'update'])->name('it-team.update');
         Route::delete('/it-team/{id}', [\App\Http\Controllers\Admin\ItTeamController::class, 'destroy'])->name('it-team.destroy');
         Route::get('/it-dashboard', [\App\Http\Controllers\Admin\ItTeamController::class, 'dashboard'])->name('it-team.dashboard');
 
@@ -371,6 +375,7 @@ Route::name('admin.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\StoreController::class, 'index'])->name('index');
             Route::get('/create', [\App\Http\Controllers\Admin\StoreController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\Admin\StoreController::class, 'store'])->name('store');
+            Route::get('/{id}/stock', [\App\Http\Controllers\Admin\StoreController::class, 'stock'])->name('stock');
             Route::get('/{id}/edit', [\App\Http\Controllers\Admin\StoreController::class, 'edit'])->name('edit');
             Route::put('/{id}', [\App\Http\Controllers\Admin\StoreController::class, 'update'])->name('update');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\StoreController::class, 'destroy'])->name('destroy');
