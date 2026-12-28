@@ -86,8 +86,9 @@ class BrandController extends Controller
     /**
      * Update an existing brand.
      */
-    public function update(Request $request, Brand $brand)
+    public function update(Request $request, $id)
     {
+        $brand = Brand::findOrFail($id);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:brands,slug,' . $brand->id,
@@ -127,8 +128,9 @@ class BrandController extends Controller
         return redirect()->back()->with('success', 'Brand status updated successfully.');
     }
 
-    public function destroy(Brand $brand)
+    public function destroy($id)
     {
+        $brand = Brand::findOrFail($id);
         if ($brand->logo && Storage::disk('public')->exists($brand->logo)) {
             Storage::disk('public')->delete($brand->logo);
         }

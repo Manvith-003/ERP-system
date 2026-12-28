@@ -481,7 +481,7 @@
             const form = document.getElementById('categoryForm');
             const spoofContainer = document.getElementById('methodSpoofContainer');
 
-            form.action = "/admin/products/categories/" + category.id;
+            form.action = "/products/categories/" + category.id;
             spoofContainer.innerHTML = '<input type="hidden" name="_method" value="PUT">';
 
             document.getElementById('modalTitle').textContent = 'Edit Category';

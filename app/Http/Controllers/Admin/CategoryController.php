@@ -89,8 +89,9 @@ class CategoryController extends Controller
     /**
      * Update an existing category.
      */
-    public function update(Request $request, Category $category)
+    public function update(Request $request, $id)
     {
+        $category = Category::findOrFail($id);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:categories,slug,' . $category->id,
@@ -136,8 +137,9 @@ class CategoryController extends Controller
         return redirect()->back()->with('success', 'Category status updated successfully.');
     }
 
-    public function destroy(Category $category)
+    public function destroy($id)
     {
+        $category = Category::findOrFail($id);
         if ($category->logo && Storage::disk('public')->exists($category->logo)) {
             Storage::disk('public')->delete($category->logo);
         }
