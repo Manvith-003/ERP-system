@@ -287,7 +287,7 @@
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                                 <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                                    <input type="checkbox" id="posGiftHamperCheckbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                    <input type="checkbox" id="posGiftHamperCheckbox" onchange="renderPosCart()" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                                     <span class="text-xs font-semibold text-slate-700">Gift Hamper</span>
                                 </label>
                                 <div class="flex items-center gap-2">
@@ -976,15 +976,20 @@
                     const prod = productsArr.find(p => p.id == ci.product_id || p.id == ci.id);
                     return !prod || prod.product_type !== 'atomizer';
                 });
+                const isGiftHamper = document.getElementById('posGiftHamperCheckbox')?.checked || false;
                 window.atomizerDiscountTotal = 0;
                 cartItems.forEach(ci => {
                     const prod = productsArr.find(p => p.id == ci.product_id || p.id == ci.id);
                     if (prod && prod.product_type === 'atomizer') {
                         const base = parseFloat(prod.sales_price) || 0;
                         const disc = parseFloat(prod.discount) || 0;
-                        ci.price = base;
-                        if (hasOtherProduct && disc > 0) {
-                            window.atomizerDiscountTotal += (base * disc / 100) * (parseFloat(ci.qty) || 1);
+                        if (isGiftHamper) {
+                            ci.price = 0;
+                        } else {
+                            ci.price = base;
+                            if (hasOtherProduct && disc > 0) {
+                                window.atomizerDiscountTotal += (base * disc / 100) * (parseFloat(ci.qty) || 1);
+                            }
                         }
                     }
                 });

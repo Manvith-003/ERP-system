@@ -73,9 +73,10 @@ class PosController extends Controller
                             $possible[] = (int) floor($essenceAvail / (float) $p->essence_ml_per_unit);
                         }
                         $stock = !empty($possible) ? min($possible) : 0;
-                    } elseif ($p->product_type === 'atomizer' && $p->bulk_product_id && (float) $p->ml_per_unit > 0) {
+                    } elseif ($p->product_type === 'atomizer' && $p->bulk_product_id) {
+                        $perUnit = (float) $p->ml_per_unit > 0 ? (float) $p->ml_per_unit : 1;
                         $avail = (float) ($bulkRemainingMap[$p->bulk_product_id] ?? 0);
-                        $stock = (int) floor($avail / (float) $p->ml_per_unit);
+                        $stock = (int) floor($avail / $perUnit);
                     } else {
                         $stock = (int) ($p->opening_stock ?? 0);
                     }
@@ -342,8 +343,9 @@ class PosController extends Controller
                                 throw new \Exception("Insufficient Essence bulk stock for {$product->name}. Available: {$avail} ml, Required: {$essenceReq} ml.");
                             }
                         }
-                    } elseif ($product->product_type === 'atomizer' && $product->bulk_product_id && (float) $product->ml_per_unit > 0) {
-                        $reqMl = (float) $product->ml_per_unit * $qty;
+                    } elseif ($product->product_type === 'atomizer' && $product->bulk_product_id) {
+                        $perUnit = (float) $product->ml_per_unit > 0 ? (float) $product->ml_per_unit : 1;
+                        $reqMl = $perUnit * $qty;
                         if (auth('store')->check()) {
                             $stStock = \App\Models\StoreStock::lockForUpdate()
                                 ->where('store_id', auth('store')->id())
@@ -361,7 +363,9 @@ class PosController extends Controller
                         throw new \Exception("Insufficient stock for {$product->name}. Available: {$product->opening_stock}");
                     }
 
-                    $price = (float) $product->sales_price;
+                    $price = ($request->boolean('is_gift_hamper') && $product->product_type === 'atomizer')
+                        ? 0.0
+                        : (float) $product->sales_price;
                     $rowSubtotal = $price * $qty;
                     $subtotalSum += $rowSubtotal;
 
@@ -390,11 +394,12 @@ class PosController extends Controller
                         $eb = BulkProduct::with('unit')->find($product->essence_bulk_id);
                         $stdParts[] = ($eb?->name ?? 'Essence') . ': ' . ((float) $product->essence_ml_per_unit * $qty) . ' ' . ($eb?->unit?->short_name ?? 'ml');
                         $this->deductBulkStock($product->essence_bulk_id, (float) $product->essence_ml_per_unit * $qty, $product->name, 'Essence');
-                    } elseif (!$product->oil_bulk_id && $product->bulk_product_id && (float) $product->ml_per_unit > 0) {
+                    } elseif (!$product->oil_bulk_id && $product->bulk_product_id && ($product->product_type === 'atomizer' || (float) $product->ml_per_unit > 0)) {
+                        $perUnit = (float) $product->ml_per_unit > 0 ? (float) $product->ml_per_unit : 1;
                         if ($product->product_type === 'atomizer') {
                             $ab = BulkProduct::with('unit')->find($product->bulk_product_id);
-                            $stdParts[] = ($ab?->name ?? 'Atomizer') . ': ' . ((float) $product->ml_per_unit * $qty) . ' ' . ($ab?->unit?->short_name ?? 'ml');
-                            $this->deductBulkStock($product->bulk_product_id, (float) $product->ml_per_unit * $qty, $product->name, 'Atomizer');
+                            $stdParts[] = ($ab?->name ?? 'Atomizer') . ': ' . ($perUnit * $qty) . ' ' . ($ab?->unit?->short_name ?? 'pc');
+                            $this->deductBulkStock($product->bulk_product_id, $perUnit * $qty, $product->name, 'Atomizer');
                         } else {
                             $bulk = BulkProduct::lockForUpdate()->find($product->bulk_product_id);
                             if ($bulk && (float) $bulk->reserved_ml > 0) {

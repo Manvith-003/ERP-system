@@ -334,9 +334,14 @@
 
                 </div>
 
-                @if (!auth('store')->check() && !($isStaff ?? false))
+                @if (!auth('store')->check() && !($isStaff ?? false) && !(auth('admin')->user()?->is_it_team ?? false))
                     @php
-                        $dashboardStores = \App\Models\Store::orderBy('name')->get();
+                        $itUser = auth('admin')->user();
+                        $dashboardStoresQuery = \App\Models\Store::orderBy('name');
+                        if ($itUser && $itUser->is_it_team && $itUser->store_id) {
+                            $dashboardStoresQuery->where('id', $itUser->store_id);
+                        }
+                        $dashboardStores = $dashboardStoresQuery->get();
                     @endphp
                     @if ($dashboardStores->count() > 0)
                         <div class="space-y-2.5">
@@ -587,6 +592,7 @@
                                 <option value="Overdue">Overdue</option>
                             </select>
 
+                            @if (!(auth('admin')->user()?->is_it_team ?? false))
                             <!-- View All Button -->
                             <button type="button"
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50/70 hover:bg-indigo-100/70 rounded-xl transition-colors cursor-pointer">
@@ -596,6 +602,7 @@
                                         d="M9 5l7 7-7 7" />
                                 </svg>
                             </button>
+                            @endif
                         </div>
                     </div>
 
@@ -611,7 +618,9 @@
                                     <th class="py-3 px-5 text-right">Invoice Amount</th>
                                     <th class="py-3 px-5 text-right">Paid Amount</th>
                                     <th class="py-3 px-5 text-center">Status</th>
+                                    @if (!(auth('admin')->user()?->is_it_team ?? false))
                                     <th class="py-3 px-5 text-center">Action</th>
+                                    @endif
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100" id="invoicesTableBody">
@@ -643,10 +652,12 @@
                                                 {{ $sale->payment_status ?? 'paid' }}
                                             </span>
                                         </td>
+                                        @if (!(auth('admin')->user()?->is_it_team ?? false))
                                         <td class="py-3.5 px-5 text-center">
                                             <a href="{{ route('admin.sales.index') }}"
                                                 class="text-indigo-600 hover:text-indigo-800 font-semibold text-xs">View</a>
                                         </td>
+                                        @endif
                                     </tr>
                                 @empty
                                     <tr>

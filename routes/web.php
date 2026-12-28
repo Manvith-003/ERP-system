@@ -474,7 +474,7 @@ Route::name('admin.')->group(function () {
 // Store Panel Dashboard
 Route::middleware('auth:store')->group(function () {
     Route::get('/store-dashboard', function () {
-        return redirect()->route('admin.pos');
+        return redirect()->route('admin.dashboard');
     })->name('store.dashboard');
 
     Route::get('/store-stock', function () {

@@ -322,18 +322,6 @@
                     <!-- 3. Dynamic Section: Single Type Product (Price & Tax) -->
                     <div id="atomizerDetailsWrapper" class="{{ old('product_type', $product->product_type) === 'atomizer' ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50/70 border border-slate-200 rounded-lg p-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">Total ML</label>
-                            <input
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                name="ml_per_unit"
-                                value="{{ old('ml_per_unit', $product->ml_per_unit) }}"
-                                placeholder="e.g. 10"
-                                class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white"
-                            >
-                        </div>
-                        <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">Atomizer Type (from Bulk)</label>
                             <select name="bulk_product_id" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white">
                                 <option value="">Select Atomizer Bulk...</option>
