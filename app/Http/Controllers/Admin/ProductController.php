@@ -23,7 +23,7 @@ class ProductController extends Controller
             })
             ->latest();
 
-        if ($request->filled('type') && in_array($request->type, ['single', 'variant', 'service'])) {
+        if ($request->filled('type') && in_array($request->type, ['single', 'variant', 'service', 'atomizer'])) {
             $query->where('product_type', $request->type);
         }
 
@@ -66,7 +66,7 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'product_type' => 'nullable|string|in:single,variant,service',
+            'product_type' => 'nullable|string|in:single,variant,service,atomizer',
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:products,slug',
             'item_code' => 'nullable|string|max:100|unique:products,item_code',
@@ -75,12 +75,18 @@ class ProductController extends Controller
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
             'bulk_product_id' => 'nullable|exists:bulk_products,id',
+            'oil_bulk_id' => 'nullable|exists:bulk_products,id',
+            'essence_bulk_id' => 'nullable|exists:bulk_products,id',
+            'oil_ml_per_unit' => 'nullable|numeric|min:0',
+            'essence_ml_per_unit' => 'nullable|numeric|min:0',
+            'bulk_items' => 'nullable|array',
             'inventory_product_id' => 'nullable|exists:products,id',
             'purchase_price' => 'nullable|numeric|min:0',
             'purchase_tax_type' => 'nullable|string',
             'sales_price' => 'nullable|numeric|min:0',
             'sales_tax_type' => 'nullable|string',
             'mrp' => 'nullable|numeric|min:0',
+            'discount' => 'nullable|numeric|min:0',
             'tax' => 'nullable|string',
             'opening_stock' => 'nullable|integer|min:0',
             'total_liters' => 'nullable|numeric|min:0',
@@ -214,18 +220,28 @@ class ProductController extends Controller
                 $validated['ml_per_unit'] = $invMlPerUnit;
                 $validated['total_liters'] = $units * $invMlPerUnit;
                 $validated['bulk_product_id'] = $invProduct->bulk_product_id;
-            } elseif (!empty($validated['bulk_product_id'])) {
+                $validated['oil_bulk_id'] = $invProduct->oil_bulk_id;
+                $validated['essence_bulk_id'] = $invProduct->essence_bulk_id;
+                $validated['oil_ml_per_unit'] = $invProduct->oil_ml_per_unit;
+                $validated['essence_ml_per_unit'] = $invProduct->essence_ml_per_unit;
+            } elseif (!empty($validated['oil_bulk_id']) || !empty($validated['essence_bulk_id'])) {
+                $validated['opening_stock'] = (int) ($validated['opening_stock'] ?? 0);
+                $validated['bulk_product_id'] = $validated['oil_bulk_id'] ?? $validated['essence_bulk_id'];
+            } elseif (!empty($validated['bulk_product_id']) && ($validated['product_type'] ?? 'single') !== 'atomizer') {
                 $bulk = BulkProduct::lockForUpdate()->findOrFail($validated['bulk_product_id']);
 
                 if ($requiredMl <= 0) {
                     throw new \InvalidArgumentException('Please enter valid ML per Unit and Quantity for the selected bulk product.');
                 }
-                if ($bulk->remaining_ml < $requiredMl) {
-                    throw new \InvalidArgumentException("Insufficient bulk stock. Available: {$bulk->remaining_ml} ml, Required: {$requiredMl} ml.");
+                $availableMl = max(0, (float) $bulk->remaining_ml - (float) $bulk->reserved_ml);
+                if ($availableMl < $requiredMl) {
+                    throw new \InvalidArgumentException("Insufficient bulk stock. Available: {$availableMl} ml, Required: {$requiredMl} ml.");
                 }
 
-                $bulk->decrement('remaining_ml', $requiredMl);
+                $bulk->increment('reserved_ml', $requiredMl);
             }
+
+            $validated['bulk_items'] = $this->extractBulkItems($request);
 
             return Product::create($validated);
         });
@@ -264,7 +280,7 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
 
         $validated = $request->validate([
-            'product_type' => 'nullable|string|in:single,variant,service',
+            'product_type' => 'nullable|string|in:single,variant,service,atomizer',
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:products,slug,' . $product->id,
             'item_code' => 'required|string|max:100|unique:products,item_code,' . $product->id,
@@ -273,12 +289,18 @@ class ProductController extends Controller
             'brand_id' => 'nullable|exists:brands,id',
             'unit_id' => 'nullable|exists:units,id',
             'bulk_product_id' => 'nullable|exists:bulk_products,id',
+            'oil_bulk_id' => 'nullable|exists:bulk_products,id',
+            'essence_bulk_id' => 'nullable|exists:bulk_products,id',
+            'oil_ml_per_unit' => 'nullable|numeric|min:0',
+            'essence_ml_per_unit' => 'nullable|numeric|min:0',
+            'bulk_items' => 'nullable|array',
             'inventory_product_id' => 'nullable|exists:products,id',
             'purchase_price' => 'nullable|numeric|min:0',
             'purchase_tax_type' => 'nullable|string',
             'sales_price' => 'nullable|numeric|min:0',
             'sales_tax_type' => 'nullable|string',
             'mrp' => 'nullable|numeric|min:0',
+            'discount' => 'nullable|numeric|min:0',
             'tax' => 'nullable|string',
             'opening_stock' => 'nullable|integer|min:0',
             'total_liters' => 'nullable|numeric|min:0',
@@ -404,7 +426,10 @@ class ProductController extends Controller
                 $validated['ml_per_unit'] = $invMlPerUnit;
                 $validated['total_liters'] = $units * $invMlPerUnit;
                 $validated['bulk_product_id'] = $invProduct->bulk_product_id;
-            } elseif (!empty($validated['bulk_product_id'])) {
+            } elseif (!empty($validated['oil_bulk_id']) || !empty($validated['essence_bulk_id'])) {
+                $validated['opening_stock'] = (int) ($validated['opening_stock'] ?? 0);
+                $validated['bulk_product_id'] = $validated['oil_bulk_id'] ?? $validated['essence_bulk_id'];
+            } elseif (!empty($validated['bulk_product_id']) && ($validated['product_type'] ?? 'single') !== 'atomizer') {
                 if ($product->product_type === 'variant' && !empty($product->variants) && is_array($product->variants)) {
                     $oldProductMl = 0;
                     foreach ($product->variants as $ov) {
@@ -440,6 +465,8 @@ class ProductController extends Controller
                     }
                 }
             }
+
+            $validated['bulk_items'] = $this->extractBulkItems($request);
 
             $product->update($validated);
         });
@@ -502,5 +529,50 @@ class ProductController extends Controller
         }
 
         return response()->json($query->paginate(20));
+    }
+
+    /**
+     * Extract selected bulk items and their quantities from the request.
+     */
+    private function extractBulkItems(Request $request): array
+    {
+        return $this->extractBulkItemsFromArray($request->input('bulk_items', []));
+    }
+
+    /**
+     * Normalize a raw bulk_items array into [['bulk_product_id' => int, 'qty' => float], ...].
+     */
+    private function extractBulkItemsFromArray($raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $items = [];
+        foreach ($raw as $bulkProductId => $data) {
+            if (!is_array($data)) {
+                continue;
+            }
+            // Already normalized
+            if (isset($data['bulk_product_id'], $data['qty']) && (float) $data['qty'] > 0) {
+                $items[] = [
+                    'bulk_product_id' => (int) $data['bulk_product_id'],
+                    'qty' => (float) $data['qty'],
+                ];
+                continue;
+            }
+            if (empty($data['selected'])) {
+                continue;
+            }
+            $qty = isset($data['qty']) ? (float) $data['qty'] : 0;
+            if ($qty > 0) {
+                $items[] = [
+                    'bulk_product_id' => (int) $bulkProductId,
+                    'qty' => $qty,
+                ];
+            }
+        }
+
+        return $items;
     }
 }

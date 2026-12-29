@@ -28,18 +28,19 @@ class CompanySettingController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'company_name' => ['required', 'string', 'max:255'],
-            'company_short_name' => ['required', 'string', 'max:50'],
-            'company_email' => ['required', 'email', 'max:255'],
-            'company_phone' => ['required', 'string', 'max:50'],
+            'company_name' => ['nullable', 'string', 'max:255'],
+            'company_short_name' => ['nullable', 'string', 'max:50'],
+            'company_description' => ['nullable', 'string', 'max:1000'],
+            'company_email' => ['nullable', 'email', 'max:255'],
+            'company_phone' => ['nullable', 'string', 'max:50'],
             'company_address' => ['nullable', 'string'],
             'left_sidebar_theme' => ['nullable', 'string', 'in:dark,light'],
             'primary_color' => ['nullable', 'string', 'max:20'],
-            'currency' => ['required', 'string', 'max:20'],
+            'currency' => ['nullable', 'string', 'max:20'],
             'auto_detect_timezone' => ['nullable', 'boolean'],
-            'default_timezone' => ['required', 'string', 'max:100'],
-            'date_format' => ['required', 'string', 'max:50'],
-            'time_format' => ['required', 'string', 'max:20'],
+            'default_timezone' => ['nullable', 'string', 'max:100'],
+            'date_format' => ['nullable', 'string', 'max:50'],
+            'time_format' => ['nullable', 'string', 'max:20'],
             'dark_logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
             'light_logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
             'small_dark_logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
@@ -62,6 +63,7 @@ class CompanySettingController extends Controller
         $textFields = [
             'company_name',
             'company_short_name',
+            'company_description',
             'company_email',
             'company_phone',
             'company_address',
@@ -74,8 +76,8 @@ class CompanySettingController extends Controller
         ];
 
         foreach ($textFields as $field) {
-            if (isset($validated[$field])) {
-                Setting::set($field, $validated[$field]);
+            if (array_key_exists($field, $validated)) {
+                Setting::set($field, $validated[$field] ?? '');
             }
         }
 

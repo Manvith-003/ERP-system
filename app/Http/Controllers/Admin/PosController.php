@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\BulkProduct;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Offer;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\StockHistory;
 use App\Models\Tax;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,13 +23,65 @@ class PosController extends Controller
         $customers = Customer::where('status', true)->get();
         $taxes = Tax::all();
 
+        $bulkRemainingMap = auth('store')->check()
+            ? \App\Models\StoreStock::where('store_id', auth('store')->id())->pluck('quantity', 'bulk_product_id')
+            : BulkProduct::pluck('remaining_ml', 'id');
+
         $products = Product::where('status', true)
             ->where(function ($q) {
                 $q->whereNull('item_code')->orWhere('item_code', 'not like', 'INV-%');
             })
-            ->with(['category', 'brand'])
+            ->with(['category', 'brand', 'oilBulk', 'essenceBulk'])
             ->get()
-            ->map(function ($p) {
+            ->map(function ($p) use ($bulkRemainingMap) {
+                $variants = is_array($p->variants) ? $p->variants : [];
+
+                if (($p->product_type ?? 'single') === 'variant' && !empty($variants)) {
+                    $totalVariantStock = 0;
+                    foreach ($variants as &$v) {
+                        $vIsBulk = !empty($v['oil_bulk_id']) || !empty($v['essence_bulk_id']);
+                        if ($vIsBulk) {
+                            $vPossible = [];
+                            if (!empty($v['oil_bulk_id']) && (float) ($v['oil_ml_per_unit'] ?? 0) > 0) {
+                                $oilAvail = (float) ($bulkRemainingMap[$v['oil_bulk_id']] ?? 0);
+                                $vPossible[] = (int) floor($oilAvail / (float) $v['oil_ml_per_unit']);
+                            }
+                            if (!empty($v['essence_bulk_id']) && (float) ($v['essence_ml_per_unit'] ?? 0) > 0) {
+                                $essenceAvail = (float) ($bulkRemainingMap[$v['essence_bulk_id']] ?? 0);
+                                $vPossible[] = (int) floor($essenceAvail / (float) $v['essence_ml_per_unit']);
+                            }
+                            $vUnits = !empty($vPossible) ? min($vPossible) : 0;
+                            $v['total_units'] = $vUnits;
+                            $v['opening_stock'] = $vUnits;
+                        } else {
+                            $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
+                        }
+                        $totalVariantStock += $vUnits;
+                    }
+                    unset($v);
+                    $stock = $totalVariantStock;
+                } else {
+                    $isBulkRecipe = (bool) ($p->oil_bulk_id || $p->essence_bulk_id);
+                    if ($isBulkRecipe) {
+                        $possible = [];
+                        if ($p->oil_bulk_id && (float) $p->oil_ml_per_unit > 0) {
+                            $oilAvail = (float) ($bulkRemainingMap[$p->oil_bulk_id] ?? 0);
+                            $possible[] = (int) floor($oilAvail / (float) $p->oil_ml_per_unit);
+                        }
+                        if ($p->essence_bulk_id && (float) $p->essence_ml_per_unit > 0) {
+                            $essenceAvail = (float) ($bulkRemainingMap[$p->essence_bulk_id] ?? 0);
+                            $possible[] = (int) floor($essenceAvail / (float) $p->essence_ml_per_unit);
+                        }
+                        $stock = !empty($possible) ? min($possible) : 0;
+                    } elseif ($p->product_type === 'atomizer' && $p->bulk_product_id) {
+                        $perUnit = (float) $p->ml_per_unit > 0 ? (float) $p->ml_per_unit : 1;
+                        $avail = (float) ($bulkRemainingMap[$p->bulk_product_id] ?? 0);
+                        $stock = (int) floor($avail / $perUnit);
+                    } else {
+                        $stock = (int) ($p->opening_stock ?? 0);
+                    }
+                }
+
                 return [
                     'id' => $p->id,
                     'name' => $p->name,
@@ -35,9 +89,10 @@ class PosController extends Controller
                     'category_id' => $p->category_id,
                     'category_name' => $p->category ? $p->category->name : 'General',
                     'sales_price' => (float) ($p->sales_price ?? 0),
-                    'stock' => (int) ($p->opening_stock ?? 0),
+                    'discount' => (float) ($p->discount ?? 0),
+                    'stock' => $stock,
                     'product_type' => $p->product_type ?? 'single',
-                    'variants' => is_array($p->variants) ? $p->variants : [],
+                    'variants' => $variants,
                     'image' => $p->image ? asset('storage/' . $p->image) : null,
                 ];
             });
@@ -49,9 +104,17 @@ class PosController extends Controller
             ->whereColumn('used_coupons', '<', 'total_coupons')
             ->orderBy('discount_percentage', 'desc')
             ->get();
-        $salesPersons = \App\Models\SalesPerson::orderBy('name')->get();
+        $salesPersonsQuery = \App\Models\SalesPerson::where('status', true)->orderBy('name');
+        if (auth('store')->check()) {
+            $salesPersonsQuery->where('store_id', auth('store')->id());
+        }
+        $salesPersons = $salesPersonsQuery->get();
+        $carryBags = BulkProduct::with('unit')->where('status', true)->where('type', 'carry_bag')->orderBy('name')->get();
+        $bulkSolvents = BulkProduct::with('unit')->where('status', true)->where('type', 'solvent')->orderBy('name')->get();
+        $bulkEssences = BulkProduct::with('unit')->where('status', true)->whereIn('type', ['essence', 'oil'])->orderBy('name')->get();
+        $bulkItemsList = BulkProduct::with('unit')->where('status', true)->where('type', 'items')->orderBy('name')->get();
 
-        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers', 'coupons', 'salesPersons'));
+        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers', 'coupons', 'salesPersons', 'carryBags', 'bulkSolvents', 'bulkEssences', 'bulkItemsList', 'bulkRemainingMap'));
     }
 
     public function store(Request $request)
@@ -59,10 +122,18 @@ class PosController extends Controller
         $validated = $request->validate([
             'customer_id' => 'nullable|exists:customers,id',
             'customer_name' => 'nullable|string|max:255',
+            'customer_type' => 'nullable|in:walk_in,online',
             'customer_mobile' => 'nullable|string|max:30',
             'sales_person_id' => 'nullable|integer',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => 'nullable|exists:products,id',
+            'items.*.is_custom' => 'nullable|boolean',
+            'items.*.custom_name' => 'nullable|string|max:255',
+            'items.*.custom_price' => 'nullable|numeric|min:0',
+            'items.*.solvent_id' => 'nullable|exists:bulk_products,id',
+            'items.*.solvent_ml' => 'nullable|numeric|min:0',
+            'items.*.essences' => 'nullable|array',
+            'items.*.bulk_items' => 'nullable|array',
             'items.*.quantity' => 'required|integer|min:1',
             'items.*.variant_index' => 'nullable|integer|min:0',
             'tax_rate' => 'nullable|numeric|min:0',
@@ -76,6 +147,9 @@ class PosController extends Controller
             'payment_details.*.method' => 'required_with:payment_details|string|in:cash,card,upi,bank',
             'payment_details.*.amount' => 'required_with:payment_details|numeric|min:0',
             'notes' => 'nullable|string|max:1000',
+            'is_gift_hamper' => 'nullable|boolean',
+            'carry_bag_id' => 'nullable|exists:bulk_products,id',
+            'carry_bag_qty' => 'nullable|numeric|min:0',
         ]);
 
         DB::beginTransaction();
@@ -89,19 +163,83 @@ class PosController extends Controller
                 }
             }
 
-            if ($customerName !== 'Walk In Customer' || $customerMobile) {
+            if ($customerMobile) {
+                \App\Models\PosCustomer::firstOrCreate(
+                    ['mobile' => $customerMobile, 'store_id' => auth('store')->id()],
+                    ['name' => $customerName]
+                );
+            } elseif ($customerName !== 'Walk In Customer') {
                 \App\Models\PosCustomer::firstOrCreate([
                     'name' => $customerName,
-                    'mobile' => $customerMobile,
+                    'mobile' => null,
+                    'store_id' => auth('store')->id(),
                 ]);
             }
 
             $subtotalSum = 0;
             $itemsData = [];
+            $customSummaryLines = [];
 
             foreach ($validated['items'] as $item) {
-                $product = Product::findOrFail($item['product_id']);
                 $qty = (int) $item['quantity'];
+
+                if (!empty($item['is_custom'])) {
+                    $cName = trim($item['custom_name'] ?? 'Custom Perfume');
+                    $cPrice = (float) ($item['custom_price'] ?? 0);
+                    $rowSubtotal = $cPrice * $qty;
+                    $subtotalSum += $rowSubtotal;
+
+                    $itemsData[] = [
+                        'product_id' => null,
+                        'product_name' => $cName,
+                        'item_code' => 'CUSTOM',
+                        'quantity' => $qty,
+                        'unit_price' => $cPrice,
+                        'subtotal' => $rowSubtotal,
+                    ];
+
+                    $parts = [];
+                    if (!empty($item['solvent_id']) && (float) ($item['solvent_ml'] ?? 0) > 0) {
+                        $sol = BulkProduct::with('unit')->find((int) $item['solvent_id']);
+                        $solUnit = $sol?->unit?->short_name ?? 'ml';
+                        $parts[] = ($sol?->name ?? 'Solvent') . ': ' . ((float) $item['solvent_ml'] * $qty) . ' ' . $solUnit;
+                        $this->deductBulkStock((int) $item['solvent_id'], (float) $item['solvent_ml'] * $qty, $cName, 'Custom Solvent');
+                    }
+
+                    if (!empty($item['essences']) && is_array($item['essences'])) {
+                        foreach ($item['essences'] as $ess) {
+                            $essId = (int) ($ess['bulk_id'] ?? 0);
+                            $essMl = (float) ($ess['ml'] ?? 0);
+                            if ($essId > 0 && $essMl > 0) {
+                                $eb = BulkProduct::with('unit')->find($essId);
+                                $ebUnit = $eb?->unit?->short_name ?? 'ml';
+                                $parts[] = ($eb?->name ?? 'Essence') . ': ' . ($essMl * $qty) . ' ' . $ebUnit;
+                                $this->deductBulkStock($essId, $essMl * $qty, $cName, 'Custom Essence');
+                            }
+                        }
+                    }
+
+                    if (!empty($item['bulk_items']) && is_array($item['bulk_items'])) {
+                        foreach ($item['bulk_items'] as $bi) {
+                            $biId = (int) ($bi['bulk_id'] ?? 0);
+                            $biQty = (float) ($bi['qty'] ?? 0);
+                            if ($biId > 0 && $biQty > 0) {
+                                $bb = BulkProduct::with('unit')->find($biId);
+                                $bbUnit = $bb?->unit?->short_name ?? 'pc';
+                                $parts[] = ($bb?->name ?? 'Item') . ': ' . ($biQty * $qty) . ' ' . $bbUnit;
+                                $this->deductBulkStock($biId, $biQty * $qty, $cName, 'Custom Item');
+                            }
+                        }
+                    }
+
+                    if (!empty($parts)) {
+                        $customSummaryLines[] = $cName . ' => ' . implode(', ', $parts);
+                    }
+
+                    continue;
+                }
+
+                $product = Product::findOrFail($item['product_id']);
                 $vIdx = isset($item['variant_index']) ? (int) $item['variant_index'] : null;
 
                 if ($vIdx !== null && $product->product_type === 'variant' && is_array($product->variants) && isset($product->variants[$vIdx])) {
@@ -109,7 +247,26 @@ class PosController extends Controller
                     $v = $variants[$vIdx];
                     $vUnits = (int) ($v['total_units'] ?? $v['opening_stock'] ?? 0);
 
-                    if ($vUnits < $qty) {
+                    $vIsBulk = !empty($v['oil_bulk_id']) || !empty($v['essence_bulk_id']);
+
+                    if ($vIsBulk) {
+                        if (!empty($v['oil_bulk_id']) && (float) ($v['oil_ml_per_unit'] ?? 0) > 0) {
+                            $oilBulk = BulkProduct::lockForUpdate()->find($v['oil_bulk_id']);
+                            $oilReq = (float) $v['oil_ml_per_unit'] * $qty;
+                            if (!$oilBulk || (float) $oilBulk->remaining_ml < $oilReq) {
+                                $avail = $oilBulk ? (float) $oilBulk->remaining_ml : 0;
+                                throw new \Exception("Insufficient Solvent bulk stock for {$product->name} ({$v['size_name']}). Available: {$avail} ml, Required: {$oilReq} ml.");
+                            }
+                        }
+                        if (!empty($v['essence_bulk_id']) && (float) ($v['essence_ml_per_unit'] ?? 0) > 0) {
+                            $essenceBulk = BulkProduct::lockForUpdate()->find($v['essence_bulk_id']);
+                            $essenceReq = (float) $v['essence_ml_per_unit'] * $qty;
+                            if (!$essenceBulk || (float) $essenceBulk->remaining_ml < $essenceReq) {
+                                $avail = $essenceBulk ? (float) $essenceBulk->remaining_ml : 0;
+                                throw new \Exception("Insufficient Essence bulk stock for {$product->name} ({$v['size_name']}). Available: {$avail} ml, Required: {$essenceReq} ml.");
+                            }
+                        }
+                    } elseif ($vUnits < $qty) {
                         throw new \Exception("Insufficient stock for {$product->name} ({$v['size_name']}). Available: {$vUnits}");
                     }
 
@@ -126,21 +283,89 @@ class PosController extends Controller
                         'subtotal' => $rowSubtotal,
                     ];
 
-                    $newVUnits = $vUnits - $qty;
-                    $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
-                    $variants[$vIdx]['total_units'] = $newVUnits;
-                    if ($vMlPerUnit > 0) {
-                        $variants[$vIdx]['total_ml'] = $newVUnits * $vMlPerUnit;
+                    $vParts = [];
+                    if ($vIsBulk) {
+                        if (!empty($v['oil_bulk_id']) && (float) ($v['oil_ml_per_unit'] ?? 0) > 0) {
+                            $ob = BulkProduct::with('unit')->find($v['oil_bulk_id']);
+                            $vParts[] = ($ob?->name ?? 'Solvent') . ': ' . ((float) $v['oil_ml_per_unit'] * $qty) . ' ' . ($ob?->unit?->short_name ?? 'ml');
+                            $this->deductBulkStock($v['oil_bulk_id'], (float) $v['oil_ml_per_unit'] * $qty, $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')', 'Solvent');
+                        }
+                        if (!empty($v['essence_bulk_id']) && (float) ($v['essence_ml_per_unit'] ?? 0) > 0) {
+                            $eb = BulkProduct::with('unit')->find($v['essence_bulk_id']);
+                            $vParts[] = ($eb?->name ?? 'Essence') . ': ' . ((float) $v['essence_ml_per_unit'] * $qty) . ' ' . ($eb?->unit?->short_name ?? 'ml');
+                            $this->deductBulkStock($v['essence_bulk_id'], (float) $v['essence_ml_per_unit'] * $qty, $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')', 'Essence');
+                        }
+                    } else {
+                        $newVUnits = $vUnits - $qty;
+                        $vMlPerUnit = (float) ($v['ml_per_unit'] ?? 0);
+                        $variants[$vIdx]['total_units'] = $newVUnits;
+                        if ($vMlPerUnit > 0) {
+                            $variants[$vIdx]['total_ml'] = $newVUnits * $vMlPerUnit;
+                        }
+                        $product->variants = $variants;
+                        $product->opening_stock = max(0, (int) $product->opening_stock - $qty);
+                        $product->save();
                     }
-                    $product->variants = $variants;
-                    $product->opening_stock = max(0, (int) $product->opening_stock - $qty);
-                    $product->save();
+
+                    $vBulkItems = !empty($v['bulk_items']) && is_array($v['bulk_items']) ? $v['bulk_items'] : ($product->bulk_items ?? []);
+                    if (!empty($vBulkItems) && is_array($vBulkItems)) {
+                        foreach ($vBulkItems as $bKey => $bItem) {
+                            $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (!empty($bItem['selected']) ? (int) $bKey : 0);
+                            $bQty = isset($bItem['qty']) ? (float) $bItem['qty'] : 0;
+                            if ($bpId > 0 && $bQty > 0) {
+                                $bb = BulkProduct::with('unit')->find($bpId);
+                                $vParts[] = ($bb?->name ?? 'Item') . ': ' . ($bQty * $qty) . ' ' . ($bb?->unit?->short_name ?? 'pc');
+                                $this->deductBulkStock($bpId, $bQty * $qty, $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ')', 'Item');
+                            }
+                        }
+                    }
+
+                    if (!empty($vParts)) {
+                        $customSummaryLines[] = $product->name . ' (' . ($v['size_name'] ?? 'Variant') . ') => ' . implode(', ', $vParts);
+                    }
                 } else {
-                    if (($product->opening_stock ?? 0) < $qty) {
+                    $isBulkRecipe = (bool) ($product->oil_bulk_id || $product->essence_bulk_id);
+
+                    if ($isBulkRecipe) {
+                        if ($product->oil_bulk_id && (float) $product->oil_ml_per_unit > 0) {
+                            $oilBulk = BulkProduct::lockForUpdate()->find($product->oil_bulk_id);
+                            $oilReq = (float) $product->oil_ml_per_unit * $qty;
+                            if (!$oilBulk || (float) $oilBulk->remaining_ml < $oilReq) {
+                                $avail = $oilBulk ? (float) $oilBulk->remaining_ml : 0;
+                                throw new \Exception("Insufficient Oil bulk stock for {$product->name}. Available: {$avail} ml, Required: {$oilReq} ml.");
+                            }
+                        }
+                        if ($product->essence_bulk_id && (float) $product->essence_ml_per_unit > 0) {
+                            $essenceBulk = BulkProduct::lockForUpdate()->find($product->essence_bulk_id);
+                            $essenceReq = (float) $product->essence_ml_per_unit * $qty;
+                            if (!$essenceBulk || (float) $essenceBulk->remaining_ml < $essenceReq) {
+                                $avail = $essenceBulk ? (float) $essenceBulk->remaining_ml : 0;
+                                throw new \Exception("Insufficient Essence bulk stock for {$product->name}. Available: {$avail} ml, Required: {$essenceReq} ml.");
+                            }
+                        }
+                    } elseif ($product->product_type === 'atomizer' && $product->bulk_product_id) {
+                        $perUnit = (float) $product->ml_per_unit > 0 ? (float) $product->ml_per_unit : 1;
+                        $reqMl = $perUnit * $qty;
+                        if (auth('store')->check()) {
+                            $stStock = \App\Models\StoreStock::lockForUpdate()
+                                ->where('store_id', auth('store')->id())
+                                ->where('bulk_product_id', $product->bulk_product_id)
+                                ->first();
+                            $avail = $stStock ? (float) $stStock->quantity : 0;
+                        } else {
+                            $atomBulk = BulkProduct::lockForUpdate()->find($product->bulk_product_id);
+                            $avail = $atomBulk ? (float) $atomBulk->remaining_ml : 0;
+                        }
+                        if ($avail < $reqMl) {
+                            throw new \Exception("Insufficient Atomizer bulk stock for {$product->name}. Available: {$avail} ml, Required: {$reqMl} ml.");
+                        }
+                    } elseif (($product->opening_stock ?? 0) < $qty) {
                         throw new \Exception("Insufficient stock for {$product->name}. Available: {$product->opening_stock}");
                     }
 
-                    $price = (float) $product->sales_price;
+                    $price = ($request->boolean('is_gift_hamper') && $product->product_type === 'atomizer')
+                        ? 0.0
+                        : (float) $product->sales_price;
                     $rowSubtotal = $price * $qty;
                     $subtotalSum += $rowSubtotal;
 
@@ -153,8 +378,51 @@ class PosController extends Controller
                         'subtotal' => $rowSubtotal,
                     ];
 
-                    // Decrement stock
-                    $product->decrement('opening_stock', $qty);
+                    // Decrement product stock only for non-bulk-recipe products
+                    if (!$isBulkRecipe && $product->product_type !== 'atomizer') {
+                        $product->decrement('opening_stock', $qty);
+                    }
+
+                    // Deduct from linked Bulk stock on POS sale
+                    $stdParts = [];
+                    if ($product->oil_bulk_id && (float) $product->oil_ml_per_unit > 0) {
+                        $ob = BulkProduct::with('unit')->find($product->oil_bulk_id);
+                        $stdParts[] = ($ob?->name ?? 'Solvent') . ': ' . ((float) $product->oil_ml_per_unit * $qty) . ' ' . ($ob?->unit?->short_name ?? 'ml');
+                        $this->deductBulkStock($product->oil_bulk_id, (float) $product->oil_ml_per_unit * $qty, $product->name, 'Oil');
+                    }
+                    if ($product->essence_bulk_id && (float) $product->essence_ml_per_unit > 0) {
+                        $eb = BulkProduct::with('unit')->find($product->essence_bulk_id);
+                        $stdParts[] = ($eb?->name ?? 'Essence') . ': ' . ((float) $product->essence_ml_per_unit * $qty) . ' ' . ($eb?->unit?->short_name ?? 'ml');
+                        $this->deductBulkStock($product->essence_bulk_id, (float) $product->essence_ml_per_unit * $qty, $product->name, 'Essence');
+                    } elseif (!$product->oil_bulk_id && $product->bulk_product_id && ($product->product_type === 'atomizer' || (float) $product->ml_per_unit > 0)) {
+                        $perUnit = (float) $product->ml_per_unit > 0 ? (float) $product->ml_per_unit : 1;
+                        if ($product->product_type === 'atomizer') {
+                            $ab = BulkProduct::with('unit')->find($product->bulk_product_id);
+                            $stdParts[] = ($ab?->name ?? 'Atomizer') . ': ' . ($perUnit * $qty) . ' ' . ($ab?->unit?->short_name ?? 'pc');
+                            $this->deductBulkStock($product->bulk_product_id, $perUnit * $qty, $product->name, 'Atomizer');
+                        } else {
+                            $bulk = BulkProduct::lockForUpdate()->find($product->bulk_product_id);
+                            if ($bulk && (float) $bulk->reserved_ml > 0) {
+                                $this->deductBulkStock($product->bulk_product_id, (float) $product->ml_per_unit * $qty, $product->name, 'Bulk');
+                            }
+                        }
+                    }
+
+                    if (!empty($product->bulk_items) && is_array($product->bulk_items)) {
+                        foreach ($product->bulk_items as $bKey => $bItem) {
+                            $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (!empty($bItem['selected']) ? (int) $bKey : 0);
+                            $bQty = isset($bItem['qty']) ? (float) $bItem['qty'] : 0;
+                            if ($bpId > 0 && $bQty > 0) {
+                                $bb = BulkProduct::with('unit')->find($bpId);
+                                $stdParts[] = ($bb?->name ?? 'Item') . ': ' . ($bQty * $qty) . ' ' . ($bb?->unit?->short_name ?? 'pc');
+                                $this->deductBulkStock($bpId, $bQty * $qty, $product->name, 'Item');
+                            }
+                        }
+                    }
+
+                    if (!empty($stdParts)) {
+                        $customSummaryLines[] = $product->name . ' => ' . implode(', ', $stdParts);
+                    }
                 }
             }
 
@@ -162,6 +430,19 @@ class PosController extends Controller
             $taxAmount = ($subtotalSum * $taxRate) / 100;
             $discountRate = (float) ($validated['discount_rate'] ?? 0);
             $discountAmount = ($subtotalSum * $discountRate) / 100;
+
+            // Atomizer combo discount (percentage) when paired with any non-atomizer product
+            $itemProductIds = array_unique(array_column($itemsData, 'product_id'));
+            $itemProducts = Product::whereIn('id', $itemProductIds)->get()->keyBy('id');
+            $hasNonAtomizer = $itemProducts->contains(fn ($p) => $p->product_type !== 'atomizer');
+            if ($hasNonAtomizer) {
+                foreach ($itemsData as $row) {
+                    $p = $itemProducts->get($row['product_id']);
+                    if ($p && $p->product_type === 'atomizer' && (float) $p->discount > 0) {
+                        $discountAmount += ((float) $row['unit_price'] * (float) $p->discount / 100) * (int) $row['quantity'];
+                    }
+                }
+            }
 
             if (!empty($validated['coupon_id'])) {
                 $coupon = \App\Models\Coupon::where('status', true)
@@ -224,9 +505,11 @@ class PosController extends Controller
             $invoiceNumber = $datePrefix . $nextSeq;
 
             $sale = Sale::create([
+                'store_id' => auth('store')->id(),
                 'invoice_number' => $invoiceNumber,
                 'customer_id' => $validated['customer_id'] ?? null,
                 'customer_name' => $customerName,
+                'customer_type' => $validated['customer_type'] ?? 'walk_in',
                 'sales_person_id' => $validated['sales_person_id'] ?? null,
                 'created_by' => auth('admin')->id(),
                 'sale_date' => now(),
@@ -243,12 +526,20 @@ class PosController extends Controller
                 'payment_details' => $paymentDetails,
                 'payment_status' => $paidAmount >= $grandTotal ? 'paid' : 'partial',
                 'status' => 'completed',
-                'notes' => $validated['notes'] ?? null,
+                'notes' => trim(
+                    ($request->boolean('is_gift_hamper') ? '[GIFT_HAMPER] ' : '') .
+                    ($validated['notes'] ?? '') .
+                    (!empty($customSummaryLines) ? ' [CUSTOM_DETAILS]' . implode(' | ', $customSummaryLines) . '[/CUSTOM_DETAILS]' : '')
+                ) ?: null,
             ]);
 
             foreach ($itemsData as $itemRow) {
                 $itemRow['sale_id'] = $sale->id;
                 SaleItem::create($itemRow);
+            }
+
+            if (!empty($validated['carry_bag_id']) && (float) ($validated['carry_bag_qty'] ?? 0) > 0) {
+                $this->deductBulkStock((int) $validated['carry_bag_id'], (float) $validated['carry_bag_qty'], 'POS Bill #' . $invoiceNumber, 'Carry Bag');
             }
 
             DB::commit();
@@ -290,30 +581,83 @@ class PosController extends Controller
 
     public function customers(Request $request)
     {
+        $search = trim($request->input('search', ''));
         $query = \App\Models\PosCustomer::latest();
-        if ($request->filled('search')) {
-            $search = $request->search;
+        if (auth('store')->check()) {
+            $query->where('store_id', auth('store')->id());
+        }
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('mobile', 'like', "%{$search}%");
             });
         }
-        $customers = $query->paginate(20)->withQueryString();
-        return view('admin.pos-customers.index', compact('customers'));
+        $customers = $query->paginate(15)->withQueryString();
+
+        return view('admin.pos.customers', compact('customers', 'search'));
     }
 
-    public function searchCustomers(Request $request)
+    private function deductBulkStock(int $bulkId, float $mlToDeduct, string $productName, string $label): void
     {
-        $q = trim((string) $request->get('q', ''));
-        if ($q === '') {
-            return response()->json([]);
+        if ($mlToDeduct <= 0) {
+            return;
         }
-        $results = \App\Models\PosCustomer::where('name', 'like', "%{$q}%")
-            ->orWhere('mobile', 'like', "%{$q}%")
-            ->latest()
-            ->limit(10)
-            ->get(['id', 'name', 'mobile']);
 
-        return response()->json($results);
+        if (auth('store')->check()) {
+            $storeId = auth('store')->id();
+            $storeStock = \App\Models\StoreStock::lockForUpdate()
+                ->where('store_id', $storeId)
+                ->where('bulk_product_id', $bulkId)
+                ->first();
+
+            if (!$storeStock) {
+                return;
+            }
+
+            $before = (float) $storeStock->quantity;
+            $after = max(0, $before - $mlToDeduct);
+            $storeStock->update(['quantity' => $after]);
+
+            $bulk = BulkProduct::with('unit')->find($bulkId);
+            StockHistory::create([
+                'type' => 'bulk',
+                'reference_id' => $bulkId,
+                'item_name' => $bulk?->name ?? "Bulk #{$bulkId}",
+                'action' => 'subtract',
+                'quantity' => $mlToDeduct,
+                'unit' => $bulk?->unit?->short_name ?? 'ml',
+                'before_stock' => $before,
+                'after_stock' => $after,
+                'notes' => "Store POS Sale ({$label}): {$productName}",
+            ]);
+
+            return;
+        }
+
+        $bulk = BulkProduct::lockForUpdate()->find($bulkId);
+        if (!$bulk) {
+            return;
+        }
+
+        $before = (float) $bulk->remaining_ml;
+        $after = max(0, $before - $mlToDeduct);
+        $newReserved = max(0, (float) $bulk->reserved_ml - $mlToDeduct);
+
+        $bulk->update([
+            'remaining_ml' => $after,
+            'reserved_ml' => $newReserved,
+        ]);
+
+        StockHistory::create([
+            'type' => 'bulk',
+            'reference_id' => $bulk->id,
+            'item_name' => $bulk->name,
+            'action' => 'subtract',
+            'quantity' => $mlToDeduct,
+            'unit' => 'ml',
+            'before_stock' => $before,
+            'after_stock' => $after,
+            'notes' => "POS Sale ({$label}): {$productName}",
+        ]);
     }
 }

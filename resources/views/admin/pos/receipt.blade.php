@@ -92,11 +92,15 @@
         table.items-table thead th.num,
         table.items-table tbody td.num {
             text-align: right;
+            padding-left: 8px;
+            white-space: nowrap;
         }
 
         table.items-table thead th.qty,
         table.items-table tbody td.qty {
             text-align: center;
+            padding-left: 8px;
+            white-space: nowrap;
         }
 
         table.items-table tbody td {
@@ -214,10 +218,15 @@
             <span class="meta-label">Date:</span>
             <span class="meta-value">{{ $sale->created_at->format('d/m/Y h:i A') }}</span>
         </div>
+        @php
+            $receiptCustomerName = $sale->customer ? $sale->customer->name : $sale->customer_name;
+        @endphp
+        @if(!empty($receiptCustomerName) && !in_array($receiptCustomerName, ['Walk In Customer', 'Online Customer']))
         <div class="meta-row">
             <span class="meta-label">Customer:</span>
-            <span class="meta-value">{{ $sale->customer ? $sale->customer->name : ($sale->customer_name ?: 'Walk In Customer') }}</span>
+            <span class="meta-value">{{ $receiptCustomerName }}</span>
         </div>
+        @endif
         <div class="meta-row">
             <span class="meta-label">Payment:</span>
             <span class="meta-value">{{ strtoupper($sale->payment_method ?? 'CASH') }}</span>
@@ -235,14 +244,28 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($sale->items as $item)
+                @if (str_contains($sale->notes ?? '', '[GIFT_HAMPER]'))
                     <tr>
-                        <td>{{ $item->product_name }}</td>
-                        <td class="qty">{{ (int) $item->quantity }}</td>
-                        <td class="num">{{ number_format((float) $item->unit_price, 2) }}</td>
-                        <td class="num">{{ number_format((float) $item->subtotal, 2) }}</td>
+                        <td>
+                            <strong>Gift Hamper</strong>
+                            @foreach ($sale->items as $item)
+                                <div style="font-size: 11px; color: #555; padding-left: 8px;">- {{ $item->product_name }} ({{ (int) $item->quantity }})</div>
+                            @endforeach
+                        </td>
+                        <td class="qty">1</td>
+                        <td class="num"></td>
+                        <td class="num">{{ number_format((float) $sale->subtotal, 2) }}</td>
                     </tr>
-                @endforeach
+                @else
+                    @foreach ($sale->items as $item)
+                        <tr>
+                            <td>{{ $item->product_name }}</td>
+                            <td class="qty">{{ (int) $item->quantity }}</td>
+                            <td class="num">{{ number_format((float) $item->unit_price, 2) }}</td>
+                            <td class="num">{{ number_format((float) $item->subtotal, 2) }}</td>
+                        </tr>
+                    @endforeach
+                @endif
             </tbody>
         </table>
 

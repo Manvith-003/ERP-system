@@ -260,7 +260,6 @@
                                     <th class="py-3 px-4 min-w-[130px]">Brand</th>
                                     <th class="py-3 px-4 min-w-[110px]">MRP</th>
                                     <th class="py-3 px-4 min-w-[130px]">Selling Price</th>
-                                    <th class="py-3 px-4 min-w-[100px]">Current Stock</th>
                                     <th class="py-3 px-4 min-w-[110px]">Status</th>
                                     <th class="py-3 px-4 text-center min-w-[200px]">Actions</th>
                                 </tr>
@@ -301,27 +300,17 @@
                                         <td class="py-4 px-4 font-medium text-slate-800">
                                             {{ $product->brand ? $product->brand->name : '-' }}
                                         </td>
+                                        @php
+                                            $variantsArr = is_array($product->variants) ? $product->variants : [];
+                                            $firstVariant = ($product->product_type === 'variant' && !empty($variantsArr)) ? $variantsArr[array_key_first($variantsArr)] : null;
+                                            $displayMrp = $firstVariant ? ($firstVariant['mrp'] ?? 0) : ($product->mrp ?? 0);
+                                            $displaySalesPrice = $firstVariant ? ($firstVariant['sales_price'] ?? 0) : ($product->sales_price ?? 0);
+                                        @endphp
                                         <td class="py-4 px-4 text-slate-600 font-medium">
-                                            Rs {{ number_format((float) ($product->mrp ?? 0), 2) }}
+                                            Rs {{ number_format((float) $displayMrp, 2) }}
                                         </td>
                                         <td class="py-4 px-4 font-bold text-slate-900">
-                                            Rs {{ number_format($product->sales_price, 2) }}
-                                        </td>
-                                        <td class="py-4 px-4">
-                                            @php
-                                                $isLow =
-                                                    $product->quantity_alert &&
-                                                    $product->opening_stock <= $product->quantity_alert;
-                                            @endphp
-                                            <span
-                                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $isLow ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
-                                                {{ $product->opening_stock }} Units {{ $isLow ? '(Low)' : '' }}
-                                            </span>
-                                            @if (($product->ml_per_unit ?? 0) > 0)
-                                                <span
-                                                    class="text-[11px] text-slate-400 block mt-0.5">{{ number_format((float) $product->opening_stock * (float) $product->ml_per_unit, 0) }}
-                                                    ml</span>
-                                            @endif
+                                            Rs {{ number_format((float) $displaySalesPrice, 2) }}
                                         </td>
                                         <td class="py-4 px-4">
                                             @if (auth('admin')->id() === 1)

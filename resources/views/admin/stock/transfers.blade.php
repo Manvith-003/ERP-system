@@ -73,7 +73,7 @@
                 </div>
 
                 <!-- Filters & Action Buttons (Below Title) -->
-                <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <!-- Filters Row: Search & Date Picker -->
                     <form method="GET" action="{{ route('admin.stock-transfer') }}" class="flex flex-wrap items-center gap-2.5">
                         <!-- Search by Invoice Number -->
@@ -100,22 +100,22 @@
                         @endif
                     </form>
 
-                    <!-- Add New Transfer Button (Directly below filters, aligned left) -->
+                    <!-- Transfer Stock Button -->
                     <div>
                         <a 
                             href="{{ route('admin.stock-transfer.create') }}" 
                             id="btnAddNewTransfer"
-                            class="inline-flex items-center gap-1.5 px-4 py-2 h-9 rounded-md bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer shrink-0"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 h-9 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold transition-colors shadow-xs cursor-pointer shrink-0"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
                             </svg>
-                            <span>Add New Transfer</span>
+                            <span>Transfer Stock</span>
                         </a>
                     </div>
                 </div>
 
-                <!-- Tabs: Transferred vs Received -->
+                <!-- Tabs: Transferred -->
                 <div class="flex items-center gap-6 border-b border-slate-200">
                     <button 
                         type="button" 
@@ -123,13 +123,6 @@
                         class="transfer-tab active pb-3 text-sm flex items-center gap-2"
                     >
                         <span>Transferred</span>
-                    </button>
-                    <button 
-                        type="button" 
-                        onclick="switchTransferTab('received', this)" 
-                        class="transfer-tab pb-3 text-sm flex items-center gap-2"
-                    >
-                        <span>Received</span>
                     </button>
                 </div>
 
@@ -140,25 +133,16 @@
                             <!-- Blue Table Header matching POS System -->
                             <thead>
                                 <tr class="bg-[#3b66c4] text-white uppercase text-[11px] font-semibold tracking-wider select-none">
-                                    <th class="py-3 px-4 w-10 text-center">
-                                        <input type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer">
-                                    </th>
                                     <th class="py-3 px-4 min-w-[150px]">Invoice Number</th>
                                     <th class="py-3 px-4 min-w-[150px]">Stock Transfer Date</th>
                                     <th class="py-3 px-4 min-w-[160px]">Stock Transfer Status</th>
-                                    <th class="py-3 px-4 min-w-[130px] text-right">Total Amount</th>
-                                    <th class="py-3 px-4 min-w-[130px] text-right">Paid Amount</th>
-                                    <th class="py-3 px-4 min-w-[130px] text-right">Due Amount</th>
-                                    <th class="py-3 px-4 min-w-[140px] text-center">Payment Status</th>
-                                    <th class="py-3 px-4 w-20 text-center">Action</th>
+                                    <th class="py-3 px-4 min-w-[140px] text-center">Items Transferred</th>
+                                    <th class="py-3 px-4 w-24 text-center">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 text-slate-700">
                                 @forelse($transfers as $transfer)
                                 <tr class="hover:bg-slate-50/80 transition-colors">
-                                    <td class="py-4 px-4 text-center">
-                                        <input type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer">
-                                    </td>
                                     <td class="py-4 px-4 font-mono font-bold text-blue-600">
                                         {{ $transfer->invoice_number }}
                                     </td>
@@ -166,45 +150,34 @@
                                         {{ $transfer->transfer_date ? $transfer->transfer_date->format('d-m-Y h:i a') : '-' }}
                                     </td>
                                     <td class="py-4 px-4">
-                                        @if($transfer->status === 'completed')
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Completed</span>
-                                        @elseif($transfer->status === 'in_transit')
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">In Transit</span>
-                                        @else
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">Pending</span>
-                                        @endif
+                                        @php
+                                            $hasMissing = $transfer->items->contains(fn ($i) => $i->received_quantity !== null && (float) $i->received_quantity < (float) $i->quantity);
+                                        @endphp
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            @if($transfer->status === 'completed')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Completed</span>
+                                            @elseif($transfer->status === 'in_transit')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">In Transit</span>
+                                            @else
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">Pending</span>
+                                            @endif
+                                            @if($hasMissing)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200">Missing Stock</span>
+                                            @endif
+                                        </div>
                                     </td>
-                                    <td class="py-4 px-4 text-right font-bold text-slate-900">
-                                        Rs {{ number_format($transfer->grand_total, 2) }}
-                                    </td>
-                                    <td class="py-4 px-4 text-right font-medium text-slate-600">
-                                        Rs {{ number_format($transfer->paid_amount, 2) }}
-                                    </td>
-                                    <td class="py-4 px-4 text-right font-bold text-rose-600">
-                                        Rs {{ number_format($transfer->due_amount, 2) }}
-                                    </td>
-                                    <td class="py-4 px-4 text-center">
-                                        @if($transfer->payment_status === 'paid')
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">PAID</span>
-                                        @else
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">UNPAID</span>
-                                        @endif
+                                    <td class="py-4 px-4 text-center font-bold text-slate-800">
+                                        {{ $transfer->items->count() }}
                                     </td>
                                     <td class="py-4 px-4 text-center">
-                                        <form action="{{ route('admin.stock-transfer.destroy', $transfer->id) }}" method="POST" onsubmit="return confirm('Delete this stock transfer? Transferred inventory will be returned.')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="w-8 h-8 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 inline-flex items-center justify-center transition-colors cursor-pointer" title="Delete Transfer">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                                </svg>
-                                            </button>
-                                        </form>
+                                        <a href="{{ route('admin.stock-transfer.show', $transfer->id) }}" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[11px] font-bold">
+                                            View
+                                        </a>
                                     </td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="10" class="py-20 text-center">
+                                    <td colspan="5" class="py-20 text-center">
                                         <div class="flex flex-col items-center justify-center text-slate-400">
                                             <div class="w-16 h-16 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 mb-2">
                                                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -217,16 +190,6 @@
                                 </tr>
                                 @endforelse
                             </tbody>
-                            <!-- Table Summary Footer Row -->
-                            <tfoot>
-                                <tr class="bg-slate-50 border-t border-slate-200 font-bold text-slate-800 text-xs">
-                                    <td colspan="5" class="py-3 px-4 text-right pr-6 uppercase tracking-wider text-slate-600">Total</td>
-                                    <td class="py-3 px-4 text-right font-extrabold text-slate-900">Rs {{ number_format($totalAmountSum, 2) }}</td>
-                                    <td class="py-3 px-4 text-right font-extrabold text-slate-900">Rs {{ number_format($paidAmountSum, 2) }}</td>
-                                    <td class="py-3 px-4 text-right font-extrabold text-slate-900">Rs {{ number_format($dueAmountSum, 2) }}</td>
-                                    <td colspan="2"></td>
-                                </tr>
-                            </tfoot>
                         </table>
                     </div>
 
@@ -255,6 +218,60 @@
                 if (addBtn) addBtn.style.display = '';
                 if (whFilter) whFilter.style.display = '';
             }
+        }
+    </script>
+    @foreach($transfers as $transfer)
+        <div id="adminTransferModal-{{ $transfer->id }}" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full border border-slate-200 overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 font-mono">{{ $transfer->invoice_number }}</h3>
+                        <p class="text-[11px] text-slate-500">
+                            {{ $transfer->store?->name ? 'To: ' . $transfer->store->name . ' • ' : '' }}
+                            {{ $transfer->transfer_date ? $transfer->transfer_date->format('d M Y, h:i A') : '' }}
+                        </p>
+                    </div>
+                    <button type="button" onclick="closeAdminTransferModal({{ $transfer->id }})" class="text-slate-400 hover:text-slate-600 text-base cursor-pointer">✕</button>
+                </div>
+                <div class="max-h-[65vh] overflow-y-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                <th class="py-3 px-5">Bulk Product</th>
+                                <th class="py-3 px-5 text-right">Transferred</th>
+                                <th class="py-3 px-5 text-right">Received</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach($transfer->items as $item)
+                                <tr>
+                                    <td class="py-3 px-5">
+                                        <div class="font-bold text-slate-900">{{ $item->bulkProduct->name ?? $item->product->name ?? '—' }}</div>
+                                        @if($item->bulkProduct?->sku)
+                                            <div class="text-[11px] text-slate-400 font-mono">SKU: {{ $item->bulkProduct->sku }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="py-3 px-5 text-right font-semibold text-slate-700">{{ number_format((float) $item->quantity, 0) }} ml</td>
+                                    <td class="py-3 px-5 text-right font-bold {{ $item->received_quantity !== null ? 'text-emerald-700' : 'text-slate-400' }}">
+                                        {{ $item->received_quantity !== null ? number_format((float) $item->received_quantity, 0) . ' ml' : 'Pending' }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+                    <button type="button" onclick="closeAdminTransferModal({{ $transfer->id }})" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Close</button>
+                </div>
+            </div>
+        </div>
+    @endforeach
+    <script>
+        function openAdminTransferModal(id) {
+            document.getElementById('adminTransferModal-' + id).classList.remove('hidden');
+        }
+        function closeAdminTransferModal(id) {
+            document.getElementById('adminTransferModal-' + id).classList.add('hidden');
         }
     </script>
 </body>

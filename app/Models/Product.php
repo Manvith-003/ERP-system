@@ -19,11 +19,17 @@ class Product extends Model
         'brand_id',
         'unit_id',
         'bulk_product_id',
+        'oil_bulk_id',
+        'essence_bulk_id',
+        'oil_ml_per_unit',
+        'essence_ml_per_unit',
+        'bulk_items',
         'purchase_price',
         'purchase_tax_type',
         'sales_price',
         'sales_tax_type',
         'mrp',
+        'discount',
         'tax',
         'opening_stock',
         'total_liters',
@@ -55,6 +61,9 @@ class Product extends Model
         'opening_stock' => 'integer',
         'total_liters' => 'decimal:2',
         'ml_per_unit' => 'decimal:2',
+        'oil_ml_per_unit' => 'decimal:2',
+        'essence_ml_per_unit' => 'decimal:2',
+        'bulk_items' => 'array',
         'quantity_alert' => 'integer',
         'status' => 'boolean',
         'is_featured' => 'boolean',
@@ -88,6 +97,16 @@ class Product extends Model
     public function bulkProduct()
     {
         return $this->belongsTo(BulkProduct::class, 'bulk_product_id');
+    }
+
+    public function oilBulk()
+    {
+        return $this->belongsTo(BulkProduct::class, 'oil_bulk_id');
+    }
+
+    public function essenceBulk()
+    {
+        return $this->belongsTo(BulkProduct::class, 'essence_bulk_id');
     }
 
     public function getImageUrlAttribute(): ?string

@@ -474,7 +474,7 @@
             const form = document.getElementById('brandForm');
             const spoofContainer = document.getElementById('methodSpoofContainer');
 
-            form.action = "/admin/products/brands/" + brand.id;
+            form.action = "/products/brands/" + brand.id;
             spoofContainer.innerHTML = '<input type="hidden" name="_method" value="PUT">';
 
             document.getElementById('modalTitle').textContent = 'Edit Brand';

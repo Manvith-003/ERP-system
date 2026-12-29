@@ -12,7 +12,9 @@ class StockTransferItem extends Model
     protected $fillable = [
         'stock_transfer_id',
         'product_id',
+        'bulk_product_id',
         'quantity',
+        'received_quantity',
         'unit_price',
         'discount',
         'tax',
@@ -22,6 +24,11 @@ class StockTransferItem extends Model
     public function stockTransfer()
     {
         return $this->belongsTo(StockTransfer::class);
+    }
+
+    public function bulkProduct()
+    {
+        return $this->belongsTo(BulkProduct::class, 'bulk_product_id');
     }
 
     public function product()

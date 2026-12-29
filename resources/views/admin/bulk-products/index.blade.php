@@ -79,7 +79,13 @@
                                 </div>
                                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                                     <a href="{{ route('admin.bulk-products.edit', $bp->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 text-[11px] font-medium">Edit</a>
-                                    <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST" onsubmit="return confirm('Delete this bulk product?');" class="inline">
+                                    <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST"
+                                        @if(!empty($usedInMap[$bp->id]))
+                                            onsubmit="openCannotDeleteModal({{ json_encode($bp->name) }}, {{ json_encode($usedInMap[$bp->id]) }}); return false;"
+                                        @else
+                                            onsubmit="return confirm('Delete this bulk product?');"
+                                        @endif
+                                        class="inline">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 text-[11px] font-medium cursor-pointer">Delete</button>
@@ -92,66 +98,114 @@
                     </div>
 
                     <div class="hidden md:block overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-[#2563eb] text-white text-[11px] font-bold uppercase tracking-wider">
-                                    <th class="py-3.5 px-4">SL</th>
-                                    <th class="py-3.5 px-4">Bulk Product & SKU</th>
-                                    <th class="py-3.5 px-4">Remaining ML / Liters</th>
-                                    <th class="py-3.5 px-4">Status</th>
-                                    <th class="py-3.5 px-4 text-center">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 text-xs">
-                                @forelse($bulkProducts as $index => $bp)
-                                <tr class="hover:bg-slate-50/70 transition-colors">
-                                    <td class="py-4 px-4 text-slate-500">{{ $bulkProducts->firstItem() + $index }}</td>
-                                    <td class="py-4 px-4">
-                                        <div class="font-bold text-slate-800">{{ $bp->name }}</div>
-                                        <div class="text-[11px] text-slate-400 font-mono">SKU: {{ $bp->sku }}</div>
-                                    </td>
-                                    <td class="py-4 px-4">
-                                        <span class="px-2.5 py-1 rounded-full font-bold {{ $bp->remaining_ml > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600' }}">
-                                            {{ rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.') }} ml ({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)
-                                        </span>
-                                    </td>
-                                    <td class="py-4 px-4">
-                                        <form action="{{ route('admin.bulk-products.toggle-status', $bp->id) }}" method="POST" class="inline-flex items-center">
-                                            @csrf
-                                            <button type="submit" title="{{ $bp->status ? 'Click to Disable' : 'Click to Enable' }}" class="inline-flex items-center gap-2 cursor-pointer focus:outline-none">
-                                                <span class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 {{ $bp->status ? 'bg-emerald-500' : 'bg-slate-300' }}">
-                                                    <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 {{ $bp->status ? 'translate-x-4.5' : 'translate-x-0.5' }}"></span>
-                                                </span>
-                                                <span class="text-[11px] font-semibold {{ $bp->status ? 'text-emerald-700' : 'text-slate-500' }}">
-                                                    {{ $bp->status ? 'Enabled' : 'Disabled' }}
-                                                </span>
-                                            </button>
-                                        </form>
-                                    </td>
-                                    <td class="py-4 px-4">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <a href="{{ route('admin.bulk-products.edit', $bp->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium">Edit</a>
-                                            <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST" onsubmit="return confirm('Delete this bulk product?');" class="inline">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 hover:bg-rose-50 text-[11px] font-medium cursor-pointer">Delete</button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="5" class="py-12 text-center text-slate-400">No bulk products found. Click "+ Add Bulk Product" to create one.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                @if(session('error'))
+                    <div class="mb-4 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                        {{ session('error') }}
                     </div>
+                    <script>alert(@json(session('error')));</script>
+                @endif
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    @forelse($bulkProducts as $index => $bp)
+                        <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-4 hover:shadow-md transition-shadow">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">{{ $bp->name }}</h3>
+                                    <p class="text-[11px] text-slate-400 font-mono mt-0.5">SKU: {{ $bp->sku }}</p>
+                                </div>
+                                <form action="{{ route('admin.bulk-products.toggle-status', $bp->id) }}" method="POST" class="inline-flex items-center">
+                                    @csrf
+                                    <button type="submit" title="{{ $bp->status ? 'Click to Disable' : 'Click to Enable' }}" class="inline-flex items-center gap-1.5 cursor-pointer focus:outline-none">
+                                        <span class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 {{ $bp->status ? 'bg-emerald-500' : 'bg-slate-300' }}">
+                                            <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 {{ $bp->status ? 'translate-x-4.5' : 'translate-x-0.5' }}"></span>
+                                        </span>
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div>
+                                <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Remaining</div>
+                                @php
+                                    $unitShort = $bp->unit?->short_name;
+                                    $qtyFormatted = rtrim(rtrim(number_format((float)$bp->remaining_ml, 2), '0'), '.');
+                                @endphp
+                                <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold {{ $bp->remaining_ml > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600' }}">
+                                    @if($unitShort && strtolower($unitShort) !== 'ml')
+                                        {{ $qtyFormatted }} {{ $unitShort }}
+                                    @else
+                                        {{ $qtyFormatted }} ml ({{ number_format((float)$bp->remaining_ml / 1000, 2) }} L)
+                                    @endif
+                                </span>
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-semibold {{ $bp->status ? 'text-emerald-700' : 'text-slate-400' }}">
+                                    {{ $bp->status ? 'Enabled' : 'Disabled' }}
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <a href="{{ route('admin.bulk-products.edit', $bp->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium">Edit</a>
+                                    <form action="{{ route('admin.bulk-products.destroy', $bp->id) }}" method="POST"
+                                        @if(!empty($usedInMap[$bp->id]))
+                                            onsubmit="openCannotDeleteModal({{ json_encode($bp->name) }}, {{ json_encode($usedInMap[$bp->id]) }}); return false;"
+                                        @else
+                                            onsubmit="return confirm('Delete this bulk product?');"
+                                        @endif
+                                        class="inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-2.5 py-1 rounded border border-rose-300 text-rose-600 bg-rose-50/40 hover:bg-rose-50 text-[11px] font-medium cursor-pointer">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="col-span-full bg-white rounded-xl border border-slate-200/80 p-12 text-center text-xs text-slate-400">
+                            No bulk products found. Click "+ Add Bulk Product" to create one.
+                        </div>
+                    @endforelse
                 </div>
 
                 <div>{{ $bulkProducts->links() }}</div>
             </div>
         </main>
     </div>
+    <div id="cannotDeleteModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 overflow-hidden">
+            <div class="p-6 text-center space-y-3">
+                <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900">Cannot Delete Bulk Product</h3>
+                <p class="text-xs text-slate-600">
+                    <span id="cannotDeleteName" class="font-bold text-slate-900"></span> is currently used in:
+                </p>
+                <div id="cannotDeleteList" class="flex flex-wrap justify-center gap-1.5 pt-1"></div>
+                <p class="text-[11px] text-slate-400">Remove it from these products or disable it instead.</p>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-center">
+                <button type="button" onclick="closeCannotDeleteModal()" class="px-6 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold cursor-pointer">
+                    OK
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        function openCannotDeleteModal(name, products) {
+            document.getElementById('cannotDeleteName').textContent = '"' + name + '"';
+            const list = document.getElementById('cannotDeleteList');
+            list.innerHTML = '';
+            (products || []).forEach(p => {
+                const badge = document.createElement('span');
+                badge.className = 'px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold';
+                badge.textContent = p;
+                list.appendChild(badge);
+            });
+            document.getElementById('cannotDeleteModal').classList.remove('hidden');
+        }
+        function closeCannotDeleteModal() {
+            document.getElementById('cannotDeleteModal').classList.add('hidden');
+        }
+    </script>
 </body>
 </html>

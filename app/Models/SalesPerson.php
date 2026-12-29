@@ -10,13 +10,21 @@ class SalesPerson extends Model
 
     protected $fillable = [
         'created_by',
+        'store_id',
         'sales_person_code',
         'name',
         'mobile',
         'status',
+        'incentives',
     ];
 
     protected $casts = [
         'status' => 'boolean',
+        'incentives' => 'array',
     ];
+
+    public function store()
+    {
+        return $this->belongsTo(Store::class);
+    }
 }

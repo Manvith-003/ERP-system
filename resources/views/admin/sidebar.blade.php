@@ -1,3 +1,30 @@
+<style>
+    .sidebar-subitem {
+        color: #94a3b8;
+        background-color: transparent;
+        transition: all 0.15s ease-in-out;
+    }
+
+    .sidebar-subitem:hover {
+        color: #ffffff !important;
+        background-color: rgba(255, 255, 255, 0.07) !important;
+    }
+
+    .sidebar-subitem:hover svg {
+        color: #ffffff !important;
+    }
+
+    .sidebar-subitem.active {
+        background-color: #2563eb !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+    }
+
+    .sidebar-subitem.active svg {
+        color: #ffffff !important;
+    }
+</style>
+
 <!-- Mobile Menu Toggle Button -->
 <button id="adminMobileMenuBtn" type="button" onclick="toggleAdminSidebar()" class="lg:hidden fixed top-3 left-3 z-30 p-2 rounded-lg bg-[#071322] text-white border border-slate-700/80 shadow-md hover:bg-slate-800 cursor-pointer" aria-label="Open Menu">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -24,7 +51,37 @@
 
     <!-- Nav List -->
     <div class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-[13px] font-medium custom-scrollbar">
-        @if(auth('admin')->check() && auth('admin')->id() !== 1)
+        @if(auth('store')->check())
+            <!-- Store Sidebar: Dashboard, POS, Product Manager, Sales, Customers -->
+            <a href="{{ route('store.dashboard') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('store.dashboard') ? 'active font-semibold' : '' }}">
+                <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="{{ route('admin.pos') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.pos*') ? 'active font-semibold' : '' }}">
+                <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <span>POS</span>
+            </a>
+            <a href="{{ route('admin.products.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.products*') ? 'active font-semibold' : '' }}">
+                <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                <span>Product Manager</span>
+            </a>
+            <a href="{{ route('admin.sales.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.sales.*') ? 'active font-semibold' : '' }}">
+                <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span>Sales</span>
+            </a>
+            <a href="{{ route('admin.pos-customers.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.pos-customers*') ? 'active font-semibold' : '' }}">
+                <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span>Customers</span>
+            </a>
+            <a href="{{ route('store.stock') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('store.stock') ? 'active font-semibold' : '' }}">
+                <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                <span>Stock</span>
+            </a>
+            <a href="{{ route('store.transferred-stock') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('store.transferred-stock*') ? 'active font-semibold' : '' }}">
+                <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                <span>Transferred Stock</span>
+            </a>
+        @elseif(auth('admin')->check() && auth('admin')->id() !== 1)
             <!-- Staff Sidebar: Dashboard, Product, Stock, POS, Sales -->
             <a href="{{ route('admin.dashboard') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.dashboard') ? 'active font-semibold' : '' }}">
                 <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
@@ -121,23 +178,29 @@
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                     <span>Bulk Products</span>
                 </a>
-                <a href="{{ route('admin.inventory.index') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.inventory*') ? 'active' : '' }}">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
-                    <span>Inventory</span>
-                </a>
+                {{-- Hidden: Print Barcode
                 <a href="{{ route('admin.products.print-barcode') }}" class="sidebar-subitem flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('admin.products.print-barcode*') ? 'active' : '' }}">
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                     <span>Print Barcode</span>
                 </a>
+                --}}
             </div>
         </div>
 
         <!-- 4. Sales -->
-        <a href="{{ route('admin.sales.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.sales*') ? 'active font-semibold' : '' }}">
+        <a href="{{ route('admin.sales.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.sales.*') ? 'active font-semibold' : '' }}">
             <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
             </svg>
             <span>Sales</span>
+        </a>
+
+        <!-- 4b. Performance -->
+        <a href="{{ route('admin.performance') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.performance') ? 'active font-semibold' : '' }}">
+            <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+            </svg>
+            <span>Performance</span>
         </a>
 
         <!-- 5. Purchases (Dropdown) -->
@@ -169,14 +232,13 @@
             </div>
         </div>
 
-        {{-- 6. Stock Transfer (hidden - not using warehouses)
+        <!-- 6. Stock Transfer -->
         <a href="{{ route('admin.stock-transfer') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.stock-transfer*') ? 'active font-semibold' : '' }}">
             <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
             </svg>
             <span>Stock Transfer</span>
         </a>
-        --}}
 
         <!-- 6b. Stock Overview -->
         <a href="{{ route('admin.stock') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.stock') ? 'active font-semibold' : '' }}">
@@ -194,7 +256,7 @@
             <span>IT Team</span>
         </a>
 
-        <!-- 7. Stock Adjustment -->
+        <!-- 7. Stock Adjustment -->    
         <a href="{{ route('admin.stock-adjustment') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.stock-adjustment*') ? 'active font-semibold' : '' }}">
             <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
@@ -218,6 +280,7 @@
             <span>Coupons</span>
         </a>
 
+        {{-- Hidden: Cash & Bank & Expenses
         <!-- 9. Cash & Bank -->
         <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl">
             <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -250,13 +313,14 @@
                 </a>
             </div>
         </div>
+        --}}
 
-        <!-- 11. Staff Members -->
-        <a href="{{ route('admin.staff.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->is('admin/staff*') ? 'active' : '' }}">
+        <!-- 11. Stores -->
+        <a href="{{ route('admin.stores.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.stores*') ? 'active font-semibold' : '' }}">
             <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
             </svg>
-            <span>Staff Members</span>
+            <span>Stores</span>
         </a>
 
         <a href="{{ route('admin.sales-persons.index') }}" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.sales-persons*') ? 'active font-semibold' : '' }}">
@@ -271,6 +335,7 @@
             <span>Customers</span>
         </a>
 
+        {{-- Hidden: Reports
         <!-- 12. Reports (Dropdown) -->
         <div class="menu-item" data-menu="reports">
             <button type="button" class="sidebar-item menu-toggle w-full flex items-center justify-between px-3 py-2.5 rounded-xl {{ request()->is('admin/reports*') ? 'text-white' : '' }}">
@@ -332,6 +397,7 @@
                 </a>
             </div>
         </div>
+        --}}
 
         {{-- Hidden for now: Online Orders & HRM
         <!-- 13. Online Orders -->

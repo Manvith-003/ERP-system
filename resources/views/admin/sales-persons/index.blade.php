@@ -45,7 +45,7 @@
                             <input type="text" name="search" value="{{ request('search') }}" placeholder="Name / ID / Mobile..." class="text-xs px-3.5 py-2 border border-slate-200 rounded-l-md focus:outline-none focus:border-blue-500 w-52">
                             <button type="submit" class="px-3 py-2 bg-[#2563eb] text-white text-xs rounded-r-md hover:bg-blue-700 cursor-pointer">Search</button>
                         </form>
-                        <button type="button" onclick="openSpModal()" class="px-4 py-2 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider cursor-pointer">+ Add Sales Person</button>
+                        <a href="{{ route('admin.sales-persons.create') }}" class="px-4 py-2 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold uppercase tracking-wider cursor-pointer">+ Add Sales Person</a>
                     </div>
                 </div>
 
@@ -70,6 +70,7 @@
                                     <th class="py-3.5 px-4">Name</th>
                                     <th class="py-3.5 px-4">Mobile</th>
                                     <th class="py-3.5 px-4">Status</th>
+                                    <th class="py-3.5 px-4 text-center">Assign Store</th>
                                     <th class="py-3.5 px-4 text-center">Actions</th>
                                 </tr>
                             </thead>
@@ -93,9 +94,22 @@
                                             </button>
                                         </form>
                                     </td>
+                                    <td class="py-4 px-4 text-center">
+                                        <div class="inline-flex items-center justify-center gap-2">
+                                            <button type="button" onclick="openAssignStoreModal({{ $sp->id }}, {{ json_encode($sp->name) }}, '{{ $sp->store_id ?? '' }}')" class="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[11px] font-bold shadow-xs transition-colors cursor-pointer">
+                                                Assign
+                                            </button>
+                                            @if($sp->store?->name)
+                                                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
+                                                    {{ $sp->store->name }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </td>
                                     <td class="py-4 px-4">
                                         <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" onclick='openSpModal(@json($sp))' class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium cursor-pointer">Edit</button>
+                                            <a href="{{ route('admin.sales-persons.show', $sp->id) }}" class="px-2.5 py-1 rounded border border-slate-300 text-slate-700 bg-slate-50 hover:bg-slate-100 text-[11px] font-medium">View</a>
+                                            <a href="{{ route('admin.sales-persons.edit', $sp->id) }}" class="px-2.5 py-1 rounded border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-[11px] font-medium">Edit</a>
                                             <form action="{{ route('admin.sales-persons.destroy', $sp->id) }}" method="POST" onsubmit="return confirm('Delete this sales person?');" class="inline">
                                                 @csrf
                                                 @method('DELETE')
@@ -121,7 +135,7 @@
 
     <!-- Create / Edit Sales Person Modal -->
     <div id="spModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-xl max-w-md w-full border border-slate-200 overflow-hidden">
+        <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="text-sm font-bold text-slate-900" id="spModalTitle">Add Sales Person</h3>
                 <button type="button" onclick="closeSpModal()" class="text-slate-400 hover:text-slate-600 text-base cursor-pointer">✕</button>
@@ -145,6 +159,19 @@
                     <input type="checkbox" name="status" id="spStatus" value="1" checked class="rounded border-slate-300 text-blue-600">
                     <label for="spStatus" class="text-xs font-medium text-slate-700">Enabled</label>
                 </div>
+
+                <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800">Target Sale &amp; Incentives</h4>
+                            <p class="text-[11px] text-slate-400">Add one or more target sale ranges and incentive percentages.</p>
+                        </div>
+                        <button type="button" onclick="addSpIncentiveRow()" class="px-2.5 py-1 rounded-md border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-bold cursor-pointer">
+                            + Add Incentive
+                        </button>
+                    </div>
+                    <div id="spIncentivesContainer" class="space-y-2 max-h-48 overflow-y-auto"></div>
+                </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeSpModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold cursor-pointer">Cancel</button>
                     <button type="submit" class="px-4 py-2 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded text-xs font-bold cursor-pointer">Save</button>
@@ -154,6 +181,32 @@
     </div>
 
     <script>
+        let spIncentiveIdx = 0;
+        function addSpIncentiveRow(prefill = null) {
+            const container = document.getElementById('spIncentivesContainer');
+            const idx = spIncentiveIdx++;
+            const row = document.createElement('div');
+            row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2 items-end p-2.5 rounded-lg border border-slate-200 bg-slate-50/50';
+            row.innerHTML = `
+                <div class="sm:col-span-4">
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-1">Target Sale From (Rs)</label>
+                    <input type="number" step="0.01" min="0" name="incentives[${idx}][target_from]" value="${prefill?.target_from ?? ''}" placeholder="e.g. 10000" class="w-full h-8 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-600">
+                </div>
+                <div class="sm:col-span-4">
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-1">Target Sale To (Rs)</label>
+                    <input type="number" step="0.01" min="0" name="incentives[${idx}][target_to]" value="${prefill?.target_to ?? ''}" placeholder="e.g. 50000" class="w-full h-8 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-600">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-1">Incentive (%)</label>
+                    <input type="number" step="0.01" min="0" max="100" name="incentives[${idx}][incentive_percent]" value="${prefill?.incentive_percent ?? ''}" placeholder="e.g. 5" class="w-full h-8 px-2.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-600">
+                </div>
+                <div class="sm:col-span-2 flex justify-end">
+                    <button type="button" onclick="this.closest('.grid').remove()" class="h-8 px-2.5 rounded border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 text-[11px] font-semibold cursor-pointer">Remove</button>
+                </div>
+            `;
+            container.appendChild(row);
+        }
+
         function openSpModal(sp = null) {
             const modal = document.getElementById('spModal');
             const form = document.getElementById('spModalForm');
@@ -168,6 +221,10 @@
                 document.getElementById('spName').value = sp.name || '';
                 document.getElementById('spMobile').value = sp.mobile || '';
                 document.getElementById('spStatus').checked = !!sp.status;
+                const incList = Array.isArray(sp.incentives) && sp.incentives.length > 0 ? sp.incentives : [null];
+                document.getElementById('spIncentivesContainer').innerHTML = '';
+                spIncentiveIdx = 0;
+                incList.forEach(item => addSpIncentiveRow(item));
             } else {
                 title.textContent = 'Add Sales Person';
                 form.action = "{{ route('admin.sales-persons.store') }}";
@@ -176,6 +233,9 @@
                 document.getElementById('spName').value = '';
                 document.getElementById('spMobile').value = '';
                 document.getElementById('spStatus').checked = true;
+                document.getElementById('spIncentivesContainer').innerHTML = '';
+                spIncentiveIdx = 0;
+                addSpIncentiveRow();
             }
             modal.classList.remove('hidden');
         }
@@ -183,6 +243,44 @@
         function closeSpModal() {
             document.getElementById('spModal').classList.add('hidden');
         }
+        function openAssignStoreModal(id, name, storeId) {
+            document.getElementById('assignStoreForm').action = '/sales-persons/' + id + '/assign-store';
+            document.getElementById('assignStoreSpName').textContent = name;
+            document.getElementById('assignStoreSelect').value = storeId || '';
+            document.getElementById('assignStoreModal').classList.remove('hidden');
+        }
+        function closeAssignStoreModal() {
+            document.getElementById('assignStoreModal').classList.add('hidden');
+        }
     </script>
+
+    <!-- Assign Store Modal -->
+    <div id="assignStoreModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-sm w-full border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Assign Store</h3>
+                    <p id="assignStoreSpName" class="text-[11px] text-slate-500"></p>
+                </div>
+                <button type="button" onclick="closeAssignStoreModal()" class="text-slate-400 hover:text-slate-600 text-base cursor-pointer">✕</button>
+            </div>
+            <form id="assignStoreForm" method="POST" class="p-5 space-y-4">
+                @csrf
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Select Store</label>
+                    <select name="store_id" id="assignStoreSelect" class="w-full text-xs px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-600">
+                        <option value="">-- None --</option>
+                        @foreach($stores ?? [] as $store)
+                            <option value="{{ $store->id }}">{{ $store->name }}{{ $store->code ? " ({$store->code})" : '' }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAssignStoreModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold cursor-pointer">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </body>
 </html>

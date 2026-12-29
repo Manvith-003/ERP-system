@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Edit Staff Member | POS System</title>
+    <title>Edit Store | POS System</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,13 +50,13 @@
 
                 <!-- Header Row: Close (X) + Title -->
                 <div class="flex items-center gap-3.5 pb-5 border-b border-slate-200">
-                    <a href="{{ route('admin.staff.index') }}" class="text-slate-400 hover:text-slate-700 transition-colors p-1 rounded-md hover:bg-slate-100 cursor-pointer" title="Back to staff members">
+                    <a href="{{ route('admin.stores.index') }}" class="text-slate-400 hover:text-slate-700 transition-colors p-1 rounded-md hover:bg-slate-100 cursor-pointer" title="Back to Stores">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
                     </a>
                     <div>
-                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Edit Staff Member</h1>
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Edit Store</h1>
                         <p class="text-xs text-slate-500 mt-0.5">{{ $staff->staff_code }} - {{ $staff->name }}</p>
                     </div>
                 </div>
@@ -71,7 +71,7 @@
                 @endif
 
                 <!-- Staff Edit Form -->
-                <form action="{{ route('admin.staff.update', $staff) }}" method="POST" enctype="multipart/form-data" class="space-y-6 pt-2">
+                <form action="{{ route('admin.stores.update', $staff) }}" method="POST" enctype="multipart/form-data" class="space-y-6 pt-2">
                     @csrf
                     @method('PUT')
                     
@@ -202,7 +202,7 @@
                             <span>Update</span>
                         </button>
                         <a 
-                            href="{{ route('admin.staff.index') }}" 
+                            href="{{ route('admin.stores.index') }}" 
                             class="px-6 py-2.5 rounded-md border border-slate-300 hover:bg-slate-50 text-slate-700 bg-white text-sm font-semibold transition-all shadow-2xs hover:border-slate-400 text-center"
                         >
                             Cancel

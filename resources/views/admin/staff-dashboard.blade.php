@@ -31,7 +31,7 @@
         </header>
 
         <main class="flex-1 overflow-y-auto p-6 lg:p-8">
-            @php $staff = auth('admin')->user(); @endphp
+            @php $staff = auth('store')->user() ?? auth('admin')->user(); @endphp
             <div class="max-w-6xl space-y-6">
                 <div>
                     <h1 class="text-2xl font-bold text-slate-900">Welcome, {{ $staff->name }}</h1>
