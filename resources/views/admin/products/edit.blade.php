@@ -762,8 +762,11 @@
             const priceAndTaxWrapper = document.getElementById('priceAndTaxWrapper');
 
             singleSec.classList.add('hidden');
+            singleSec.querySelectorAll('input, select, textarea').forEach(el => el.disabled = true);
             variantSec.classList.add('hidden');
+            variantSec.querySelectorAll('input, select, textarea').forEach(el => el.disabled = true);
             serviceSec.classList.add('hidden');
+            serviceSec.querySelectorAll('input, select, textarea').forEach(el => el.disabled = true);
             if (atomizerDetails) atomizerDetails.classList.add('hidden');
             if (descWrapper) descWrapper.classList.remove('hidden');
             if (imagesWrapper) {
@@ -774,9 +777,14 @@
                 priceAndTaxWrapper.classList.remove('hidden');
                 priceAndTaxWrapper.querySelectorAll('input, select').forEach(el => el.disabled = false);
             }
+            if (topItemCode) {
+                topItemCode.classList.remove('hidden');
+                topItemCode.querySelectorAll('input').forEach(el => el.disabled = false);
+            }
 
             if (type === 'single') {
                 singleSec.classList.remove('hidden');
+                singleSec.querySelectorAll('input, select, textarea').forEach(el => el.disabled = false);
                 if (topBulkRecipe) {
                     topBulkRecipe.classList.remove('hidden');
                     topBulkRecipe.style.display = '';
@@ -787,6 +795,7 @@
                 if (topItemCode) topItemCode.classList.remove('hidden');
             } else if (type === 'custom') {
                 singleSec.classList.remove('hidden');
+                singleSec.querySelectorAll('input, select, textarea').forEach(el => el.disabled = false);
                 if (priceAndTaxWrapper) {
                     priceAndTaxWrapper.classList.add('hidden');
                     priceAndTaxWrapper.querySelectorAll('input, select').forEach(el => el.disabled = true);
@@ -808,6 +817,7 @@
                 if (topItemCode) topItemCode.classList.remove('hidden');
             } else if (type === 'atomizer') {
                 singleSec.classList.remove('hidden');
+                singleSec.querySelectorAll('input, select, textarea').forEach(el => el.disabled = false);
                 if (atomizerDetails) atomizerDetails.classList.remove('hidden');
                 if (topBulkRecipe) {
                     topBulkRecipe.classList.add('hidden');
@@ -818,12 +828,23 @@
                 if (topItemCode) topItemCode.classList.remove('hidden');
             } else if (type === 'variant') {
                 variantSec.classList.remove('hidden');
-                if (topBulkRecipe) topBulkRecipe.classList.add('hidden');
+                variantSec.querySelectorAll('input, select, textarea').forEach(el => el.disabled = false);
+                if (topBulkRecipe) {
+                    topBulkRecipe.classList.add('hidden');
+                    topBulkRecipe.querySelectorAll('input, select').forEach(el => el.disabled = true);
+                }
                 if (topBulkItems) topBulkItems.classList.add('hidden');
-                if (topItemCode) topItemCode.classList.add('hidden');
+                if (topItemCode) {
+                    topItemCode.classList.add('hidden');
+                    topItemCode.querySelectorAll('input').forEach(el => el.disabled = true);
+                }
             } else if (type === 'service') {
                 serviceSec.classList.remove('hidden');
-                if (topBulkRecipe) topBulkRecipe.classList.add('hidden');
+                serviceSec.querySelectorAll('input, select, textarea').forEach(el => el.disabled = false);
+                if (topBulkRecipe) {
+                    topBulkRecipe.classList.add('hidden');
+                    topBulkRecipe.querySelectorAll('input, select').forEach(el => el.disabled = true);
+                }
                 if (topBulkItems) topBulkItems.classList.add('hidden');
             }
         }

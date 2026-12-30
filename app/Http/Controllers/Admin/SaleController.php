@@ -150,7 +150,7 @@ class SaleController extends Controller
             'payment_status' => $paymentStatus,
         ]);
 
-        return back()->with('success', 'Payment details updated successfully.');
+        return back()->with('success', 'Payment details updated successfully.')->with('sales_tab', 'records');
     }
 
     public function destroy($id)
@@ -162,6 +162,6 @@ class SaleController extends Controller
         $sale = Sale::findOrFail($id);
         $sale->delete();
 
-        return back()->with('success', 'Sale record deleted successfully.');
+        return back()->with('success', 'Sale record deleted successfully.')->with('sales_tab', 'records');
     }
 }
