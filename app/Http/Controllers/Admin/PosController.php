@@ -28,6 +28,7 @@ class PosController extends Controller
             : BulkProduct::pluck('remaining_ml', 'id');
 
         $products = Product::where('status', true)
+            ->where('product_type', '!=', 'custom')
             ->where(function ($q) {
                 $q->whereNull('item_code')->orWhere('item_code', 'not like', 'INV-%');
             })
@@ -113,8 +114,12 @@ class PosController extends Controller
         $bulkSolvents = BulkProduct::with('unit')->where('status', true)->where('type', 'solvent')->orderBy('name')->get();
         $bulkEssences = BulkProduct::with('unit')->where('status', true)->whereIn('type', ['essence', 'oil'])->orderBy('name')->get();
         $bulkItemsList = BulkProduct::with('unit')->where('status', true)->where('type', 'items')->orderBy('name')->get();
+        $customProducts = Product::where('status', true)
+            ->where('product_type', 'custom')
+            ->orderBy('ml_per_unit')
+            ->get(['id', 'name', 'ml_per_unit', 'bulk_items']);
 
-        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers', 'coupons', 'salesPersons', 'carryBags', 'bulkSolvents', 'bulkEssences', 'bulkItemsList', 'bulkRemainingMap'));
+        return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers', 'coupons', 'salesPersons', 'carryBags', 'bulkSolvents', 'bulkEssences', 'bulkItemsList', 'bulkRemainingMap', 'customProducts'));
     }
 
     public function store(Request $request)

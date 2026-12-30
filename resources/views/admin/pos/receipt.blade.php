@@ -259,7 +259,21 @@
                 @else
                     @foreach ($sale->items as $item)
                         <tr>
-                            <td>{{ $item->product_name }}</td>
+                            <td>
+                                {{ $item->product_name }}
+                                @php
+                                    $essenceNames = collect($item->bulk_deductions ?? [])
+                                        ->where('type', 'essence')
+                                        ->pluck('bulk_name')
+                                        ->filter()
+                                        ->values();
+                                @endphp
+                                @if ($essenceNames->isNotEmpty())
+                                    <div style="font-size: 10px; color: #555; margin-top: 2px;">({{ $essenceNames->implode(', ') }})</div>
+                                @elseif (!empty($item->note))
+                                    <div style="font-size: 10px; color: #555; margin-top: 2px;">({{ $item->note }})</div>
+                                @endif
+                            </td>
                             <td class="qty">{{ (int) $item->quantity }}</td>
                             <td class="num">{{ number_format((float) $item->unit_price, 2) }}</td>
                             <td class="num">{{ number_format((float) $item->subtotal, 2) }}</td>

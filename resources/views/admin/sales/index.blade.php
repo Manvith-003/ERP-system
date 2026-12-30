@@ -148,9 +148,25 @@
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-center">
-                                <button type="button" onclick='openSaleDetailModal(@json($sale))' class="px-2.5 py-1 rounded-md border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold transition-colors cursor-pointer">
-                                    Details
-                                </button>
+                                <div class="inline-flex items-center gap-1.5">
+                                    <button type="button" onclick='openSaleDetailModal(@json($sale))' class="px-2.5 py-1 rounded-md border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold transition-colors cursor-pointer">
+                                        Details
+                                    </button>
+                                    @if(auth('admin')->check() || auth('store')->check())
+                                        <button type="button" onclick='openEditPaymentModal(@json($sale))' class="px-2.5 py-1 rounded-md border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-semibold transition-colors cursor-pointer">
+                                            Edit
+                                        </button>
+                                    @endif
+                                    @if(auth('admin')->check())
+                                        <form action="{{ route('admin.sales.destroy', $sale->id) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete invoice {{ $sale->invoice_number }}?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition-colors cursor-pointer">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -639,6 +655,107 @@ function printSaleInvoice() {
         }
         function closeCustomProductDetailsModal() {
             document.getElementById('customProductDetailsModal').classList.add('hidden');
+        }
+    </script>
+
+    <!-- Edit Payment Modal -->
+    <div id="editPaymentModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Edit Payment Details</h3>
+                    <p class="text-[11px] text-slate-500" id="editPaymentInvoiceLabel"></p>
+                </div>
+                <button type="button" onclick="closeEditPaymentModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+            </div>
+            <form id="editPaymentForm" method="POST" class="p-5 space-y-4 text-xs">
+                @csrf
+                @method('PUT')
+                <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+                    <span class="font-semibold text-slate-600">Grand Total</span>
+                    <span class="font-bold text-slate-900" id="editPaymentGrandTotal">Rs 0.00</span>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Payment Method</label>
+                    <select name="payment_method" id="editPaymentMethod" onchange="toggleEditSplitSection()" class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                        <option value="cash">Cash</option>
+                        <option value="upi">UPI</option>
+                        <option value="card">Card</option>
+                        <option value="bank">Bank</option>
+                        <option value="split">Split</option>
+                    </select>
+                </div>
+                <div id="editSinglePaidWrap">
+                    <label class="block font-semibold text-slate-700 mb-1">Paid Amount (Rs)</label>
+                    <input type="number" name="paid_amount" id="editPaidAmount" min="0" step="0.01" class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div id="editSplitWrap" class="hidden space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-semibold text-slate-700">Split Payments</label>
+                        <button type="button" onclick="addEditSplitRow()" class="px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">+ Add Split</button>
+                    </div>
+                    <div id="editSplitRows" class="space-y-2"></div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeEditPaymentModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let editSplitIdx = 0;
+
+        function openEditPaymentModal(sale) {
+            const form = document.getElementById('editPaymentForm');
+            form.action = `{{ url('admin/sales') }}/${sale.id}/payment`;
+            document.getElementById('editPaymentInvoiceLabel').textContent = `Invoice: ${sale.invoice_number}`;
+            document.getElementById('editPaymentGrandTotal').textContent = `Rs ${Number(sale.grand_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('editPaymentMethod').value = sale.payment_method || 'cash';
+            document.getElementById('editPaidAmount').value = Number(sale.paid_amount ?? sale.grand_total ?? 0).toFixed(2);
+
+            const splitContainer = document.getElementById('editSplitRows');
+            splitContainer.innerHTML = '';
+            editSplitIdx = 0;
+
+            if (sale.payment_method === 'split' && Array.isArray(sale.payment_details) && sale.payment_details.length > 0) {
+                sale.payment_details.forEach(d => addEditSplitRow(d.method || 'cash', d.amount || 0));
+            } else {
+                addEditSplitRow('cash', Number(sale.grand_total || 0));
+            }
+
+            toggleEditSplitSection();
+            document.getElementById('editPaymentModal').classList.remove('hidden');
+        }
+
+        function closeEditPaymentModal() {
+            document.getElementById('editPaymentModal').classList.add('hidden');
+        }
+
+        function toggleEditSplitSection() {
+            const method = document.getElementById('editPaymentMethod').value;
+            const isSplit = method === 'split';
+            document.getElementById('editSinglePaidWrap').classList.toggle('hidden', isSplit);
+            document.getElementById('editSplitWrap').classList.toggle('hidden', !isSplit);
+        }
+
+        function addEditSplitRow(method = 'cash', amount = '') {
+            const container = document.getElementById('editSplitRows');
+            const idx = editSplitIdx++;
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2';
+            row.innerHTML = `
+                <select name="payment_details[${idx}][method]" class="flex-1 h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-xs">
+                    <option value="cash" ${method === 'cash' ? 'selected' : ''}>Cash</option>
+                    <option value="upi" ${method === 'upi' ? 'selected' : ''}>UPI</option>
+                    <option value="card" ${method === 'card' ? 'selected' : ''}>Card</option>
+                    <option value="bank" ${method === 'bank' ? 'selected' : ''}>Bank</option>
+                </select>
+                <input type="number" name="payment_details[${idx}][amount]" min="0" step="0.01" value="${amount}" placeholder="Amount" class="w-28 h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-xs">
+                <button type="button" onclick="this.parentElement.remove()" class="w-8 h-9 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold cursor-pointer">×</button>
+            `;
+            container.appendChild(row);
         }
     </script>
 </body>

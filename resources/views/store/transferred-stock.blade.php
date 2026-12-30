@@ -34,9 +34,19 @@
                     </div>
                 @endif
 
-                <div>
-                    <h1 class="text-xl font-extrabold text-slate-900">Transferred Stock</h1>
-                    <p class="text-xs text-slate-500">Click View on any transfer to inspect its items, enter the amount received, and accept.</p>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h1 class="text-xl font-extrabold text-slate-900">Transferred Stock</h1>
+                        <p class="text-xs text-slate-500">Click View on any transfer to inspect its items, enter the amount received, and accept.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('store.stock-requests') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-xs transition-colors">
+                            My Requests
+                        </a>
+                        <a href="{{ route('store.stock-requests.create') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold shadow-xs transition-colors">
+                            + Request Stock
+                        </a>
+                    </div>
                 </div>
 
                 <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">

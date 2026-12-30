@@ -84,6 +84,7 @@
                                     <option value="single" {{ old('product_type', $product->product_type) === 'single' ? 'selected' : '' }}>Single Type Product</option>
                                     <option value="variant" {{ old('product_type', $product->product_type) === 'variant' ? 'selected' : '' }}>Variant Type Product</option>
                                     <option value="atomizer" {{ old('product_type', $product->product_type) === 'atomizer' ? 'selected' : '' }}>Atomizer</option>
+                                    <option value="custom" {{ old('product_type', $product->product_type) === 'custom' ? 'selected' : '' }}>Custom Product</option>
                                 </select>
                                 <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -259,7 +260,7 @@
                             </label>
                             <input type="number" name="ml_per_unit" id="ml_per_unit" min="0" step="0.01" value="{{ old('ml_per_unit', $product->ml_per_unit) }}" placeholder="e.g. 100" oninput="const h = this.value !== '' ? (parseFloat(this.value) / 2).toFixed(2) : ''; document.getElementById('oil_ml_per_unit').value = h; document.getElementById('essence_ml_per_unit').value = h;" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]" required>
                         </div>
-                        <div>
+                        <div class="bulk-recipe-oil-essence-field {{ old('product_type', $product->product_type) === 'custom' ? 'hidden' : '' }}">
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">Solvent (from Bulk)</label>
                             <select name="oil_bulk_id" id="oil_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
                                 <option value="">Select Solvent Bulk...</option>
@@ -268,11 +269,11 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div>
+                        <div class="bulk-recipe-oil-essence-field {{ old('product_type', $product->product_type) === 'custom' ? 'hidden' : '' }}">
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">Solvent ML / Product</label>
                             <input type="number" name="oil_ml_per_unit" id="oil_ml_per_unit" min="0" step="0.01" value="{{ old('oil_ml_per_unit', $product->oil_ml_per_unit) }}" placeholder="e.g. 30" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
                         </div>
-                        <div>
+                        <div class="bulk-recipe-oil-essence-field {{ old('product_type', $product->product_type) === 'custom' ? 'hidden' : '' }}">
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence (from Bulk)</label>
                             <select name="essence_bulk_id" id="essence_bulk_id" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
                                 <option value="">Select Essence Bulk...</option>
@@ -281,7 +282,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div>
+                        <div class="bulk-recipe-oil-essence-field {{ old('product_type', $product->product_type) === 'custom' ? 'hidden' : '' }}">
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">Essence ML / Product</label>
                             <input type="number" name="essence_ml_per_unit" id="essence_ml_per_unit" min="0" step="0.01" value="{{ old('essence_ml_per_unit', $product->essence_ml_per_unit) }}" placeholder="e.g. 70" class="w-full text-xs px-3 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-500 text-slate-800 bg-white h-[42px]">
                         </div>
@@ -346,6 +347,7 @@
                         </div>
                     </div>
                     <div id="singleProductSection" class="space-y-5 pt-3">
+                        <div id="priceAndTaxWrapper" class="{{ old('product_type', $product->product_type) === 'custom' ? 'hidden' : '' }} space-y-5">
                         <div class="border-b border-slate-200 pb-2">
                             <h3 class="text-sm font-bold text-slate-900">Price & Tax</h3>
                         </div>
@@ -502,6 +504,7 @@
                     </div>
 
                     <!-- 4. Dynamic Section: Variant Type Product (Variants Details) -->
+                    </div>
                     <div id="variantProductSection" class="hidden space-y-5 pt-3">
                         <div class="border-b border-slate-200 pb-2">
                             <h3 class="text-sm font-bold text-slate-900">Variants Details</h3>
@@ -620,7 +623,7 @@
                     </div>
 
                     <!-- Description -->
-                    <div class="space-y-4 pt-2">
+                    <div id="productDescriptionWrapper" class="{{ old('product_type', $product->product_type) === 'custom' ? 'hidden' : '' }} space-y-4 pt-2">
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1.5">Description</label>
                             <textarea 
@@ -682,7 +685,7 @@
                     </div>
 
                     <!-- 5. Product Images & Media (Featured Image, Gallery, Video, Catalog) -->
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-2xs p-6 space-y-6">
+                    <div id="productImagesWrapper" class="{{ old('product_type', $product->product_type) === 'custom' ? 'hidden' : '' }} bg-white rounded-xl border border-slate-200 shadow-2xs p-6 space-y-6">
                         <div class="border-b border-slate-200 pb-3">
                             <h3 class="text-sm font-bold text-slate-900">Product Images & Media</h3>
                             <p class="text-[11px] text-slate-400 mt-0.5">Manage the primary featured cover photo, photo gallery, digital brochure catalog, and product video.</p>
@@ -719,7 +722,7 @@
 
 
                     <!-- 10. Footer Action Buttons: Create & Cancel -->
-                    <div class="pt-8 border-t border-slate-200 flex items-center justify-end gap-3">
+                    <div id="footerActionButtons" class="pt-8 border-t border-slate-200 flex items-center justify-end gap-3">
                         <button 
                             type="submit" 
                             class="inline-flex items-center gap-2 px-6 py-2.5 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold transition-all shadow-sm hover:shadow-md active:scale-[0.99] cursor-pointer"
@@ -754,11 +757,23 @@
             const topBulkItems = document.getElementById('topBulkItemsWrapper');
             const topItemCode = document.getElementById('topItemCodeWrapper');
             const atomizerDetails = document.getElementById('atomizerDetailsWrapper');
+            const descWrapper = document.getElementById('productDescriptionWrapper');
+            const imagesWrapper = document.getElementById('productImagesWrapper');
+            const priceAndTaxWrapper = document.getElementById('priceAndTaxWrapper');
 
             singleSec.classList.add('hidden');
             variantSec.classList.add('hidden');
             serviceSec.classList.add('hidden');
             if (atomizerDetails) atomizerDetails.classList.add('hidden');
+            if (descWrapper) descWrapper.classList.remove('hidden');
+            if (imagesWrapper) {
+                imagesWrapper.classList.remove('hidden');
+                imagesWrapper.querySelectorAll(':scope > div:not(#footerActionButtons)').forEach(el => el.classList.remove('hidden'));
+            }
+            if (priceAndTaxWrapper) {
+                priceAndTaxWrapper.classList.remove('hidden');
+                priceAndTaxWrapper.querySelectorAll('input, select').forEach(el => el.disabled = false);
+            }
 
             if (type === 'single') {
                 singleSec.classList.remove('hidden');
@@ -766,6 +781,28 @@
                     topBulkRecipe.classList.remove('hidden');
                     topBulkRecipe.style.display = '';
                     topBulkRecipe.querySelectorAll('input, select').forEach(el => el.disabled = false);
+                    topBulkRecipe.querySelectorAll('.bulk-recipe-oil-essence-field').forEach(el => el.classList.remove('hidden'));
+                }
+                if (topBulkItems) topBulkItems.classList.remove('hidden');
+                if (topItemCode) topItemCode.classList.remove('hidden');
+            } else if (type === 'custom') {
+                singleSec.classList.remove('hidden');
+                if (priceAndTaxWrapper) {
+                    priceAndTaxWrapper.classList.add('hidden');
+                    priceAndTaxWrapper.querySelectorAll('input, select').forEach(el => el.disabled = true);
+                }
+                if (descWrapper) descWrapper.classList.add('hidden');
+                if (imagesWrapper) {
+                    imagesWrapper.querySelectorAll(':scope > div:not(#footerActionButtons)').forEach(el => el.classList.add('hidden'));
+                }
+                if (topBulkRecipe) {
+                    topBulkRecipe.classList.remove('hidden');
+                    topBulkRecipe.style.display = '';
+                    topBulkRecipe.querySelectorAll('input, select').forEach(el => el.disabled = false);
+                    topBulkRecipe.querySelectorAll('.bulk-recipe-oil-essence-field').forEach(el => {
+                        el.classList.add('hidden');
+                        el.querySelectorAll('input, select').forEach(inp => inp.disabled = true);
+                    });
                 }
                 if (topBulkItems) topBulkItems.classList.remove('hidden');
                 if (topItemCode) topItemCode.classList.remove('hidden');

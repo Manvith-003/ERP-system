@@ -23,7 +23,7 @@ class ProductController extends Controller
             })
             ->latest();
 
-        if ($request->filled('type') && in_array($request->type, ['single', 'variant', 'service', 'atomizer'])) {
+        if ($request->filled('type') && in_array($request->type, ['single', 'variant', 'service', 'atomizer', 'custom'])) {
             $query->where('product_type', $request->type);
         }
 
@@ -66,7 +66,7 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'product_type' => 'nullable|string|in:single,variant,service,atomizer',
+            'product_type' => 'nullable|string|in:single,variant,service,atomizer,custom',
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:products,slug',
             'item_code' => 'nullable|string|max:100|unique:products,item_code',
@@ -280,7 +280,7 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
 
         $validated = $request->validate([
-            'product_type' => 'nullable|string|in:single,variant,service,atomizer',
+            'product_type' => 'nullable|string|in:single,variant,service,atomizer,custom',
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:products,slug,' . $product->id,
             'item_code' => 'required|string|max:100|unique:products,item_code,' . $product->id,

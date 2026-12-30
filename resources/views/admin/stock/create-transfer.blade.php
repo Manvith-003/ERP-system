@@ -80,6 +80,9 @@
                 <!-- Form Card Container -->
                 <form id="transferCreateForm" method="POST" action="{{ route('admin.stock-transfer.store') }}" class="space-y-6">
                     @csrf
+                    @if(!empty($stockRequest))
+                        <input type="hidden" name="stock_request_id" value="{{ $stockRequest->id }}">
+                    @endif
                     
                     <!-- Top Fields Row: Invoice Number, Stock Transfer Date -->
                     <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5">
@@ -91,7 +94,7 @@
                                 <select name="store_id" required class="w-full h-10 px-3.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-blue-500 transition-colors">
                                     <option value="">Select Store...</option>
                                     @foreach($stores as $store)
-                                        <option value="{{ $store->id }}" {{ old('store_id') == $store->id ? 'selected' : '' }}>
+                                        <option value="{{ $store->id }}" {{ old('store_id', $stockRequest?->store_id) == $store->id ? 'selected' : '' }}>
                                             {{ $store->name }}{{ $store->code ? " ({$store->code})" : '' }}
                                         </option>
                                     @endforeach
@@ -247,7 +250,7 @@
                                     list.classList.add('hidden');
                                 }
                             });
-                        </script>
+    </script>
 
                         <!-- Quantity Modal -->
                         <div id="transferQtyModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
@@ -452,6 +455,25 @@
             document.getElementById('summaryShipping').textContent = 'Rs ' + shipping.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             document.getElementById('summaryGrandTotal').textContent = 'Rs ' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
+        @if(!empty($stockRequest) && $stockRequest->items->isNotEmpty())
+        document.addEventListener('DOMContentLoaded', function () {
+            const requestedItems = @json($stockRequest->items->map(fn ($i) => ['id' => $i->bulk_product_id, 'qty' => (float) $i->quantity]));
+            const select = document.getElementById('productQuickSelect');
+            requestedItems.forEach(function (item) {
+                select.value = String(item.id);
+                if (select.value) {
+                    addProductItem();
+                    const qtyInputs = document.querySelectorAll('#transferItemsBody .item-qty');
+                    const lastQty = qtyInputs[qtyInputs.length - 1];
+                    if (lastQty) {
+                        lastQty.value = item.qty;
+                        lastQty.dispatchEvent(new Event('input'));
+                    }
+                }
+            });
+            select.value = '';
+        });
+        @endif
     </script>
 </body>
 </html>

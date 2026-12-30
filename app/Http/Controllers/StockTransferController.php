@@ -42,13 +42,16 @@ class StockTransferController extends Controller
         return view('admin.stock.transfer-show', compact('transfer'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         $bulkProducts = BulkProduct::with('unit')->where('status', true)->orderBy('name')->get();
         $stores = Store::where('is_active', true)->orderBy('name')->get();
         $nextInvoice = 'ST-' . strtoupper(uniqid());
+        $stockRequest = $request->filled('request_id')
+            ? \App\Models\StockRequest::with('items')->find($request->request_id)
+            : null;
 
-        return view('admin.stock.create-transfer', compact('bulkProducts', 'stores', 'nextInvoice'));
+        return view('admin.stock.create-transfer', compact('bulkProducts', 'stores', 'nextInvoice', 'stockRequest'));
     }
 
     public function store(Request $request)
@@ -157,6 +160,10 @@ class StockTransferController extends Controller
                 StockTransferItem::create($itemRow);
             }
 
+            if ($request->filled('stock_request_id')) {
+                \App\Models\StockRequest::where('id', $request->stock_request_id)->update(['status' => 'transferred']);
+            }
+
             DB::commit();
 
             if ($request->wantsJson()) {
@@ -190,6 +197,10 @@ class StockTransferController extends Controller
             }
 
             $transfer->delete();
+            if ($request->filled('stock_request_id')) {
+                \App\Models\StockRequest::where('id', $request->stock_request_id)->update(['status' => 'transferred']);
+            }
+
             DB::commit();
 
             return redirect()->route('admin.stock-transfer')->with('success', 'Stock transfer deleted successfully.');

@@ -107,4 +107,61 @@ class SaleController extends Controller
 
         return view('admin.sales.index', compact('sales', 'isAdmin', 'range', 'bestSelling', 'slowMoving', 'nonSelling', 'mostProfitable'));
     }
+
+    public function updatePayment(Request $request, $id)
+    {
+        if (!auth('admin')->check() && !auth('store')->check()) {
+            abort(403, 'Unauthorized');
+        }
+
+        $sale = Sale::findOrFail($id);
+        if (auth('store')->check() && !auth('admin')->check() && (int) $sale->store_id !== (int) auth('store')->id()) {
+            abort(403, 'Unauthorized');
+        }
+
+        $validated = $request->validate([
+            'payment_method' => 'required|string|in:cash,upi,card,bank,split',
+            'paid_amount' => 'nullable|numeric|min:0',
+            'payment_details' => 'nullable|array',
+            'payment_details.*.method' => 'required_with:payment_details|string|in:cash,upi,card,bank',
+            'payment_details.*.amount' => 'required_with:payment_details|numeric|min:0',
+        ]);
+
+        $paymentDetails = null;
+        if ($validated['payment_method'] === 'split') {
+            $paymentDetails = array_values(array_filter(
+                $validated['payment_details'] ?? [],
+                fn ($p) => (float) ($p['amount'] ?? 0) > 0
+            ));
+            $paidAmount = array_reduce($paymentDetails, fn ($carry, $p) => $carry + (float) $p['amount'], 0.0);
+        } else {
+            $paidAmount = isset($validated['paid_amount']) ? (float) $validated['paid_amount'] : (float) $sale->grand_total;
+        }
+
+        $grandTotal = (float) $sale->grand_total;
+        $changeAmount = max(0, $paidAmount - $grandTotal);
+        $paymentStatus = $paidAmount >= $grandTotal ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
+
+        $sale->update([
+            'payment_method' => $validated['payment_method'],
+            'payment_details' => $paymentDetails,
+            'paid_amount' => $paidAmount,
+            'change_amount' => $changeAmount,
+            'payment_status' => $paymentStatus,
+        ]);
+
+        return back()->with('success', 'Payment details updated successfully.');
+    }
+
+    public function destroy($id)
+    {
+        if (!auth('admin')->check()) {
+            abort(403, 'Only admin can delete sales records.');
+        }
+
+        $sale = Sale::findOrFail($id);
+        $sale->delete();
+
+        return back()->with('success', 'Sale record deleted successfully.');
+    }
 }

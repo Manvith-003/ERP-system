@@ -54,9 +54,12 @@
                                 <tr class="bg-[#2563eb] text-white text-[11px] font-bold uppercase tracking-wider">
                                     <th class="py-3.5 px-5 w-16">SL</th>
                                     <th class="py-3.5 px-5">Bulk Product</th>
-                                    <th class="py-3.5 px-5 text-right">Transferred</th>
-                                    <th class="py-3.5 px-5 text-right">Received</th>
-                                    <th class="py-3.5 px-5 text-right">Missing</th>
+                                    <th class="py-3.5 px-5 text-right">Transferred Qty</th>
+                                    <th class="py-3.5 px-5 text-center">Received Qty</th>
+                                    <th class="py-3.5 px-5 text-center">Missing Stock</th>
+                                    <th class="py-3.5 px-5 text-center">Damaged Stock</th>
+                                    <th class="py-3.5 px-5 text-center">Item Image</th>
+                                    <th class="py-3.5 px-5">Remark</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -75,14 +78,33 @@
                                             $missingQty = $isMissing ? ((float) $item->quantity - (float) $item->received_quantity) : 0;
                                         @endphp
                                         <td class="py-3.5 px-5 text-right font-semibold text-slate-700">{{ number_format((float) $item->quantity, 0) }} {{ $unit }}</td>
-                                        <td class="py-3.5 px-5 text-right font-bold {{ $isMissing ? 'text-rose-600' : ($item->received_quantity !== null ? 'text-emerald-700' : 'text-slate-400') }}">
+                                        <td class="py-3.5 px-5 text-center font-bold {{ $isMissing ? 'text-rose-600' : ($item->received_quantity !== null ? 'text-emerald-700' : 'text-slate-400') }}">
                                             {{ $item->received_quantity !== null ? number_format((float) $item->received_quantity, 0) . ' ' . $unit : 'Pending' }}
                                         </td>
-                                        <td class="py-3.5 px-5 text-right font-bold">
-                                            @if($isMissing)
-                                                <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[11px]">
-                                                    -{{ number_format($missingQty, 0) }} {{ $unit }} Missing
-                                                </span>
+                                        <td class="py-3.5 px-5 text-center font-semibold {{ (float) ($item->missing_quantity ?? 0) > 0 ? 'text-amber-600' : 'text-slate-400' }}">
+                                            @if($item->received_quantity !== null)
+                                                {{ number_format((float) ($item->missing_quantity ?? 0), 0) }} {{ $unit }}
+                                            @else
+                                                <span class="text-slate-300">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="py-3.5 px-5 text-center font-semibold {{ (float) ($item->damaged_quantity ?? 0) > 0 ? 'text-rose-600' : 'text-slate-400' }}">
+                                            @if($item->received_quantity !== null)
+                                                {{ number_format((float) ($item->damaged_quantity ?? 0), 0) }} {{ $unit }}
+                                            @else
+                                                <span class="text-slate-300">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="py-3.5 px-5 text-center">
+                                            @if($item->received_image)
+                                                <button type="button" onclick="openImageModal('{{ asset('storage/' . $item->received_image) }}', '{{ addslashes($item->bulkProduct->name ?? $item->product->name ?? 'Item Image') }}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold cursor-pointer">View Image</button>
+                                            @else
+                                                <span class="text-slate-300">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="py-3.5 px-5">
+                                            @if($item->remark)
+                                                <button type="button" onclick="openViewRemarkModal({{ \Illuminate\Support\Js::from($item->remark) }}, {{ \Illuminate\Support\Js::from($item->bulkProduct->name ?? $item->product->name ?? 'Item') }})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 text-[11px] font-semibold cursor-pointer">View Remark</button>
                                             @else
                                                 <span class="text-slate-300">—</span>
                                             @endif
@@ -96,5 +118,63 @@
             </div>
         </main>
     </div>
+
+    <div id="imagePreviewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4" onclick="if (event.target === this) closeImageModal()">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+                <h3 id="imagePreviewTitle" class="text-sm font-bold text-slate-900">Item Image</h3>
+                <button type="button" onclick="closeImageModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">✕</button>
+            </div>
+            <div class="p-4 bg-slate-50 flex items-center justify-center">
+                <img id="imagePreviewImg" src="" alt="Item Image" class="max-h-[75vh] w-auto rounded-lg object-contain">
+            </div>
+        </div>
+    </div>
+
+    <div id="viewRemarkModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4" onclick="if (event.target === this) closeViewRemarkModal()">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+                <h3 id="viewRemarkTitle" class="text-sm font-bold text-slate-900">Remark</h3>
+                <button type="button" onclick="closeViewRemarkModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">✕</button>
+            </div>
+            <div class="p-5">
+                <p id="viewRemarkText" class="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap bg-slate-50 border border-slate-200 rounded-xl p-3.5"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openViewRemarkModal(remark, title) {
+            document.getElementById('viewRemarkTitle').textContent = 'Remark — ' + (title || 'Item');
+            document.getElementById('viewRemarkText').textContent = remark || '';
+            const modal = document.getElementById('viewRemarkModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeViewRemarkModal() {
+            const modal = document.getElementById('viewRemarkModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        function openImageModal(src, title) {
+            document.getElementById('imagePreviewImg').src = src;
+            document.getElementById('imagePreviewTitle').textContent = title || 'Item Image';
+            const modal = document.getElementById('imagePreviewModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeImageModal() {
+            const modal = document.getElementById('imagePreviewModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('imagePreviewImg').src = '';
+        }
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeImageModal();
+                closeViewRemarkModal();
+            }
+        });
+    </script>
 </body>
 </html>
