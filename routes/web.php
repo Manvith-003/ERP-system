@@ -151,8 +151,20 @@ Route::name('admin.')->group(function () {
                 'upi' => (float) (clone $salesBase)->where('payment_method', 'upi')->sum('grand_total'),
                 'card' => (float) (clone $salesBase)->where('payment_method', 'card')->sum('grand_total'),
                 'bank' => (float) (clone $salesBase)->where('payment_method', 'bank')->sum('grand_total'),
-                'split' => (float) (clone $salesBase)->where('payment_method', 'split')->sum('grand_total'),
             ];
+
+            $splitSales = (clone $salesBase)->where('payment_method', 'split')->get(['payment_details']);
+            foreach ($splitSales as $splitSale) {
+                if (is_array($splitSale->payment_details)) {
+                    foreach ($splitSale->payment_details as $detail) {
+                        $method = strtolower((string) ($detail['method'] ?? ''));
+                        $amount = (float) ($detail['amount'] ?? 0);
+                        if (isset($paymentBreakdown[$method]) && $amount > 0) {
+                            $paymentBreakdown[$method] += $amount;
+                        }
+                    }
+                }
+            }
 
             $dailySalesLabels = [];
             $dailySalesData = [];
