@@ -1697,11 +1697,7 @@
             </div>
 
             <div class="p-5 overflow-y-auto space-y-4 text-xs">
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                    <div class="sm:col-span-2">
-                        <label class="block font-semibold text-slate-700 mb-1"><span class="text-rose-500">*</span> Perfume Name</label>
-                        <input type="text" id="cpName" placeholder="e.g. Custom Oud Mix" class="w-full h-9 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500">
-                    </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1"><span class="text-rose-500">*</span> Price (Rs)</label>
                         <input type="number" id="cpPrice" min="0" step="0.01" placeholder="e.g. 999" class="w-full h-9 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500">
@@ -1715,7 +1711,12 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Total ML</label>
-                        <input type="number" id="cpTotalMl" min="0" step="0.01" placeholder="e.g. 100" oninput="updateCustomMlSummary()" class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                        <select id="cpTotalMl" onchange="updateCustomMlSummary()" class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-blue-500">
+                            <option value="">Select Total ML...</option>
+                            @foreach($customProducts ?? [] as $cp)
+                                <option value="{{ $cp->ml_per_unit }}" data-id="{{ $cp->id }}">{{ rtrim(rtrim(number_format((float) $cp->ml_per_unit, 2), '0'), '.') }} ML ({{ $cp->name }})</option>
+                            @endforeach
+                        </select>
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Solvent (from Bulk)</label>
@@ -1743,24 +1744,6 @@
                     <div id="cpEssencesContainer" class="space-y-2"></div>
                 </div>
 
-                @if(!empty($bulkItemsList) && $bulkItemsList->count() > 0)
-                    <div class="space-y-2">
-                        <label class="font-bold text-slate-800">Select Items (Optional)</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            @foreach($bulkItemsList as $bi)
-                                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-white">
-                                    <label class="inline-flex items-center gap-2 cursor-pointer flex-1 min-w-0">
-                                        <input type="checkbox" class="cp-item-check rounded border-slate-300 text-blue-600" value="{{ $bi->id }}"
-                                            onchange="const q=this.closest('div').querySelector('.cp-item-qty'); if(this.checked && (!q.value || q.value <= 0)) q.value=1;">
-                                        <span class="truncate font-medium text-slate-700">{{ $bi->name }}</span>
-                                    </label>
-                                    <input type="number" min="0" step="1" placeholder="Qty" class="cp-item-qty w-16 h-7 px-2 text-center rounded border border-slate-300 text-[11px]" data-id="{{ $bi->id }}">
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
-
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Note (Optional)</label>
                     <textarea id="cpNote" rows="2" placeholder="Add a note for this custom perfume..."
@@ -1778,9 +1761,9 @@
     <script>
         const cpEssencesData = @json($bulkEssences ?? []);
         const cpRemainingMap = @json($bulkRemainingMap ?? []);
+        const cpCustomProductsData = @json($customProducts ?? []);
 
         function openCustomPerfumeModal() {
-            document.getElementById('cpName').value = '';
             document.getElementById('cpPrice').value = '';
             document.getElementById('cpQty').value = '1';
             document.getElementById('cpTotalMl').value = '';
@@ -1788,8 +1771,6 @@
             document.getElementById('cpSolventMl').value = '';
             document.getElementById('cpEssencesContainer').innerHTML = '';
             document.getElementById('cpNote').value = '';
-            document.querySelectorAll('.cp-item-check').forEach(cb => cb.checked = false);
-            document.querySelectorAll('.cp-item-qty').forEach(inp => inp.value = '');
             addCustomEssenceRow();
             updateCustomMlSummary();
             document.getElementById('customPerfumeModal').classList.remove('hidden');
@@ -1830,14 +1811,9 @@
         }
 
         function addCustomPerfumeToCart() {
-            const name = document.getElementById('cpName').value.trim();
             const price = parseFloat(document.getElementById('cpPrice').value);
             const qty = Math.max(1, parseInt(document.getElementById('cpQty').value, 10) || 1);
 
-            if (!name) {
-                alert('Please enter a perfume name.');
-                return;
-            }
             if (isNaN(price) || price < 0) {
                 alert('Please enter a valid price.');
                 return;
@@ -1853,13 +1829,18 @@
                 if (eId && eMl > 0) essences.push({ bulk_id: eId, ml: eMl });
             });
 
-            const bulkItems = [];
-            document.querySelectorAll('.cp-item-check:checked').forEach(cb => {
-                const id = cb.value;
-                const qInput = document.querySelector(`.cp-item-qty[data-id="${id}"]`);
-                const bQty = parseFloat(qInput ? qInput.value : 0) || 0;
-                if (bQty > 0) bulkItems.push({ bulk_id: id, qty: bQty });
-            });
+            const cpSelect = document.getElementById('cpTotalMl');
+            const selectedCpOpt = cpSelect ? cpSelect.options[cpSelect.selectedIndex] : null;
+            const customProductId = selectedCpOpt ? selectedCpOpt.dataset.id : null;
+            const matchedCustomProduct = customProductId
+                ? cpCustomProductsData.find(p => String(p.id) === String(customProductId))
+                : null;
+            const name = (matchedCustomProduct && matchedCustomProduct.name) ? matchedCustomProduct.name : 'Custom Perfume';
+            const bulkItems = (matchedCustomProduct && Array.isArray(matchedCustomProduct.bulk_items))
+                ? matchedCustomProduct.bulk_items
+                    .map(bi => ({ bulk_id: bi.bulk_product_id, qty: parseFloat(bi.qty) || 0 }))
+                    .filter(bi => bi.bulk_id && bi.qty > 0)
+                : [];
 
             cartItems.push({
                 cartKey: 'custom_' + Date.now() + '_' + Math.floor(Math.random() * 1000),

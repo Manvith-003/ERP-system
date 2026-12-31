@@ -23,7 +23,7 @@ class ProductController extends Controller
             })
             ->latest();
 
-        if ($request->filled('type') && in_array($request->type, ['single', 'variant', 'service', 'atomizer'])) {
+        if ($request->filled('type') && in_array($request->type, ['single', 'variant', 'service', 'atomizer', 'custom'])) {
             $query->where('product_type', $request->type);
         }
 
@@ -66,7 +66,7 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'product_type' => 'nullable|string|in:single,variant,service,atomizer',
+            'product_type' => 'nullable|string|in:single,variant,service,atomizer,custom',
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:products,slug',
             'item_code' => 'nullable|string|max:100|unique:products,item_code',
@@ -139,6 +139,12 @@ class ProductController extends Controller
         }
 
         $validated['product_type'] = $validated['product_type'] ?? 'single';
+        if (empty($validated['item_code'])) {
+            do {
+                $generatedCode = 'VAR-' . strtoupper(Str::random(8));
+            } while (Product::where('item_code', $generatedCode)->exists());
+            $validated['item_code'] = $generatedCode;
+        }
         $validated['status'] = $request->has('status') ? $request->boolean('status') : true;
         $validated['is_featured'] = $request->boolean('is_featured');
         $validated['is_bestseller'] = $request->boolean('is_bestseller');
@@ -280,10 +286,10 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
 
         $validated = $request->validate([
-            'product_type' => 'nullable|string|in:single,variant,service,atomizer',
+            'product_type' => 'nullable|string|in:single,variant,service,atomizer,custom',
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:products,slug,' . $product->id,
-            'item_code' => 'required|string|max:100|unique:products,item_code,' . $product->id,
+            'item_code' => ($request->input('product_type', $product->product_type) === 'variant' ? 'nullable' : 'required') . '|string|max:100|unique:products,item_code,' . $product->id,
             'barcode_symbology' => 'nullable|string|max:50',
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
@@ -355,6 +361,17 @@ class ProductController extends Controller
                 $validated['specifications'] = array_values(array_filter($specs, function ($row) {
                     return !empty($row['key']) || !empty($row['value']);
                 }));
+            }
+        }
+
+        if (empty($validated['item_code'])) {
+            if (!empty($product->item_code)) {
+                $validated['item_code'] = $product->item_code;
+            } else {
+                do {
+                    $generatedCode = 'VAR-' . strtoupper(Str::random(8));
+                } while (Product::where('item_code', $generatedCode)->exists());
+                $validated['item_code'] = $generatedCode;
             }
         }
 

@@ -151,8 +151,20 @@ Route::name('admin.')->group(function () {
                 'upi' => (float) (clone $salesBase)->where('payment_method', 'upi')->sum('grand_total'),
                 'card' => (float) (clone $salesBase)->where('payment_method', 'card')->sum('grand_total'),
                 'bank' => (float) (clone $salesBase)->where('payment_method', 'bank')->sum('grand_total'),
-                'split' => (float) (clone $salesBase)->where('payment_method', 'split')->sum('grand_total'),
             ];
+
+            $splitSales = (clone $salesBase)->where('payment_method', 'split')->get(['payment_details']);
+            foreach ($splitSales as $splitSale) {
+                if (is_array($splitSale->payment_details)) {
+                    foreach ($splitSale->payment_details as $detail) {
+                        $method = strtolower((string) ($detail['method'] ?? ''));
+                        $amount = (float) ($detail['amount'] ?? 0);
+                        if (isset($paymentBreakdown[$method]) && $amount > 0) {
+                            $paymentBreakdown[$method] += $amount;
+                        }
+                    }
+                }
+            }
 
             $dailySalesLabels = [];
             $dailySalesData = [];
@@ -283,6 +295,8 @@ Route::name('admin.')->group(function () {
 
         Route::prefix('sales')->name('sales.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\SaleController::class, 'index'])->name('index');
+            Route::put('/{id}/payment', [\App\Http\Controllers\Admin\SaleController::class, 'updatePayment'])->name('update-payment');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\SaleController::class, 'destroy'])->name('destroy');
             Route::get('/payment-in', fn () => redirect()->route('admin.dashboard'))->name('payment-in');
         });
         Route::get('/sales-return', fn () => redirect()->route('admin.dashboard'))->name('sales-return.index');
@@ -554,11 +568,26 @@ Route::middleware('auth:store')->group(function () {
 
         $validated = $request->validate([
             'received_quantity' => 'required|numeric|min:0',
+            'missing_quantity' => 'nullable|numeric|min:0',
+            'damaged_quantity' => 'nullable|numeric|min:0',
+            'received_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'remark' => 'nullable|string|max:1000',
         ]);
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($item, $store, $validated) {
+        $imagePath = null;
+        if ($request->hasFile('received_image')) {
+            $imagePath = $request->file('received_image')->store('stock-transfers/received', 'public');
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($item, $store, $validated, $imagePath) {
             $received = (float) $validated['received_quantity'];
-            $item->update(['received_quantity' => $received]);
+            $item->update([
+                'received_quantity' => $received,
+                'missing_quantity' => (float) ($validated['missing_quantity'] ?? 0),
+                'damaged_quantity' => (float) ($validated['damaged_quantity'] ?? 0),
+                'received_image' => $imagePath,
+                'remark' => $validated['remark'] ?? null,
+            ]);
 
             if ($item->bulk_product_id && $received > 0) {
                 $storeStock = \App\Models\StoreStock::firstOrCreate(
@@ -576,4 +605,93 @@ Route::middleware('auth:store')->group(function () {
 
         return back()->with('success', 'Item accepted and added to your store stock.');
     })->name('store.transferred-stock.item.accept');
+
+    Route::get('/store-stock-requests', function () {
+        $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
+        $requests = \App\Models\StockRequest::withCount('items')
+            ->where('store_id', $store->id)
+            ->latest()
+            ->get();
+
+        return view('store.stock-requests.index', compact('store', 'requests'));
+    })->name('store.stock-requests');
+
+    Route::get('/store-stock-requests/create', function () {
+        $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
+        $bulkProducts = \App\Models\BulkProduct::with('unit')->where('status', 1)->orderBy('name')->get();
+
+        return view('store.stock-requests.create', compact('store', 'bulkProducts'));
+    })->name('store.stock-requests.create');
+
+    Route::post('/store-stock-requests', function (\Illuminate\Http\Request $request) {
+        $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
+
+        $validated = $request->validate([
+            'items' => 'required|array|min:1',
+            'items.*.bulk_product_id' => 'required|exists:bulk_products,id',
+            'items.*.quantity' => 'required|numeric|min:0.01',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($store, $validated) {
+            $stockRequest = \App\Models\StockRequest::create([
+                'request_number' => 'SR-' . strtoupper(substr(uniqid(), -8)),
+                'store_id' => $store->id,
+                'status' => 'pending',
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            foreach ($validated['items'] as $item) {
+                $stockRequest->items()->create([
+                    'bulk_product_id' => $item['bulk_product_id'],
+                    'quantity' => $item['quantity'],
+                ]);
+            }
+        });
+
+        return redirect()->route('store.stock-requests')->with('success', 'Stock request submitted to admin.');
+    })->name('store.stock-requests.store');
+
+    Route::get('/store-stock-requests/{id}', function ($id) {
+        $store = \Illuminate\Support\Facades\Auth::guard('store')->user();
+        $stockRequest = \App\Models\StockRequest::with(['items.bulkProduct.unit'])
+            ->where('store_id', $store->id)
+            ->findOrFail($id);
+
+        return view('store.stock-requests.show', compact('store', 'stockRequest'));
+    })->name('store.stock-requests.show');
+});
+
+Route::middleware(['auth:admin'])->prefix('admin')->group(function () {
+    Route::get('/stock-requests', function () {
+        $requests = \App\Models\StockRequest::with('store')
+            ->withCount('items')
+            ->latest()
+            ->get();
+
+        return view('admin.stock.requests', compact('requests'));
+    })->name('admin.stock-requests');
+
+    Route::get('/stock-requests/{id}', function ($id) {
+        $stockRequest = \App\Models\StockRequest::with(['store', 'items.bulkProduct.unit'])
+            ->findOrFail($id);
+
+        return view('admin.stock.request-show', compact('stockRequest'));
+    })->name('admin.stock-requests.show');
+
+    Route::post('/stock-requests/{id}/status', function (\Illuminate\Http\Request $request, $id) {
+        $stockRequest = \App\Models\StockRequest::findOrFail($id);
+
+        $validated = $request->validate([
+            'status' => 'required|in:approved,rejected,fulfilled',
+            'admin_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $stockRequest->update([
+            'status' => $validated['status'],
+            'admin_notes' => $validated['admin_notes'] ?? $stockRequest->admin_notes,
+        ]);
+
+        return back()->with('success', 'Stock request status updated to ' . ucfirst($validated['status']) . '.');
+    })->name('admin.stock-requests.status');
 });
