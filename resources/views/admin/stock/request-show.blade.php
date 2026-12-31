@@ -89,18 +89,63 @@
                     </table>
                 </div>
 
-                <form method="POST" action="{{ route('admin.stock-requests.status', $stockRequest->id) }}" class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 space-y-4">
-                    @csrf
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Admin Notes (Optional)</label>
-                        <textarea name="admin_notes" rows="2" placeholder="Add notes for the store..." class="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-blue-500">{{ old('admin_notes', $stockRequest->admin_notes) }}</textarea>
+                @if($stockRequest->status === 'rejected')
+                    <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                        @if($stockRequest->admin_notes)
+                            <div>
+                                <div class="text-[11px] font-bold uppercase text-slate-400 mb-1">Admin Notes</div>
+                                <div class="text-xs text-slate-700">{{ $stockRequest->admin_notes }}</div>
+                            </div>
+                        @endif
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold uppercase">
+                                Rejected
+                            </span>
+                        </div>
                     </div>
-                    <div class="flex flex-wrap items-center justify-end gap-2">
-                        <button type="submit" name="status" value="rejected" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Reject</button>
-                        <button type="submit" name="status" value="approved" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Approve</button>
-                        <a href="{{ route('admin.stock-transfer.create', ['request_id' => $stockRequest->id]) }}" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Transfer</a>
+                @elseif($stockRequest->status === 'approved')
+                    <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                        @if($stockRequest->admin_notes)
+                            <div>
+                                <div class="text-[11px] font-bold uppercase text-slate-400 mb-1">Admin Notes</div>
+                                <div class="text-xs text-slate-700">{{ $stockRequest->admin_notes }}</div>
+                            </div>
+                        @endif
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase">
+                                Approved
+                            </span>
+                            <a href="{{ route('admin.stock-transfer.create', ['request_id' => $stockRequest->id]) }}" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Transfer</a>
+                        </div>
                     </div>
-                </form>
+                @elseif(in_array($stockRequest->status, ['transferred', 'fulfilled']))
+                    <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                        @if($stockRequest->admin_notes)
+                            <div>
+                                <div class="text-[11px] font-bold uppercase text-slate-400 mb-1">Admin Notes</div>
+                                <div class="text-xs text-slate-700">{{ $stockRequest->admin_notes }}</div>
+                            </div>
+                        @endif
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold uppercase">
+                                Transferred
+                            </span>
+                        </div>
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('admin.stock-requests.status', $stockRequest->id) }}" class="bg-white rounded-xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+                        @csrf
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Admin Notes (Optional)</label>
+                            <textarea name="admin_notes" rows="2" placeholder="Add notes for the store..." class="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-blue-500">{{ old('admin_notes', $stockRequest->admin_notes) }}</textarea>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-end gap-2">
+                            <button type="submit" name="status" value="rejected" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Reject</button>
+                            <button type="submit" name="status" value="approved" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Approve</button>
+                            <a href="{{ route('admin.stock-transfer.create', ['request_id' => $stockRequest->id]) }}" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Transfer</a>
+                        </div>
+                    </form>
+                @endif
             </div>
         </main>
     </div>

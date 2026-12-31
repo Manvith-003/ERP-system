@@ -101,6 +101,7 @@ class PosController extends Controller
         $recentSales = Sale::with('items')->latest()->take(10)->get();
         $offers = Offer::where('status', true)->orderBy('buy_qty')->get();
         $coupons = \App\Models\Coupon::where('status', true)
+            ->where('show_in_pos', true)
             ->whereDate('expiry_date', '>=', now()->toDateString())
             ->whereColumn('used_coupons', '<', 'total_coupons')
             ->orderBy('discount_percentage', 'desc')
@@ -120,6 +121,63 @@ class PosController extends Controller
             ->get(['id', 'name', 'ml_per_unit', 'bulk_items']);
 
         return view('admin.pos.index', compact('categories', 'customers', 'taxes', 'products', 'recentSales', 'offers', 'coupons', 'salesPersons', 'carryBags', 'bulkSolvents', 'bulkEssences', 'bulkItemsList', 'bulkRemainingMap', 'customProducts'));
+    }
+
+    /**
+     * Validate and return an active coupon by its code for POS checkout.
+     */
+    public function applyCoupon(Request $request)
+    {
+        $code = strtoupper(trim((string) $request->input('code', '')));
+        $subtotal = (float) $request->input('subtotal', 0);
+
+        if ($code === '') {
+            return response()->json(['valid' => false, 'message' => 'Please enter a coupon code.'], 422);
+        }
+
+        $coupon = \App\Models\Coupon::where('status', true)
+            ->whereRaw('UPPER(code) = ?', [$code])
+            ->whereDate('expiry_date', '>=', now()->toDateString())
+            ->whereColumn('used_coupons', '<', 'total_coupons')
+            ->first();
+
+        if (!$coupon) {
+            return response()->json(['valid' => false, 'message' => 'Invalid, expired, or exhausted coupon code.'], 404);
+        }
+
+        $minPurchase = (float) $coupon->min_purchase;
+        $maxPurchase = $coupon->max_purchase !== null ? (float) $coupon->max_purchase : null;
+
+        if ($subtotal < $minPurchase) {
+            return response()->json([
+                'valid' => false,
+                'message' => 'Minimum purchase of Rs ' . number_format($minPurchase, 2) . ' required for ' . ($coupon->code ?: $coupon->name),
+            ], 422);
+        }
+
+        if ($maxPurchase !== null && $subtotal > $maxPurchase) {
+            return response()->json([
+                'valid' => false,
+                'message' => 'Maximum purchase of Rs ' . number_format($maxPurchase, 2) . ' exceeded for ' . ($coupon->code ?: $coupon->name),
+            ], 422);
+        }
+
+        $discountType = $coupon->discount_type ?? 'percentage';
+        $discountValue = $discountType === 'flat'
+            ? (float) ($coupon->discount_amount ?? 0)
+            : (float) $coupon->discount_percentage;
+
+        return response()->json([
+            'valid' => true,
+            'coupon' => [
+                'id' => $coupon->id,
+                'name' => $coupon->code ?: $coupon->name,
+                'type' => $discountType,
+                'discount' => $discountValue,
+                'min' => $minPurchase,
+                'max' => $maxPurchase,
+            ],
+        ]);
     }
 
     public function store(Request $request)
@@ -459,8 +517,13 @@ class PosController extends Controller
                     $meetsMin = $subtotalSum >= (float) $coupon->min_purchase;
                     $meetsMax = $coupon->max_purchase === null || $subtotalSum <= (float) $coupon->max_purchase;
                     if ($meetsMin && $meetsMax) {
-                        $discountRate = (float) $coupon->discount_percentage;
-                        $discountAmount = ($subtotalSum * $discountRate) / 100;
+                        if (($coupon->discount_type ?? 'percentage') === 'flat') {
+                            $discountRate = 0;
+                            $discountAmount = min($subtotalSum, (float) $coupon->discount_amount);
+                        } else {
+                            $discountRate = (float) $coupon->discount_percentage;
+                            $discountAmount = ($subtotalSum * $discountRate) / 100;
+                        }
                         $coupon->increment('used_coupons');
                     }
                 }

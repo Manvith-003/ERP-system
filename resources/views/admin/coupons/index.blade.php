@@ -67,9 +67,12 @@
                                 <tr class="bg-[#2563eb] text-white text-[11px] font-bold uppercase tracking-wider">
                                     <th class="py-3.5 px-4">SL</th>
                                     <th class="py-3.5 px-4">Coupon Name</th>
-                                    <th class="py-3.5 px-4">Discount (%)</th>
+                                    <th class="py-3.5 px-4">Coupon Code</th>
+                                    <th class="py-3.5 px-4">Discount</th>
                                     <th class="py-3.5 px-4">Expiry Date</th>
                                     <th class="py-3.5 px-4">Total Coupons</th>
+                                    <th class="py-3.5 px-4">Used</th>
+                                    <th class="py-3.5 px-4">Remaining</th>
                                     <th class="py-3.5 px-4">Min. Purchase</th>
                                     <th class="py-3.5 px-4">Max. Purchase</th>
                                     <th class="py-3.5 px-4">Status</th>
@@ -80,14 +83,42 @@
                                 @forelse($coupons as $index => $coupon)
                                 <tr class="hover:bg-slate-50/70">
                                     <td class="py-4 px-4 text-slate-500">{{ $coupons->firstItem() + $index }}</td>
-                                    <td class="py-4 px-4 font-bold text-slate-800">{{ $coupon->name }}</td>
+                                    <td class="py-4 px-4 font-bold text-slate-800">
+                                        <div class="flex items-center gap-1.5">
+                                            <span>{{ $coupon->name }}</span>
+                                            @if($coupon->show_in_pos)
+                                                <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">POS</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-4">
+                                        @if($coupon->code)
+                                            <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-semibold text-slate-700 text-[11px]">{{ $coupon->code }}</span>
+                                        @else
+                                            <span class="text-slate-400">—</span>
+                                        @endif
+                                    </td>
                                     <td class="py-4 px-4">
                                         <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[11px]">
-                                            {{ rtrim(rtrim(number_format($coupon->discount_percentage, 2), '0'), '.') }}%
+                                            @if(($coupon->discount_type ?? 'percentage') === 'flat')
+                                                Rs {{ rtrim(rtrim(number_format($coupon->discount_amount ?? 0, 2), '0'), '.') }}
+                                            @else
+                                                {{ rtrim(rtrim(number_format($coupon->discount_percentage, 2), '0'), '.') }}%
+                                            @endif
                                         </span>
                                     </td>
                                     <td class="py-4 px-4 text-slate-600">{{ $coupon->expiry_date->format('d M Y') }}</td>
-                                    <td class="py-4 px-4 text-slate-600">{{ $coupon->total_coupons }}</td>
+                                    <td class="py-4 px-4 text-slate-600 font-medium">{{ $coupon->total_coupons }}</td>
+                                    @php
+                                        $usedCount = (int) ($coupon->used_coupons ?? 0);
+                                        $remainingCount = max(0, (int) $coupon->total_coupons - $usedCount);
+                                    @endphp
+                                    <td class="py-4 px-4 text-slate-600 font-medium">{{ $usedCount }}</td>
+                                    <td class="py-4 px-4">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $remainingCount > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">
+                                            {{ $remainingCount }}
+                                        </span>
+                                    </td>
                                     <td class="py-4 px-4 text-slate-600">{{ number_format($coupon->min_purchase, 2) }}</td>
                                     <td class="py-4 px-4 text-slate-600">{{ $coupon->max_purchase !== null ? number_format($coupon->max_purchase, 2) : '∞ (Infinity)' }}</td>
                                     <td class="py-4 px-4">
@@ -116,7 +147,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="9" class="py-12 text-center text-slate-400">No coupons found. Click "+ Create Coupon" to add one.</td>
+                                    <td colspan="12" class="py-12 text-center text-slate-400">No coupons found. Click "+ Create Coupon" to add one.</td>
                                 </tr>
                                 @endforelse
                             </tbody>
@@ -139,19 +170,32 @@
             <form id="couponModalForm" action="{{ route('admin.coupons.store') }}" method="POST" class="p-5 space-y-4">
                 @csrf
                 <input type="hidden" name="_method" id="couponFormMethod" value="POST">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5"><span class="text-rose-500">*</span> Coupon Name</label>
-                    <input type="text" name="name" id="couponName" required placeholder="e.g. SAVE20" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5"><span class="text-rose-500">*</span> Coupon Name</label>
+                        <input type="text" name="name" id="couponName" required placeholder="e.g. Summer Sale" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Coupon Code</label>
+                        <input type="text" name="code" id="couponCode" placeholder="e.g. SAVE20" oninput="this.value = this.value.toUpperCase()" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 font-mono uppercase">
+                    </div>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5"><span class="text-rose-500">*</span> Discount (%)</label>
-                        <input type="number" name="discount_percentage" id="couponDiscount" min="0.01" max="100" step="0.01" required placeholder="e.g. 15" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5"><span class="text-rose-500">*</span> Discount Type</label>
+                        <select name="discount_type" id="couponDiscountType" onchange="updateDiscountFieldMode()" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600 bg-white">
+                            <option value="percentage">Percentage (%)</option>
+                            <option value="flat">Flat Amount (Rs)</option>
+                        </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5"><span class="text-rose-500">*</span> Expiry Date</label>
-                        <input type="date" name="expiry_date" id="couponExpiryDate" required class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5" id="couponDiscountLabel"><span class="text-rose-500">*</span> Discount (%)</label>
+                        <input type="number" name="discount_value" id="couponDiscount" min="0.01" max="100" step="0.01" required placeholder="e.g. 15" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
                     </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5"><span class="text-rose-500">*</span> Expiry Date</label>
+                    <input type="date" name="expiry_date" id="couponExpiryDate" required class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5"><span class="text-rose-500">*</span> Total Number of Coupons</label>
@@ -167,9 +211,15 @@
                         <input type="number" name="max_purchase" id="couponMaxPurchase" min="0" step="0.01" placeholder="∞ Infinity (Default)" class="w-full text-xs px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:border-blue-600">
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <input type="checkbox" name="status" id="couponStatus" value="1" checked class="rounded border-slate-300 text-blue-600">
-                    <label for="couponStatus" class="text-xs font-medium text-slate-700">Enabled</label>
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" name="status" id="couponStatus" value="1" checked class="rounded border-slate-300 text-blue-600">
+                        <label for="couponStatus" class="text-xs font-medium text-slate-700">Enabled</label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" name="show_in_pos" id="couponShowInPos" value="1" class="rounded border-slate-300 text-blue-600">
+                        <label for="couponShowInPos" class="text-xs font-medium text-slate-700">Show in POS</label>
+                    </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeCouponModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold cursor-pointer">Cancel</button>
@@ -180,6 +230,22 @@
     </div>
 
     <script>
+        function updateDiscountFieldMode() {
+            const type = document.getElementById('couponDiscountType').value;
+            const label = document.getElementById('couponDiscountLabel');
+            const input = document.getElementById('couponDiscount');
+
+            if (type === 'flat') {
+                label.innerHTML = '<span class="text-rose-500">*</span> Discount Amount (Rs)';
+                input.removeAttribute('max');
+                input.placeholder = 'e.g. 200';
+            } else {
+                label.innerHTML = '<span class="text-rose-500">*</span> Discount (%)';
+                input.setAttribute('max', '100');
+                input.placeholder = 'e.g. 15';
+            }
+        }
+
         function openCouponModal(coupon = null) {
             const modal = document.getElementById('couponModal');
             const form = document.getElementById('couponModalForm');
@@ -187,27 +253,38 @@
             const title = document.getElementById('couponModalTitle');
 
             if (coupon) {
+                const discountType = coupon.discount_type || 'percentage';
                 title.textContent = 'Edit Coupon';
-                form.action = '/admin/coupons/' + coupon.id;
+                form.action = "{{ route('admin.coupons.update', '__ID__') }}".replace('__ID__', coupon.id);
                 method.value = 'PUT';
                 document.getElementById('couponName').value = coupon.name || '';
-                document.getElementById('couponDiscount').value = coupon.discount_percentage || '';
+                document.getElementById('couponCode').value = coupon.code || '';
+                document.getElementById('couponDiscountType').value = discountType;
+                updateDiscountFieldMode();
+                document.getElementById('couponDiscount').value = discountType === 'flat'
+                    ? (coupon.discount_amount || '')
+                    : (coupon.discount_percentage || '');
                 document.getElementById('couponExpiryDate').value = coupon.expiry_date ? String(coupon.expiry_date).substring(0, 10) : '';
                 document.getElementById('couponTotalCoupons').value = coupon.total_coupons || 1;
                 document.getElementById('couponMinPurchase').value = coupon.min_purchase ?? 0;
                 document.getElementById('couponMaxPurchase').value = coupon.max_purchase ?? '';
                 document.getElementById('couponStatus').checked = !!coupon.status;
+                document.getElementById('couponShowInPos').checked = !!coupon.show_in_pos;
             } else {
                 title.textContent = 'Create Coupon';
                 form.action = "{{ route('admin.coupons.store') }}";
                 method.value = 'POST';
                 document.getElementById('couponName').value = '';
+                document.getElementById('couponCode').value = '';
+                document.getElementById('couponDiscountType').value = 'percentage';
+                updateDiscountFieldMode();
                 document.getElementById('couponDiscount').value = '';
                 document.getElementById('couponExpiryDate').value = '';
                 document.getElementById('couponTotalCoupons').value = '';
                 document.getElementById('couponMinPurchase').value = '0';
                 document.getElementById('couponMaxPurchase').value = '';
                 document.getElementById('couponStatus').checked = true;
+                document.getElementById('couponShowInPos').checked = false;
             }
             modal.classList.remove('hidden');
         }

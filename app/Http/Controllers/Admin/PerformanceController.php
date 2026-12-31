@@ -6,31 +6,26 @@ use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use App\Models\SalesPerson;
 use App\Models\Store;
+use App\Support\DateRangeFilter;
 use Illuminate\Http\Request;
 
 class PerformanceController extends Controller
 {
     public function index(Request $request)
     {
-        $range = $request->get('range', 'this_year');
+        $dateFilter = DateRangeFilter::resolve($request, 'today');
+        $range = $dateFilter['range'];
+        $selectedYear = $dateFilter['selectedYear'];
+        $selectedMonth = $dateFilter['selectedMonth'];
+        $availableYears = $dateFilter['availableYears'];
+
         $storeId = $request->get('store_id');
         $salesPersonId = $request->get('sales_person_id');
 
         $stores = Store::orderBy('name')->get();
         $salesPersonsList = SalesPerson::orderBy('name')->get();
 
-        $dateSalesQuery = Sale::query();
-        if ($range === 'today') {
-            $dateSalesQuery->whereBetween('sale_date', [now()->startOfDay(), now()->endOfDay()]);
-        } elseif ($range === 'yesterday') {
-            $dateSalesQuery->whereBetween('sale_date', [now()->subDay()->startOfDay(), now()->subDay()->endOfDay()]);
-        } elseif ($range === 'last_7_days') {
-            $dateSalesQuery->whereBetween('sale_date', [now()->subDays(6)->startOfDay(), now()->endOfDay()]);
-        } elseif ($range === 'this_month') {
-            $dateSalesQuery->whereBetween('sale_date', [now()->startOfMonth(), now()->endOfMonth()]);
-        } elseif ($range === 'this_year') {
-            $dateSalesQuery->whereBetween('sale_date', [now()->startOfYear(), now()->endOfYear()]);
-        }
+        $dateSalesQuery = Sale::whereBetween('sale_date', [$dateFilter['startDate'], $dateFilter['endDate']]);
 
         // Store Performance query (independent of sales_person_id)
         $salesQuery = (clone $dateSalesQuery)->when($storeId, fn ($q) => $q->where('store_id', $storeId));
@@ -203,6 +198,9 @@ class PerformanceController extends Controller
 
         return view('admin.performance.index', compact(
             'range',
+            'selectedYear',
+            'selectedMonth',
+            'availableYears',
             'storeId',
             'salesPersonId',
             'stores',

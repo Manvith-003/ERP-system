@@ -98,11 +98,17 @@
                                     @endif
                                 </div>
                             </div>
-                            @if(auth('admin')->id() === 1)
-                            <button type="button" onclick="openStockModal('bulk', {{ $bp->id }}, '{{ addslashes($bp->name) }}', {{ (float)$bp->remaining_ml }})" class="w-full py-2 rounded-lg border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-xs font-semibold transition-colors cursor-pointer">
-                                Update Stock
-                            </button>
-                            @endif
+                            <div class="flex items-center gap-2">
+                                @if(auth('admin')->id() === 1)
+                                <button type="button" onclick="openStockModal('bulk', {{ $bp->id }}, '{{ addslashes($bp->name) }}', {{ (float)$bp->remaining_ml }})" class="flex-1 py-2 rounded-lg border border-blue-300 text-blue-600 bg-blue-50/40 hover:bg-blue-50 text-xs font-semibold transition-colors cursor-pointer">
+                                    Update Stock
+                                </button>
+                                @endif
+                                <button type="button" onclick="openItemHistoryModal('bulk', {{ $bp->id }})" class="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer {{ auth('admin')->id() !== 1 ? 'w-full' : '' }}" title="View item stock history">
+                                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    History
+                                </button>
+                            </div>
                         </div>
                         @empty
                         <div class="col-span-full bg-white rounded-xl border border-slate-200 py-8 text-center text-slate-400 text-xs">
@@ -169,7 +175,10 @@
                                     Update Stock
                                 </button>
                                 @endif
-                                <a href="{{ route('admin.products.show', $p->id) }}" class="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-colors {{ auth('admin')->id() !== 1 ? 'w-full text-center' : '' }}">
+                                <button type="button" onclick="openItemHistoryModal('product', {{ $p->id }})" class="px-3 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer {{ auth('admin')->id() !== 1 ? 'flex-1' : '' }}">
+                                    History
+                                </button>
+                                <a href="{{ route('admin.products.show', $p->id) }}" class="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-colors">
                                     Details
                                 </a>
                             </div>
@@ -222,6 +231,9 @@
                                 <a href="{{ route('admin.inventory.edit', $p->id) }}" class="flex-1 text-center py-2 rounded-lg border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-blue-700 text-xs font-semibold">
                                     Update Stock
                                 </a>
+                                <button type="button" onclick="openItemHistoryModal('product', {{ $p->id }})" class="px-3 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer">
+                                    History
+                                </button>
                                 <a href="{{ route('admin.inventory.index') }}" class="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold">
                                     Details
                                 </a>
@@ -236,8 +248,28 @@
                 </div>
 
                 <div id="historyStockSection" class="space-y-3 hidden">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-sm font-bold text-slate-800">Stock Update History</h2>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800">Stock Update History</h2>
+                            <p class="text-[11px] text-slate-500">Click any item name to view its dedicated stock ledger (Added, Subtracted, Transfer).</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            @php
+                                $movementTabs = [
+                                    'all' => 'All',
+                                    'added' => 'Stock Added',
+                                    'subtracted' => 'Stock Subtracted',
+                                    'transfer' => 'Transfer',
+                                ];
+                                $activeMovement = $movement ?? 'all';
+                            @endphp
+                            @foreach($movementTabs as $mKey => $mLabel)
+                                <a href="{{ route('admin.stock', array_filter(['search' => $search, 'movement' => $mKey, 'histories_page' => 1])) }}"
+                                   class="px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors {{ $activeMovement === $mKey ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+                                    {{ $mLabel }}
+                                </a>
+                            @endforeach
+                        </div>
                     </div>
                     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
                         <table class="w-full text-left border-collapse">
@@ -246,7 +278,7 @@
                                     <th class="py-3 px-4">Date &amp; Time</th>
                                     <th class="py-3 px-4">Type</th>
                                     <th class="py-3 px-4">Item</th>
-                                    <th class="py-3 px-4">Action</th>
+                                    <th class="py-3 px-4">Movement</th>
                                     <th class="py-3 px-4">Quantity</th>
                                     <th class="py-3 px-4">Before → After</th>
                                     <th class="py-3 px-4">Notes</th>
@@ -254,31 +286,51 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100 text-xs">
                                 @forelse($histories as $h)
+                                @php
+                                    $mType = $h->movement_type;
+                                @endphp
                                 <tr class="hover:bg-slate-50/70">
                                     <td class="py-3.5 px-4 text-slate-500">{{ $h->created_at->format('d M Y, h:i A') }}</td>
                                     <td class="py-3.5 px-4">
                                         <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $h->type === 'bulk' ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700' }}">{{ $h->type }}</span>
                                     </td>
                                     <td class="py-3.5 px-4 font-semibold text-slate-800">
-                                        {{ $h->item_name }}
+                                        <button type="button" onclick="openItemHistoryModal('{{ $h->type }}', {{ $h->reference_id }})" class="text-left hover:text-blue-600 hover:underline cursor-pointer">
+                                            {{ $h->item_name }}
+                                        </button>
                                         @if($h->variant_name)
                                             <span class="text-[11px] text-blue-600 font-medium">({{ $h->variant_name }})</span>
                                         @endif
                                     </td>
                                     <td class="py-3.5 px-4">
-                                        @if($h->action === 'add')
-                                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px]">+ Added</span>
+                                        @if($mType === 'added')
+                                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px]">+ Stock Added</span>
+                                        @elseif($mType === 'transfer')
+                                            <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[11px]">⇄ Transfer</span>
+                                        @elseif($mType === 'pos_sale')
+                                            <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-bold text-[11px]">POS Sale</span>
                                         @else
-                                            <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 font-bold text-[11px]">- Removed</span>
+                                            <span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 font-bold text-[11px]">- Stock Subtracted</span>
                                         @endif
                                     </td>
                                     <td class="py-3.5 px-4 font-bold {{ $h->action === 'add' ? 'text-emerald-700' : 'text-rose-600' }}">
-                                        {{ $h->action === 'add' ? '+' : '-' }}{{ number_format((float)$h->quantity, $h->unit === 'ml' ? 0 : 0) }} {{ $h->unit }}
+                                        {{ $h->action === 'add' ? '+' : '-' }}{{ number_format((float)$h->quantity, 0) }} {{ $h->unit }}
                                     </td>
                                     <td class="py-3.5 px-4 text-slate-600">
                                         {{ number_format((float)$h->before_stock, 0) }} → <strong class="text-slate-900">{{ number_format((float)$h->after_stock, 0) }}</strong> {{ $h->unit }}
                                     </td>
-                                    <td class="py-3.5 px-4 text-slate-500">{{ $h->notes ?? '—' }}</td>
+                                    <td class="py-3.5 px-4 text-slate-500">
+                                        @php
+                                            $rowStore = null;
+                                            if ($mType === 'transfer' && preg_match('/\(([^)]+)\)/', (string) $h->notes, $m)) {
+                                                $rowStore = $transferStores[$m[1]] ?? null;
+                                            }
+                                        @endphp
+                                        @if($rowStore)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold text-[11px] mr-1.5">→ {{ $rowStore }}</span>
+                                        @endif
+                                        <span>{{ $h->notes ?? '—' }}</span>
+                                    </td>
                                 </tr>
                                 @empty
                                 <tr>
@@ -326,6 +378,79 @@
                     <button type="submit" class="px-4 py-2 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded text-xs font-bold cursor-pointer">Save Stock</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Per-Product Stock History Modal -->
+    <div id="itemHistoryModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-7xl w-full h-[90vh] border border-slate-200 flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4 bg-slate-50/70">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="itemHistTypeBadge" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-indigo-50 text-indigo-700">BULK</span>
+                        <h3 class="text-base font-bold text-slate-900" id="itemHistTitle">Product Stock History</h3>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5 font-mono" id="itemHistSubtitle"></p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-right">
+                        <div class="text-[10px] uppercase font-bold text-slate-400">Current Stock</div>
+                        <div class="text-xs font-extrabold text-slate-900" id="itemHistCurrentStock">—</div>
+                    </div>
+                    <button type="button" onclick="closeItemHistoryModal()" class="text-slate-400 hover:text-slate-700 text-lg px-2 py-1 cursor-pointer">✕</button>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-b border-slate-100 space-y-3">
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
+                        <div class="text-[10px] font-bold uppercase text-emerald-700">Stock Added</div>
+                        <div class="text-sm font-extrabold text-emerald-800 mt-0.5" id="itemHistSumAdded">+0</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/70">
+                        <div class="text-[10px] font-bold uppercase text-rose-700">Stock Subtracted</div>
+                        <div class="text-sm font-extrabold text-rose-800 mt-0.5" id="itemHistSumSubtracted">-0</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70">
+                        <div class="text-[10px] font-bold uppercase text-amber-700">Transfer</div>
+                        <div class="text-sm font-extrabold text-amber-800 mt-0.5" id="itemHistSumTransfer">0</div>
+                    </div>
+                </div>
+
+                <!-- Movement Filter Pills -->
+                <div class="flex flex-wrap items-center gap-1.5" id="itemHistFilterTabs">
+                    <button type="button" data-filter="all" onclick="setItemHistoryFilter('all')" class="item-hist-tab px-3 py-1 rounded-full text-[11px] font-semibold border bg-slate-800 text-white border-slate-800 cursor-pointer">All</button>
+                    <button type="button" data-filter="added" onclick="setItemHistoryFilter('added')" class="item-hist-tab px-3 py-1 rounded-full text-[11px] font-semibold border bg-white text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer">Stock Added</button>
+                    <button type="button" data-filter="subtracted" onclick="setItemHistoryFilter('subtracted')" class="item-hist-tab px-3 py-1 rounded-full text-[11px] font-semibold border bg-white text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer">Stock Subtracted</button>
+                    <button type="button" data-filter="transfer" onclick="setItemHistoryFilter('transfer')" class="item-hist-tab px-3 py-1 rounded-full text-[11px] font-semibold border bg-white text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer">Transfer</button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="sticky top-0 bg-slate-800 text-white text-[11px] font-bold uppercase tracking-wider">
+                        <tr>
+                            <th class="py-2.5 px-4">Date &amp; Time</th>
+                            <th class="py-2.5 px-4">Movement</th>
+                            <th class="py-2.5 px-4">Quantity</th>
+                            <th class="py-2.5 px-4">Before → After</th>
+                            <th class="py-2.5 px-4">Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemHistTableBody" class="divide-y divide-slate-100 text-xs">
+                        <tr><td colspan="5" class="py-8 text-center text-slate-400">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="px-6 py-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between text-xs">
+                <span id="itemHistPageInfo" class="text-slate-500"></span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="itemHistPrevBtn" onclick="changeItemHistoryPage(-1)" class="px-3 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold disabled:opacity-40 cursor-pointer">Previous</button>
+                    <button type="button" id="itemHistNextBtn" onclick="changeItemHistoryPage(1)" class="px-3 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold disabled:opacity-40 cursor-pointer">Next</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -496,7 +621,112 @@
             }
         }
 
-        @if(request()->has('histories_page'))
+        let itemHistState = { type: 'bulk', id: null, movement: 'all', page: 1, lastPage: 1 };
+
+        function openItemHistoryModal(type, id) {
+            itemHistState = { type: type, id: id, movement: 'all', page: 1, lastPage: 1 };
+            updateItemHistFilterTabs('all');
+            document.getElementById('itemHistoryModal').classList.remove('hidden');
+            loadItemHistory();
+        }
+
+        function closeItemHistoryModal() {
+            document.getElementById('itemHistoryModal').classList.add('hidden');
+        }
+
+        function setItemHistoryFilter(movement) {
+            itemHistState.movement = movement;
+            itemHistState.page = 1;
+            updateItemHistFilterTabs(movement);
+            loadItemHistory();
+        }
+
+        function changeItemHistoryPage(delta) {
+            const next = itemHistState.page + delta;
+            if (next < 1 || next > itemHistState.lastPage) return;
+            itemHistState.page = next;
+            loadItemHistory();
+        }
+
+        function updateItemHistFilterTabs(active) {
+            document.querySelectorAll('.item-hist-tab').forEach(btn => {
+                const isAct = btn.getAttribute('data-filter') === active;
+                btn.className = isAct
+                    ? 'item-hist-tab px-3 py-1 rounded-full text-[11px] font-semibold border bg-slate-800 text-white border-slate-800 cursor-pointer'
+                    : 'item-hist-tab px-3 py-1 rounded-full text-[11px] font-semibold border bg-white text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer';
+            });
+        }
+
+        function movementBadgeHtml(mType) {
+            if (mType === 'added') return '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px]">+ Stock Added</span>';
+            if (mType === 'transfer') return '<span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[11px]">⇄ Transfer</span>';
+            if (mType === 'pos_sale') return '<span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-bold text-[11px]">POS Sale</span>';
+            return '<span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 font-bold text-[11px]">- Stock Subtracted</span>';
+        }
+
+        function loadItemHistory() {
+            const tbody = document.getElementById('itemHistTableBody');
+            tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">Loading history...</td></tr>';
+
+            const url = `/stock/history/${itemHistState.type}/${itemHistState.id}?movement=${encodeURIComponent(itemHistState.movement)}&page=${itemHistState.page}`;
+            fetch(url, { headers: { 'Accept': 'application/json' } })
+                .then(res => {
+                    if (!res.ok) throw new Error('Failed to load history');
+                    return res.json();
+                })
+                .then(data => {
+                    const item = data.item;
+                    const sum = data.summary;
+                    const unit = item.unit || '';
+
+                    const badge = document.getElementById('itemHistTypeBadge');
+                    badge.textContent = item.type.toUpperCase();
+                    badge.className = item.type === 'bulk'
+                        ? 'px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-indigo-50 text-indigo-700'
+                        : 'px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-sky-50 text-sky-700';
+
+                    document.getElementById('itemHistTitle').textContent = item.name;
+                    document.getElementById('itemHistSubtitle').textContent = item.sku ? ('SKU: ' + item.sku) : '';
+                    document.getElementById('itemHistCurrentStock').textContent = Number(item.current_stock).toLocaleString() + ' ' + unit;
+
+                    document.getElementById('itemHistSumAdded').textContent = '+' + Number(sum.added).toLocaleString() + ' ' + unit;
+                    document.getElementById('itemHistSumSubtracted').textContent = '-' + Number(sum.subtracted).toLocaleString() + ' ' + unit;
+                    document.getElementById('itemHistSumTransfer').textContent = (sum.transfer > 0 ? '-' : '') + Number(sum.transfer).toLocaleString() + ' ' + unit;
+
+                    if (!data.histories.length) {
+                        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">No movements found for this filter.</td></tr>';
+                    } else {
+                        tbody.innerHTML = data.histories.map(h => {
+                            const sign = h.action === 'add' ? '+' : '-';
+                            const qtyCls = h.action === 'add' ? 'text-emerald-700' : 'text-rose-600';
+                            const variant = h.variant_name ? ` <span class="text-[11px] text-blue-600 font-medium">(${h.variant_name})</span>` : '';
+                            const storeBadge = h.transfer_store
+                                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold text-[11px] mr-1.5">→ ${h.transfer_store}</span>`
+                                : '';
+                            return `
+                                <tr class="hover:bg-slate-50/70">
+                                    <td class="py-3 px-4 text-slate-500 whitespace-nowrap">${h.date || '—'}</td>
+                                    <td class="py-3 px-4 whitespace-nowrap">${movementBadgeHtml(h.movement_type)}${variant}</td>
+                                    <td class="py-3 px-4 font-bold whitespace-nowrap ${qtyCls}">${sign}${Number(h.quantity).toLocaleString()} ${h.unit}</td>
+                                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${Number(h.before_stock).toLocaleString()} → <strong class="text-slate-900">${Number(h.after_stock).toLocaleString()}</strong> ${h.unit}</td>
+                                    <td class="py-3 px-4 text-slate-500">${storeBadge}${h.notes || '—'}</td>
+                                </tr>
+                            `;
+                        }).join('');
+                    }
+
+                    const pg = data.pagination;
+                    itemHistState.lastPage = pg.last_page || 1;
+                    document.getElementById('itemHistPageInfo').textContent = `Page ${pg.current_page} of ${pg.last_page} (${pg.total} records)`;
+                    document.getElementById('itemHistPrevBtn').disabled = pg.current_page <= 1;
+                    document.getElementById('itemHistNextBtn').disabled = pg.current_page >= pg.last_page;
+                })
+                .catch(() => {
+                    tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-rose-500">Unable to load stock history.</td></tr>';
+                });
+        }
+
+        @if(request()->has('histories_page') || request()->has('movement'))
         document.addEventListener('DOMContentLoaded', function () {
             toggleStockHistory();
         });

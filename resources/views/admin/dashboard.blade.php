@@ -184,28 +184,47 @@
                             title="End date">
                     </form>
 
-                    <!-- Right: Quick Filter Preset Buttons -->
+                    <!-- Right: Quick Filter Presets + Single Year/Month Selector -->
                     <div class="inline-flex items-center gap-1 sm:gap-1.5 flex-wrap" id="datePresetGroup">
                         <a href="{{ route('admin.dashboard', ['range' => 'today']) }}"
-                            class="date-preset-btn {{ ($activeRange ?? 'year') === 'today' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
+                            class="date-preset-btn {{ ($activeRange ?? 'today') === 'today' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
                             Today
                         </a>
                         <a href="{{ route('admin.dashboard', ['range' => 'yesterday']) }}"
-                            class="date-preset-btn {{ ($activeRange ?? 'year') === 'yesterday' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
+                            class="date-preset-btn {{ ($activeRange ?? 'today') === 'yesterday' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
                             Yesterday
                         </a>
                         <a href="{{ route('admin.dashboard', ['range' => '7days']) }}"
-                            class="date-preset-btn {{ ($activeRange ?? 'year') === '7days' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
+                            class="date-preset-btn {{ ($activeRange ?? 'today') === '7days' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
                             Last 7 Days
                         </a>
-                        <a href="{{ route('admin.dashboard', ['range' => 'month']) }}"
-                            class="date-preset-btn {{ ($activeRange ?? 'year') === 'month' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
-                            This Month
-                        </a>
-                        <a href="{{ route('admin.dashboard', ['range' => 'year']) }}"
-                            class="date-preset-btn {{ ($activeRange ?? 'year') === 'year' ? 'active' : '' }} px-2 py-0.5 sm:px-3 sm:py-1 rounded-md text-[11px] sm:text-xs">
-                            This Year
-                        </a>
+
+                        @php
+                            $isYearMonthActive = in_array($activeRange ?? 'today', ['year', 'month', 'custom_year', 'custom_month'], true);
+                        @endphp
+                        <form method="GET" action="{{ route('admin.dashboard') }}"
+                            class="inline-flex items-center rounded-md px-2 py-0.5 sm:px-2.5 sm:py-1 transition-colors gap-1.5 border {{ $isYearMonthActive ? 'bg-[#0088ff] border-[#0088ff] text-white' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400' }}">
+                            <select name="year" onchange="this.form.submit()"
+                                class="text-[11px] sm:text-xs bg-transparent focus:outline-none cursor-pointer font-medium {{ $isYearMonthActive ? 'text-white' : 'text-slate-700' }}"
+                                title="Select Year">
+                                @foreach ($availableYears ?? [now()->year] as $yr)
+                                    <option value="{{ $yr }}" class="text-slate-800 bg-white" {{ (int) ($selectedYear ?? now()->year) === (int) $yr ? 'selected' : '' }}>
+                                        {{ $yr }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <span class="text-xs {{ $isYearMonthActive ? 'text-white/60' : 'text-slate-300' }}">|</span>
+                            <select name="month" onchange="this.form.submit()"
+                                class="text-[11px] sm:text-xs bg-transparent focus:outline-none cursor-pointer font-medium {{ $isYearMonthActive ? 'text-white' : 'text-slate-700' }}"
+                                title="Select Month">
+                                <option value="" class="text-slate-800 bg-white">All Months</option>
+                                @for ($m = 1; $m <= 12; $m++)
+                                    <option value="{{ $m }}" class="text-slate-800 bg-white" {{ (int) ($selectedMonth ?? 0) === $m ? 'selected' : '' }}>
+                                        {{ \Carbon\Carbon::createFromDate(null, $m, 1)->format('F') }}
+                                    </option>
+                                @endfor
+                            </select>
+                        </form>
                     </div>
                 </div>
 

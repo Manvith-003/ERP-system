@@ -78,6 +78,7 @@ class StockTransferController extends Controller
         try {
             $invoiceNumber = $validated['invoice_number'] ?: ('ST-' . date('YmdHis') . '-' . rand(10, 99));
             $transferDate = date('Y-m-d H:i:s', strtotime($validated['transfer_date']));
+            $targetStoreName = Store::where('id', $validated['store_id'])->value('name');
 
             $subtotalSum = 0;
             $itemsData = [];
@@ -100,10 +101,12 @@ class StockTransferController extends Controller
                     'item_name' => $bulk->name,
                     'action' => 'subtract',
                     'quantity' => $qty,
-                    'unit' => 'ml',
+                    'unit' => $bulk->unit?->short_name ?? 'ml',
                     'before_stock' => $before,
                     'after_stock' => $after,
-                    'notes' => "Stock Transfer ({$invoiceNumber})",
+                    'notes' => $targetStoreName
+                        ? "Stock Transfer to {$targetStoreName} ({$invoiceNumber})"
+                        : "Stock Transfer ({$invoiceNumber})",
                 ]);
 
                 $price = (float) ($item['unit_price'] ?? 0);

@@ -62,38 +62,13 @@ Route::name('admin.')->group(function () {
             $user = auth('admin')->user();
             $isStaff = $user && $user->id !== 1 && !$user->is_it_team;
 
-            $activeRange = $request->get('range', 'year');
-            if ($request->filled('start_date') && $request->filled('end_date')) {
-                $startDate = \Carbon\Carbon::parse($request->start_date)->startOfDay();
-                $endDate = \Carbon\Carbon::parse($request->end_date)->endOfDay();
-                $activeRange = 'custom';
-            } else {
-                $now = now();
-                switch ($activeRange) {
-                    case 'today':
-                        $startDate = $now->copy()->startOfDay();
-                        $endDate = $now->copy()->endOfDay();
-                        break;
-                    case 'yesterday':
-                        $startDate = $now->copy()->subDay()->startOfDay();
-                        $endDate = $now->copy()->subDay()->endOfDay();
-                        break;
-                    case '7days':
-                        $startDate = $now->copy()->subDays(6)->startOfDay();
-                        $endDate = $now->copy()->endOfDay();
-                        break;
-                    case 'month':
-                        $startDate = $now->copy()->startOfMonth();
-                        $endDate = $now->copy()->endOfDay();
-                        break;
-                    case 'year':
-                    default:
-                        $activeRange = 'year';
-                        $startDate = $now->copy()->startOfYear();
-                        $endDate = $now->copy()->endOfDay();
-                        break;
-                }
-            }
+            $dateFilter = \App\Support\DateRangeFilter::resolve($request, 'today');
+            $activeRange = $dateFilter['range'];
+            $startDate = $dateFilter['startDate'];
+            $endDate = $dateFilter['endDate'];
+            $selectedYear = $dateFilter['selectedYear'];
+            $selectedMonth = $dateFilter['selectedMonth'];
+            $availableYears = $dateFilter['availableYears'];
 
             $startDateStr = $startDate->format('Y-m-d');
             $endDateStr = $endDate->format('Y-m-d');
@@ -207,6 +182,9 @@ Route::name('admin.')->group(function () {
                 'activeRange',
                 'startDateStr',
                 'endDateStr',
+                'selectedYear',
+                'selectedMonth',
+                'availableYears',
                 'incentivePercent',
                 'incentiveEarned'
             ));
@@ -321,6 +299,9 @@ Route::name('admin.')->group(function () {
         Route::delete('/stock-adjustment/{id}', [\App\Http\Controllers\StockAdjustmentController::class, 'destroy'])->name('stock-adjustment.destroy');
         // Stock Overview
         Route::get('/stock', [\App\Http\Controllers\Admin\StockController::class, 'index'])->name('stock');
+        Route::get('/stock/history/{type}/{id}', [\App\Http\Controllers\Admin\StockController::class, 'itemHistory'])
+            ->where('type', 'bulk|product')
+            ->name('stock.item-history');
         Route::post('/stock/bulk/{id}', [\App\Http\Controllers\Admin\StockController::class, 'updateBulk'])->name('stock.update-bulk');
         Route::post('/stock/product/{id}', [\App\Http\Controllers\Admin\StockController::class, 'updateProduct'])->name('stock.update-product');
 
@@ -344,6 +325,7 @@ Route::name('admin.')->group(function () {
         // POS (Point of Sale) Routes
         Route::get('/pos', [\App\Http\Controllers\Admin\PosController::class, 'index'])->name('pos');
         Route::post('/pos/store', [\App\Http\Controllers\Admin\PosController::class, 'store'])->name('pos.store');
+        Route::post('/pos/apply-coupon', [\App\Http\Controllers\Admin\PosController::class, 'applyCoupon'])->name('pos.apply-coupon');
         Route::get('/pos-customers', [\App\Http\Controllers\Admin\PosController::class, 'customers'])->name('pos-customers.index');
         Route::get('/pos-customers/search', [\App\Http\Controllers\Admin\PosController::class, 'searchCustomers'])->name('pos-customers.search');
 
@@ -570,8 +552,11 @@ Route::middleware('auth:store')->group(function () {
             'received_quantity' => 'required|numeric|min:0',
             'missing_quantity' => 'nullable|numeric|min:0',
             'damaged_quantity' => 'nullable|numeric|min:0',
-            'received_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'received_image' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'remark' => 'nullable|string|max:1000',
+        ], [
+            'received_quantity.required' => 'Received quantity is required.',
+            'received_image.required' => 'Item image is required.',
         ]);
 
         $imagePath = null;

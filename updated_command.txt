@@ -4,3 +4,8 @@ php artisan tinker --execute="DB::table('migrations')->insert(['migration' => '2
 php artisan tinker --execute="DB::table('migrations')->insert(['migration' => '2026_12_11_000002_add_is_it_team_to_admins_table', 'batch' => 13]);"
 php artisan tinker --execute="DB::table('migrations')->insert(['migration' => '2026_12_15_000001_create_pos_customers_table', 'batch' => 14]);"
 php artisan migrate
+
+
+
+
+/opt/alt/php84/usr/bin/php artisan migrate --force

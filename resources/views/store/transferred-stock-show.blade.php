@@ -67,10 +67,10 @@
                                     <th class="py-3.5 px-4 w-14">SL</th>
                                     <th class="py-3.5 px-4">Bulk Product</th>
                                     <th class="py-3.5 px-4 text-right">Transferred Qty</th>
-                                    <th class="py-3.5 px-4 text-center">Received Qty</th>
+                                    <th class="py-3.5 px-4 text-center">Received Qty <span class="text-rose-200">*</span></th>
                                     <th class="py-3.5 px-4 text-center">Missing Stock</th>
                                     <th class="py-3.5 px-4 text-center">Damaged Stock</th>
-                                    <th class="py-3.5 px-4 text-center">Item Image</th>
+                                    <th class="py-3.5 px-4 text-center">Item Image <span class="text-rose-200">*</span></th>
                                     <th class="py-3.5 px-4">Remark</th>
                                     <th class="py-3.5 px-4 text-right">Action</th>
                                 </tr>
@@ -98,12 +98,13 @@
                                         @endphp
                                         <td class="py-3.5 px-4 text-right font-semibold text-slate-700 whitespace-nowrap">{{ number_format((float) $item->quantity, 0) }} {{ $unit }}</td>
                                         @if($item->received_quantity === null)
-                                            <form id="accept-form-{{ $item->id }}" method="POST" action="{{ route('store.transferred-stock.item.accept', $item->id) }}" enctype="multipart/form-data" class="hidden">
+                                            <form id="accept-form-{{ $item->id }}" method="POST" action="{{ route('store.transferred-stock.item.accept', $item->id) }}" enctype="multipart/form-data" onsubmit="return validateAcceptForm(event, {{ $item->id }})" class="hidden">
                                                 @csrf
                                             </form>
                                             <td class="py-3.5 px-4 text-center">
                                                 <input
                                                     form="accept-form-{{ $item->id }}"
+                                                    id="received-qty-{{ $item->id }}"
                                                     type="number"
                                                     name="received_quantity"
                                                     value="{{ old('received_quantity') }}"
@@ -111,6 +112,7 @@
                                                     min="0"
                                                     step="0.01"
                                                     required
+                                                    oninput="this.classList.remove('border-rose-500')"
                                                     class="w-24 px-3 py-1.5 text-center text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                                 >
                                             </td>
@@ -139,10 +141,10 @@
                                                 >
                                             </td>
                                             <td class="py-3.5 px-4 text-center">
-                                                <label class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer transition-colors max-w-[130px]">
+                                                <label id="received-image-label-{{ $item->id }}" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer transition-colors max-w-[130px]">
                                                     <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                                     <span class="truncate">Upload</span>
-                                                    <input form="accept-form-{{ $item->id }}" type="file" name="received_image" accept="image/*" class="hidden" onchange="this.previousElementSibling.textContent = this.files[0] ? this.files[0].name : 'Upload'">
+                                                    <input form="accept-form-{{ $item->id }}" id="received-image-{{ $item->id }}" type="file" name="received_image" accept="image/*" class="hidden" onchange="this.previousElementSibling.textContent = this.files[0] ? this.files[0].name : 'Upload'; document.getElementById('received-image-label-{{ $item->id }}').classList.remove('border-rose-500', 'text-rose-600')">
                                                 </label>
                                             </td>
                                             <td class="py-3.5 px-4">
@@ -283,6 +285,33 @@
             modal.classList.remove('flex');
             document.getElementById('imagePreviewImg').src = '';
         }
+        function validateAcceptForm(event, itemId) {
+            const qtyInput = document.getElementById('received-qty-' + itemId);
+            const imgInput = document.getElementById('received-image-' + itemId);
+            const imgLabel = document.getElementById('received-image-label-' + itemId);
+
+            if (!qtyInput || qtyInput.value === '' || parseFloat(qtyInput.value) < 0) {
+                event.preventDefault();
+                if (qtyInput) {
+                    qtyInput.classList.add('border-rose-500');
+                    qtyInput.focus();
+                }
+                alert('Please enter Received Qty before accepting.');
+                return false;
+            }
+
+            if (!imgInput || !imgInput.files || imgInput.files.length === 0) {
+                event.preventDefault();
+                if (imgLabel) {
+                    imgLabel.classList.add('border-rose-500', 'text-rose-600');
+                }
+                alert('Please upload Item Image before accepting.');
+                return false;
+            }
+
+            return true;
+        }
+
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 closeImageModal();

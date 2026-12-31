@@ -100,17 +100,28 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
                         @foreach ([
-        'today' => 'Today',
-        'yesterday' => 'Yesterday',
-        'last_7_days' => 'Last 7 Days',
-        'this_month' => 'This Month',
-        'this_year' => 'This Year',
-    ] as $key => $label)
+                            'today' => 'Today',
+                            'yesterday' => 'Yesterday',
+                            'last_7_days' => 'Last 7 Days',
+                        ] as $key => $label)
                             <a href="{{ route('admin.performance', array_filter(['range' => $key, 'tab' => request('tab', $salesPersonId ? 'staff' : 'store'), 'store_id' => $storeId, 'sales_person_id' => $salesPersonId])) }}"
                                 class="perf-range-link px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors {{ $range === $key ? 'bg-[#0ea5e9] text-white border-[#0ea5e9]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
                                 {{ $label }}
                             </a>
                         @endforeach
+                        @include('admin.partials.year-month-filter', [
+                            'action' => route('admin.performance'),
+                            'activeRange' => $range,
+                            'selectedYear' => $selectedYear ?? null,
+                            'selectedMonth' => $selectedMonth ?? null,
+                            'availableYears' => $availableYears ?? [now()->year],
+                            'tabInputId' => 'perfYearMonthTabInput',
+                            'hiddenInputs' => [
+                                'tab' => request('tab', $salesPersonId ? 'staff' : 'store'),
+                                'store_id' => $storeId,
+                                'sales_person_id' => $salesPersonId,
+                            ],
+                        ])
                     </div>
                 </div>
 
@@ -264,6 +275,8 @@
             const staffFilter = document.getElementById('perfStaffFilter');
             const tabInput = document.getElementById('perfActiveTabInput');
             if (tabInput) tabInput.value = tab;
+            const yearMonthTabInput = document.getElementById('perfYearMonthTabInput');
+            if (yearMonthTabInput) yearMonthTabInput.value = tab;
             document.querySelectorAll('.perf-range-link').forEach((link) => {
                 const url = new URL(link.href, window.location.origin);
                 url.searchParams.set('tab', tab);

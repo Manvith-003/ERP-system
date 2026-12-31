@@ -37,21 +37,14 @@ class SalesPersonController extends Controller
     public function show(\Illuminate\Http\Request $request, $id)
     {
         $salesPerson = SalesPerson::findOrFail($id);
-        $range = $request->get('range', 'this_year');
+        $dateFilter = \App\Support\DateRangeFilter::resolve($request, 'today');
+        $range = $dateFilter['range'];
+        $selectedYear = $dateFilter['selectedYear'];
+        $selectedMonth = $dateFilter['selectedMonth'];
+        $availableYears = $dateFilter['availableYears'];
 
-        $salesQuery = \App\Models\Sale::where('sales_person_id', $salesPerson->id);
-
-        if ($range === 'today') {
-            $salesQuery->whereBetween('sale_date', [now()->startOfDay(), now()->endOfDay()]);
-        } elseif ($range === 'yesterday') {
-            $salesQuery->whereBetween('sale_date', [now()->subDay()->startOfDay(), now()->subDay()->endOfDay()]);
-        } elseif ($range === 'last_7_days') {
-            $salesQuery->whereBetween('sale_date', [now()->subDays(6)->startOfDay(), now()->endOfDay()]);
-        } elseif ($range === 'this_month') {
-            $salesQuery->whereBetween('sale_date', [now()->startOfMonth(), now()->endOfMonth()]);
-        } elseif ($range === 'this_year') {
-            $salesQuery->whereBetween('sale_date', [now()->startOfYear(), now()->endOfYear()]);
-        }
+        $salesQuery = \App\Models\Sale::where('sales_person_id', $salesPerson->id)
+            ->whereBetween('sale_date', [$dateFilter['startDate'], $dateFilter['endDate']]);
 
         $totalSales = (float) (clone $salesQuery)->sum('grand_total');
         $totalOrders = (int) (clone $salesQuery)->count();
@@ -91,7 +84,7 @@ class SalesPersonController extends Controller
             return $row;
         })->sortByDesc('estimated_profit')->first();
 
-        return view('admin.sales-persons.show', compact('salesPerson', 'range', 'totalSales', 'totalOrders', 'recentSales', 'incentivePercent', 'incentiveAmount', 'highestSoldProduct', 'highestProfitedProduct'));
+        return view('admin.sales-persons.show', compact('salesPerson', 'range', 'selectedYear', 'selectedMonth', 'availableYears', 'totalSales', 'totalOrders', 'recentSales', 'incentivePercent', 'incentiveAmount', 'highestSoldProduct', 'highestProfitedProduct'));
     }
 
     public function store(Request $request)

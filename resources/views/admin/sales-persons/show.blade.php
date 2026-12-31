@@ -52,14 +52,19 @@
                         'today' => 'Today',
                         'yesterday' => 'Yesterday',
                         'last_7_days' => 'Last 7 Days',
-                        'this_month' => 'This Month',
-                        'this_year' => 'This Year',
                     ] as $key => $label)
                         <a href="{{ route('admin.sales-persons.show', ['id' => $salesPerson->id, 'range' => $key]) }}"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors {{ ($range ?? 'this_year') === $key ? 'bg-[#0ea5e9] text-white border-[#0ea5e9]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors {{ ($range ?? 'today') === $key ? 'bg-[#0ea5e9] text-white border-[#0ea5e9]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
                             {{ $label }}
                         </a>
                     @endforeach
+                    @include('admin.partials.year-month-filter', [
+                        'action' => route('admin.sales-persons.show', $salesPerson->id),
+                        'activeRange' => $range ?? 'today',
+                        'selectedYear' => $selectedYear ?? null,
+                        'selectedMonth' => $selectedMonth ?? null,
+                        'availableYears' => $availableYears ?? [now()->year],
+                    ])
                 </div>
 
                 <!-- Summary Cards -->

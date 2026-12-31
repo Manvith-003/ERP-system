@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
+use App\Support\DateRangeFilter;
 use Illuminate\Http\Request;
 
 class SaleController extends Controller
@@ -53,7 +54,12 @@ class SaleController extends Controller
         } elseif (!$isAdmin && $user) {
             $saleIdsQuery->where('created_by', $user->id);
         }
-        $range = $request->get('range', 'this_year');
+        $dateFilter = DateRangeFilter::resolve($request, 'today');
+        $range = $dateFilter['range'];
+        $selectedYear = $dateFilter['selectedYear'];
+        $selectedMonth = $dateFilter['selectedMonth'];
+        $availableYears = $dateFilter['availableYears'];
+
         if ($request->filled('start_date')) {
             $saleIdsQuery->whereDate('sale_date', '>=', $request->start_date);
         }
@@ -61,17 +67,7 @@ class SaleController extends Controller
             $saleIdsQuery->whereDate('sale_date', '<=', $request->end_date);
         }
         if (!$request->filled('start_date') && !$request->filled('end_date')) {
-            if ($range === 'today') {
-                $saleIdsQuery->whereBetween('sale_date', [now()->startOfDay(), now()->endOfDay()]);
-            } elseif ($range === 'yesterday') {
-                $saleIdsQuery->whereBetween('sale_date', [now()->subDay()->startOfDay(), now()->subDay()->endOfDay()]);
-            } elseif ($range === 'last_7_days') {
-                $saleIdsQuery->whereBetween('sale_date', [now()->subDays(6)->startOfDay(), now()->endOfDay()]);
-            } elseif ($range === 'this_month') {
-                $saleIdsQuery->whereBetween('sale_date', [now()->startOfMonth(), now()->endOfMonth()]);
-            } elseif ($range === 'this_year') {
-                $saleIdsQuery->whereBetween('sale_date', [now()->startOfYear(), now()->endOfYear()]);
-            }
+            $saleIdsQuery->whereBetween('sale_date', [$dateFilter['startDate'], $dateFilter['endDate']]);
         }
         $filteredSaleIds = $saleIdsQuery->pluck('id');
 
@@ -105,7 +101,7 @@ class SaleController extends Controller
             return $row;
         })->sortByDesc('estimated_profit')->take(4)->values();
 
-        return view('admin.sales.index', compact('sales', 'isAdmin', 'range', 'bestSelling', 'slowMoving', 'nonSelling', 'mostProfitable'));
+        return view('admin.sales.index', compact('sales', 'isAdmin', 'range', 'selectedYear', 'selectedMonth', 'availableYears', 'bestSelling', 'slowMoving', 'nonSelling', 'mostProfitable'));
     }
 
     public function updatePayment(Request $request, $id)

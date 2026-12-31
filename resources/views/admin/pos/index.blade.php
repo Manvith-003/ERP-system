@@ -366,26 +366,44 @@
                             </div>
                         </div>
 
-                        @if (isset($coupons) && $coupons->count() > 0)
-                            <!-- Coupons Tag Selector -->
-                            <div class="order-4 lg:order-none flex flex-wrap items-center gap-2" id="posCouponTagsContainer">
+                        <!-- Coupons Code Input & Quick Tag Selector -->
+                        <div class="order-4 lg:order-none flex flex-wrap items-center gap-2" id="posCouponTagsContainer">
+                            <div class="flex items-center">
+                                <input type="text" id="posCouponCodeInput" placeholder="Enter coupon code..."
+                                    oninput="this.value = this.value.toUpperCase()"
+                                    onkeydown="if (event.key === 'Enter') { event.preventDefault(); applyPosCouponCode(); }"
+                                    class="h-8 px-2.5 text-[11px] rounded-l-lg border border-slate-200 bg-white text-slate-800 font-mono uppercase focus:outline-none focus:border-blue-500 w-36 sm:w-44">
+                                <button type="button" onclick="applyPosCouponCode()"
+                                    class="h-8 px-3 rounded-r-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[11px] font-bold cursor-pointer transition-colors">
+                                    Apply
+                                </button>
+                            </div>
+                            @if (isset($coupons) && $coupons->count() > 0)
                                 @foreach ($coupons as $coupon)
+                                    @php
+                                        $cType = $coupon->discount_type ?? 'percentage';
+                                        $cVal = $cType === 'flat' ? ($coupon->discount_amount ?? 0) : $coupon->discount_percentage;
+                                        $cBadge = $cType === 'flat'
+                                            ? 'Rs ' . rtrim(rtrim(number_format($cVal, 2), '0'), '.')
+                                            : rtrim(rtrim(number_format($cVal, 2), '0'), '.') . '%';
+                                    @endphp
                                     <button type="button" onclick="togglePosCoupon({{ $coupon->id }})"
                                         id="posCouponTag-{{ $coupon->id }}" data-id="{{ $coupon->id }}"
-                                        data-name="{{ $coupon->name }}"
-                                        data-discount="{{ $coupon->discount_percentage }}"
+                                        data-name="{{ $coupon->code ?: $coupon->name }}"
+                                        data-type="{{ $cType }}"
+                                        data-discount="{{ $cVal }}"
                                         data-min="{{ $coupon->min_purchase }}"
                                         data-max="{{ $coupon->max_purchase ?? '' }}"
                                         class="pos-coupon-tag px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50 text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs">
-                                        <span>{{ $coupon->name }}</span>
+                                        <span>{{ $coupon->code ?: $coupon->name }}</span>
                                         <span
-                                            class="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">{{ rtrim(rtrim(number_format($coupon->discount_percentage, 2), '0'), '.') }}%</span>
+                                            class="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">{{ $cBadge }}</span>
                                     </button>
                                 @endforeach
-                                <span id="posCouponFeedback"
-                                    class="text-[11px] font-medium text-rose-600 hidden"></span>
-                            </div>
-                        @endif
+                            @endif
+                            <span id="posCouponFeedback"
+                                class="text-[11px] font-medium text-rose-600 hidden"></span>
+                        </div>
 
                         <!-- Calculations & Checkout Controls Container -->
                         <div class="order-4 lg:order-none bg-white rounded-xl border border-slate-200/90 shadow-2xs p-2.5 sm:p-4 space-y-2.5 sm:space-y-4">
@@ -949,6 +967,9 @@
             document.getElementById('posOrderTax').value = '0';
             document.getElementById('posDiscountPercent').value = '0';
             selectedCouponId = null;
+            selectedCouponData = null;
+            const codeInput = document.getElementById('posCouponCodeInput');
+            if (codeInput) codeInput.value = '';
             updateCouponTagStyles();
             const couponFeedback = document.getElementById('posCouponFeedback');
             if (couponFeedback) couponFeedback.classList.add('hidden');
@@ -1029,6 +1050,52 @@
         }
 
         let selectedCouponId = null;
+        let selectedCouponData = null;
+
+        function clearPosCoupon() {
+            selectedCouponId = null;
+            selectedCouponData = null;
+            document.getElementById('posDiscountPercent').value = '0';
+            const codeInput = document.getElementById('posCouponCodeInput');
+            if (codeInput) codeInput.value = '';
+            showCouponFeedback('');
+            updateCouponTagStyles();
+            calculateCartTotals();
+        }
+
+        async function applyPosCouponCode() {
+            const input = document.getElementById('posCouponCodeInput');
+            const code = input ? input.value.trim().toUpperCase() : '';
+            if (!code) {
+                showCouponFeedback('Please enter a coupon code.');
+                return;
+            }
+            const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            try {
+                const res = await fetch("{{ route('admin.pos.apply-coupon') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ code, subtotal })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.valid) {
+                    showCouponFeedback(data.message || 'Invalid coupon code.');
+                    return;
+                }
+                selectedCouponId = data.coupon.id;
+                selectedCouponData = data.coupon;
+                document.getElementById('posDiscountPercent').value = data.coupon.type === 'percentage' ? data.coupon.discount : '0';
+                showCouponFeedback('');
+                updateCouponTagStyles();
+                calculateCartTotals();
+            } catch (e) {
+                showCouponFeedback('Unable to validate coupon code.');
+            }
+        }
 
         function updateCouponTagStyles() {
             document.querySelectorAll('.pos-coupon-tag').forEach(btn => {
@@ -1062,11 +1129,7 @@
             if (!btn) return;
 
             if (selectedCouponId === couponId) {
-                selectedCouponId = null;
-                document.getElementById('posDiscountPercent').value = '0';
-                showCouponFeedback('');
-                updateCouponTagStyles();
-                calculateCartTotals();
+                clearPosCoupon();
                 return;
             }
 
@@ -1074,6 +1137,7 @@
             const minPurchase = parseFloat(btn.getAttribute('data-min')) || 0;
             const maxAttr = btn.getAttribute('data-max');
             const maxPurchase = maxAttr !== '' && maxAttr !== null ? parseFloat(maxAttr) : null;
+            const discountType = btn.getAttribute('data-type') || 'percentage';
             const discount = parseFloat(btn.getAttribute('data-discount')) || 0;
 
             if (subtotal < minPurchase) {
@@ -1088,7 +1152,17 @@
             }
 
             selectedCouponId = couponId;
-            document.getElementById('posDiscountPercent').value = discount;
+            selectedCouponData = {
+                id: couponId,
+                name: btn.getAttribute('data-name'),
+                type: discountType,
+                discount: discount,
+                min: minPurchase,
+                max: maxPurchase
+            };
+            const codeInput = document.getElementById('posCouponCodeInput');
+            if (codeInput) codeInput.value = '';
+            document.getElementById('posDiscountPercent').value = discountType === 'percentage' ? discount : '0';
             showCouponFeedback('');
             updateCouponTagStyles();
             calculateCartTotals();
@@ -1096,23 +1170,26 @@
 
         function calculateCartTotals() {
             let subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            let couponFlatDiscount = 0;
 
-            if (selectedCouponId) {
-                const activeBtn = document.getElementById('posCouponTag-' + selectedCouponId);
-                if (activeBtn) {
-                    const minPurchase = parseFloat(activeBtn.getAttribute('data-min')) || 0;
-                    const maxAttr = activeBtn.getAttribute('data-max');
-                    const maxPurchase = maxAttr !== '' && maxAttr !== null ? parseFloat(maxAttr) : null;
-                    if (subtotal < minPurchase || (maxPurchase !== null && subtotal > maxPurchase)) {
-                        selectedCouponId = null;
-                        document.getElementById('posDiscountPercent').value = '0';
-                        updateCouponTagStyles();
-                        showCouponFeedback(subtotal < minPurchase ?
-                            'Coupon removed: subtotal below minimum Rs ' + minPurchase.toFixed(2) :
-                            'Coupon removed: subtotal above maximum Rs ' + maxPurchase.toFixed(2));
-                    } else {
-                        showCouponFeedback('');
+            if (selectedCouponId && selectedCouponData) {
+                const minPurchase = parseFloat(selectedCouponData.min) || 0;
+                const maxPurchase = selectedCouponData.max !== '' && selectedCouponData.max !== null && selectedCouponData.max !== undefined
+                    ? parseFloat(selectedCouponData.max)
+                    : null;
+                if (subtotal < minPurchase || (maxPurchase !== null && subtotal > maxPurchase)) {
+                    selectedCouponId = null;
+                    selectedCouponData = null;
+                    document.getElementById('posDiscountPercent').value = '0';
+                    updateCouponTagStyles();
+                    showCouponFeedback(subtotal < minPurchase ?
+                        'Coupon removed: subtotal below minimum Rs ' + minPurchase.toFixed(2) :
+                        'Coupon removed: subtotal above maximum Rs ' + maxPurchase.toFixed(2));
+                } else {
+                    if ((selectedCouponData.type || 'percentage') === 'flat') {
+                        couponFlatDiscount = Math.min(subtotal, parseFloat(selectedCouponData.discount) || 0);
                     }
+                    showCouponFeedback('');
                 }
             } else {
                 showCouponFeedback('');
@@ -1123,7 +1200,7 @@
             const shippingCost = parseFloat(document.getElementById('posShippingCost').value) || 0;
 
             const taxAmount = (subtotal * taxPercent) / 100;
-            let discountAmount = (subtotal * discountPercent) / 100 + (window.atomizerDiscountTotal || 0);
+            let discountAmount = (subtotal * discountPercent) / 100 + couponFlatDiscount + (window.atomizerDiscountTotal || 0);
 
             const offerSelect = document.getElementById('posOfferSelect');
             if (offerSelect && offerSelect.value) {
@@ -1183,13 +1260,14 @@
                 maximumFractionDigits: 2
             });
             if (summaryOffer) {
-                if (selectedCouponId) {
-                    const activeBtn = document.getElementById('posCouponTag-' + selectedCouponId);
-                    const cName = activeBtn ? activeBtn.getAttribute('data-name') : '';
-                    const cDisc = activeBtn ? activeBtn.getAttribute('data-discount') : '';
+                if (selectedCouponId && selectedCouponData) {
+                    const cName = selectedCouponData.name || '';
+                    const cType = selectedCouponData.type || 'percentage';
+                    const cDisc = selectedCouponData.discount || 0;
+                    const cLabel = cType === 'flat' ? ('Rs ' + parseFloat(cDisc) + ' OFF') : (parseFloat(cDisc) + '% OFF');
                     summaryOffer.innerHTML =
                         '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 border border-blue-200 text-blue-700 font-semibold">Coupon: ' +
-                        cName + ' (' + parseFloat(cDisc) + '% OFF)</span>';
+                        cName + ' (' + cLabel + ') <button type="button" onclick="clearPosCoupon()" class="ml-1 text-blue-500 hover:text-rose-600 cursor-pointer font-bold">×</button></span>';
                 } else {
                     summaryOffer.innerHTML = '<span class="text-slate-400">No coupon selected</span>';
                 }

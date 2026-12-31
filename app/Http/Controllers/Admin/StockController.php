@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BulkProduct;
 use App\Models\Product;
 use App\Models\StockHistory;
+use App\Models\StockTransfer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -48,9 +49,129 @@ class StockController extends Controller
         }
         $bulkProducts = $bulkQuery->get();
 
-        $histories = StockHistory::latest()->paginate(20, ['*'], 'histories_page')->withQueryString();
+        $movement = $request->get('movement', 'all');
+        $histories = StockHistory::query()
+            ->excludePosSales()
+            ->when($search, function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('item_name', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%");
+                });
+            })
+            ->movementType($movement)
+            ->latest()
+            ->paginate(20, ['*'], 'histories_page')
+            ->withQueryString();
 
-        return view('admin.stock.index', compact('products', 'inventoryProducts', 'bulkProducts', 'histories', 'search'));
+        $transferStores = $this->resolveTransferStores($histories->getCollection());
+
+        return view('admin.stock.index', compact('products', 'inventoryProducts', 'bulkProducts', 'histories', 'search', 'movement', 'transferStores'));
+    }
+
+    /**
+     * Map transfer invoice numbers in history notes to destination store names.
+     */
+    private function resolveTransferStores($collection): array
+    {
+        $invoices = [];
+        foreach ($collection as $h) {
+            if ($h->movement_type === 'transfer' && preg_match('/\(([^)]+)\)/', (string) $h->notes, $m)) {
+                $invoices[] = $m[1];
+            }
+        }
+        $invoices = array_values(array_unique($invoices));
+        if (empty($invoices)) {
+            return [];
+        }
+
+        return StockTransfer::with('store:id,name')
+            ->whereIn('invoice_number', $invoices)
+            ->get()
+            ->mapWithKeys(fn ($t) => [$t->invoice_number => $t->store?->name])
+            ->filter()
+            ->all();
+    }
+
+    /**
+     * Return per-item stock history and movement summary as JSON.
+     */
+    public function itemHistory(Request $request, string $type, int $id)
+    {
+        if ($type === 'bulk') {
+            $model = BulkProduct::with('unit')->findOrFail($id);
+            $unitLabel = $model->unit?->short_name ?? 'ml';
+            $item = [
+                'id' => $model->id,
+                'type' => 'bulk',
+                'name' => $model->name,
+                'sku' => $model->sku,
+                'current_stock' => (float) $model->remaining_ml,
+                'unit' => $unitLabel,
+            ];
+        } else {
+            $model = Product::with('unit')->findOrFail($id);
+            $unitLabel = $model->unit?->short_name ?? 'units';
+            $item = [
+                'id' => $model->id,
+                'type' => 'product',
+                'name' => $model->name,
+                'sku' => $model->item_code,
+                'current_stock' => (int) ($model->opening_stock ?? 0),
+                'unit' => $unitLabel,
+            ];
+        }
+
+        $baseQuery = StockHistory::where('type', $type)
+            ->where('reference_id', $id)
+            ->excludePosSales();
+
+        $summary = [
+            'added' => (float) (clone $baseQuery)->movementType('added')->sum('quantity'),
+            'subtracted' => (float) (clone $baseQuery)->movementType('subtracted')->sum('quantity'),
+            'transfer' => (float) (clone $baseQuery)->movementType('transfer')->sum('quantity'),
+            'total_events' => (int) (clone $baseQuery)->count(),
+        ];
+
+        $movement = $request->get('movement', 'all');
+        $histories = (clone $baseQuery)
+            ->movementType($movement)
+            ->latest()
+            ->paginate(15);
+
+        $transferStores = $this->resolveTransferStores($histories->getCollection());
+
+        $rows = $histories->getCollection()->map(function (StockHistory $h) use ($transferStores) {
+            $storeName = null;
+            if ($h->movement_type === 'transfer' && preg_match('/\(([^)]+)\)/', (string) $h->notes, $m)) {
+                $storeName = $transferStores[$m[1]] ?? null;
+            }
+
+            return [
+                'id' => $h->id,
+                'date' => $h->created_at?->format('d M Y, h:i A'),
+                'action' => $h->action,
+                'movement_type' => $h->movement_type,
+                'movement_label' => $h->movement_label,
+                'variant_name' => $h->variant_name,
+                'quantity' => (float) $h->quantity,
+                'unit' => $h->unit,
+                'before_stock' => (float) $h->before_stock,
+                'after_stock' => (float) $h->after_stock,
+                'notes' => $h->notes,
+                'transfer_store' => $storeName,
+            ];
+        })->values();
+
+        return response()->json([
+            'item' => $item,
+            'summary' => $summary,
+            'histories' => $rows,
+            'pagination' => [
+                'current_page' => $histories->currentPage(),
+                'last_page' => $histories->lastPage(),
+                'total' => $histories->total(),
+            ],
+        ]);
     }
 
     public function updateBulk(Request $request, $id)
