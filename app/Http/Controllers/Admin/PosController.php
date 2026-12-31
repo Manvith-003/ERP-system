@@ -587,9 +587,16 @@ class PosController extends Controller
     public function customers(Request $request)
     {
         $search = trim($request->input('search', ''));
-        $query = \App\Models\PosCustomer::latest();
-        if (auth('store')->check()) {
-            $query->where('store_id', auth('store')->id());
+        $scope = $request->input('scope', 'mine') === 'all' ? 'all' : 'mine';
+        $isStore = auth('store')->check();
+
+        $query = \App\Models\PosCustomer::with('store')->latest();
+        if ($scope !== 'all') {
+            if ($isStore) {
+                $query->where('store_id', auth('store')->id());
+            } else {
+                $query->whereNull('store_id');
+            }
         }
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -599,7 +606,66 @@ class PosController extends Controller
         }
         $customers = $query->paginate(15)->withQueryString();
 
-        return view('admin.pos.customers', compact('customers', 'search'));
+        $customerNames = $customers->pluck('name')->filter()->unique()->values()->all();
+        $salesByKey = collect();
+        $salesByName = collect();
+        if (!empty($customerNames)) {
+            $salesQuery = \App\Models\Sale::with(['items', 'salesPerson', 'creator'])
+                ->whereIn('customer_name', $customerNames)
+                ->latest('sale_date');
+            if ($scope !== 'all') {
+                if ($isStore) {
+                    $salesQuery->where('store_id', auth('store')->id());
+                } else {
+                    $salesQuery->whereNull('store_id');
+                }
+            }
+            $allSales = $salesQuery->get();
+            $salesByKey = $allSales->groupBy(function ($sale) {
+                return strtolower(trim((string) $sale->customer_name)) . '|' . ($sale->store_id ?? '');
+            });
+            $salesByName = $allSales->groupBy(function ($sale) {
+                return strtolower(trim((string) $sale->customer_name));
+            });
+        }
+
+        $customers->getCollection()->transform(function ($customer) use ($salesByKey, $salesByName, $scope, $isStore) {
+            $key = strtolower(trim((string) $customer->name)) . '|' . ($customer->store_id ?? '');
+            $purchases = $salesByKey->get($key);
+            if (!$purchases && ($scope === 'all' || !$isStore)) {
+                $purchases = $salesByName->get(strtolower(trim((string) $customer->name)));
+            }
+            $customer->purchases_list = ($purchases ?? collect())->values();
+            $customer->purchases_count = $customer->purchases_list->count();
+            $customer->total_spent = (float) $customer->purchases_list->sum('grand_total');
+            return $customer;
+        });
+
+        return view('admin.pos.customers', compact('customers', 'search', 'scope'));
+    }
+
+    public function searchCustomers(Request $request)
+    {
+        $q = trim((string) $request->input('q', ''));
+        if ($q === '') {
+            return response()->json([]);
+        }
+
+        $query = \App\Models\PosCustomer::query()
+            ->where(function ($sub) use ($q) {
+                $sub->where('name', 'like', "%{$q}%")
+                    ->orWhere('mobile', 'like', "%{$q}%");
+            });
+
+        if (auth('store')->check()) {
+            $query->where('store_id', auth('store')->id());
+        }
+
+        $customers = $query->orderBy('name')
+            ->limit(15)
+            ->get(['id', 'name', 'mobile']);
+
+        return response()->json($customers);
     }
 
     private function deductBulkStock(int $bulkId, float $mlToDeduct, string $productName, string $label): void

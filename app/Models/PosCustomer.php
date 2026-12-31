@@ -11,4 +11,9 @@ class PosCustomer extends Model
         'mobile',
         'store_id',
     ];
+
+    public function store()
+    {
+        return $this->belongsTo(Store::class, 'store_id');
+    }
 }
