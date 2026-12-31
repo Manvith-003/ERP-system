@@ -842,7 +842,7 @@
                     topBulkRecipe.style.display = 'none';
                     topBulkRecipe.querySelectorAll('input, select').forEach(el => el.disabled = true);
                 }
-                if (topBulkItems) topBulkItems.classList.add('hidden');
+                if (topBulkItems) topBulkItems.classList.remove('hidden');
                 if (topItemCode) topItemCode.classList.remove('hidden');
             } else if (type === 'variant') {
                 variantSec.classList.remove('hidden');

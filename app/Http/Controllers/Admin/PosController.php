@@ -74,10 +74,24 @@ class PosController extends Controller
                             $possible[] = (int) floor($essenceAvail / (float) $p->essence_ml_per_unit);
                         }
                         $stock = !empty($possible) ? min($possible) : 0;
-                    } elseif ($p->product_type === 'atomizer' && $p->bulk_product_id) {
-                        $perUnit = (float) $p->ml_per_unit > 0 ? (float) $p->ml_per_unit : 1;
-                        $avail = (float) ($bulkRemainingMap[$p->bulk_product_id] ?? 0);
-                        $stock = (int) floor($avail / $perUnit);
+                    } elseif ($p->product_type === 'atomizer' && ($p->bulk_product_id || (!empty($p->bulk_items) && is_array($p->bulk_items)))) {
+                        $possible = [];
+                        if ($p->bulk_product_id) {
+                            $perUnit = (float) $p->ml_per_unit > 0 ? (float) $p->ml_per_unit : 1;
+                            $avail = (float) ($bulkRemainingMap[$p->bulk_product_id] ?? 0);
+                            $possible[] = (int) floor($avail / $perUnit);
+                        }
+                        if (!empty($p->bulk_items) && is_array($p->bulk_items)) {
+                            foreach ($p->bulk_items as $bKey => $bItem) {
+                                $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (!empty($bItem['selected']) ? (int) $bKey : 0);
+                                $bQty = isset($bItem['qty']) ? (float) $bItem['qty'] : 0;
+                                if ($bpId > 0 && $bQty > 0) {
+                                    $itemAvail = (float) ($bulkRemainingMap[$bpId] ?? 0);
+                                    $possible[] = (int) floor($itemAvail / $bQty);
+                                }
+                            }
+                        }
+                        $stock = !empty($possible) ? min($possible) : (int) ($p->opening_stock ?? 0);
                     } else {
                         $stock = (int) ($p->opening_stock ?? 0);
                     }
@@ -91,6 +105,7 @@ class PosController extends Controller
                     'category_name' => $p->category ? $p->category->name : 'General',
                     'sales_price' => (float) ($p->sales_price ?? 0),
                     'discount' => (float) ($p->discount ?? 0),
+                    'ml_per_unit' => (float) ($p->ml_per_unit ?? 0),
                     'stock' => $stock,
                     'product_type' => $p->product_type ?? 'single',
                     'variants' => $variants,
@@ -305,6 +320,10 @@ class PosController extends Controller
                 $product = Product::findOrFail($item['product_id']);
                 $vIdx = isset($item['variant_index']) ? (int) $item['variant_index'] : null;
 
+                if ($request->boolean('is_gift_hamper') && !$this->isGiftHamperEligible($product, $vIdx)) {
+                    throw new \Exception("Only 100ml products and Atomizers can be selected for a Gift Hamper.");
+                }
+
                 if ($vIdx !== null && $product->product_type === 'variant' && is_array($product->variants) && isset($product->variants[$vIdx])) {
                     $variants = $product->variants;
                     $v = $variants[$vIdx];
@@ -406,21 +425,46 @@ class PosController extends Controller
                                 throw new \Exception("Insufficient Essence bulk stock for {$product->name}. Available: {$avail} ml, Required: {$essenceReq} ml.");
                             }
                         }
-                    } elseif ($product->product_type === 'atomizer' && $product->bulk_product_id) {
-                        $perUnit = (float) $product->ml_per_unit > 0 ? (float) $product->ml_per_unit : 1;
-                        $reqMl = $perUnit * $qty;
-                        if (auth('store')->check()) {
-                            $stStock = \App\Models\StoreStock::lockForUpdate()
-                                ->where('store_id', auth('store')->id())
-                                ->where('bulk_product_id', $product->bulk_product_id)
-                                ->first();
-                            $avail = $stStock ? (float) $stStock->quantity : 0;
-                        } else {
-                            $atomBulk = BulkProduct::lockForUpdate()->find($product->bulk_product_id);
-                            $avail = $atomBulk ? (float) $atomBulk->remaining_ml : 0;
+                    } elseif ($product->product_type === 'atomizer' && ($product->bulk_product_id || (!empty($product->bulk_items) && is_array($product->bulk_items)))) {
+                        if ($product->bulk_product_id) {
+                            $perUnit = (float) $product->ml_per_unit > 0 ? (float) $product->ml_per_unit : 1;
+                            $reqMl = $perUnit * $qty;
+                            if (auth('store')->check()) {
+                                $stStock = \App\Models\StoreStock::lockForUpdate()
+                                    ->where('store_id', auth('store')->id())
+                                    ->where('bulk_product_id', $product->bulk_product_id)
+                                    ->first();
+                                $avail = $stStock ? (float) $stStock->quantity : 0;
+                            } else {
+                                $atomBulk = BulkProduct::lockForUpdate()->find($product->bulk_product_id);
+                                $avail = $atomBulk ? (float) $atomBulk->remaining_ml : 0;
+                            }
+                            if ($avail < $reqMl) {
+                                throw new \Exception("Insufficient Atomizer bulk stock for {$product->name}. Available: {$avail} ml, Required: {$reqMl} ml.");
+                            }
                         }
-                        if ($avail < $reqMl) {
-                            throw new \Exception("Insufficient Atomizer bulk stock for {$product->name}. Available: {$avail} ml, Required: {$reqMl} ml.");
+                        if (!empty($product->bulk_items) && is_array($product->bulk_items)) {
+                            foreach ($product->bulk_items as $bKey => $bItem) {
+                                $bpId = !empty($bItem['bulk_product_id']) ? (int) $bItem['bulk_product_id'] : (!empty($bItem['selected']) ? (int) $bKey : 0);
+                                $bQty = isset($bItem['qty']) ? (float) $bItem['qty'] : 0;
+                                if ($bpId > 0 && $bQty > 0) {
+                                    $reqItemQty = $bQty * $qty;
+                                    if (auth('store')->check()) {
+                                        $stStock = \App\Models\StoreStock::lockForUpdate()
+                                            ->where('store_id', auth('store')->id())
+                                            ->where('bulk_product_id', $bpId)
+                                            ->first();
+                                        $avail = $stStock ? (float) $stStock->quantity : 0;
+                                    } else {
+                                        $itemBulk = BulkProduct::lockForUpdate()->find($bpId);
+                                        $avail = $itemBulk ? (float) $itemBulk->remaining_ml : 0;
+                                    }
+                                    if ($avail < $reqItemQty) {
+                                        $itemName = BulkProduct::find($bpId)?->name ?? "Bulk #{$bpId}";
+                                        throw new \Exception("Insufficient bulk item stock ({$itemName}) for {$product->name}. Available: {$avail}, Required: {$reqItemQty}.");
+                                    }
+                                }
+                            }
                         }
                     } elseif (($product->opening_stock ?? 0) < $qty) {
                         throw new \Exception("Insufficient stock for {$product->name}. Available: {$product->opening_stock}");
@@ -729,6 +773,25 @@ class PosController extends Controller
             ->get(['id', 'name', 'mobile']);
 
         return response()->json($customers);
+    }
+
+    private function isGiftHamperEligible(Product $product, ?int $variantIndex = null): bool
+    {
+        if ($product->product_type === 'atomizer') {
+            return true;
+        }
+
+        if ($product->product_type === 'variant' && is_array($product->variants)) {
+            if ($variantIndex !== null && isset($product->variants[$variantIndex])) {
+                $v = $product->variants[$variantIndex];
+                return (float) ($v['ml_per_unit'] ?? 0) === 100.0
+                    || (bool) preg_match('/\b100\s*ml\b/i', (string) ($v['size_name'] ?? ''));
+            }
+            return false;
+        }
+
+        return (float) ($product->ml_per_unit ?? 0) === 100.0
+            || (bool) preg_match('/\b100\s*ml\b/i', (string) $product->name);
     }
 
     private function deductBulkStock(int $bulkId, float $mlToDeduct, string $productName, string $label): void

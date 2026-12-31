@@ -287,7 +287,7 @@
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                                 <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                                    <input type="checkbox" id="posGiftHamperCheckbox" onchange="renderPosCart()" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                    <input type="checkbox" id="posGiftHamperCheckbox" onchange="onGiftHamperToggle(this)" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                                     <span class="text-xs font-semibold text-slate-700">Gift Hamper</span>
                                 </label>
                                 <div class="flex items-center gap-2">
@@ -506,6 +506,17 @@
                                         d="M4 6h16M4 12h16M4 18h16" />
                                 </svg>
                                 <span class="text-[9px] sm:text-[10px] font-bold">All</span>
+                            </button>
+
+                            <!-- Atomizer Tab -->
+                            <button type="button" onclick="filterByCategory('atomizer', this)"
+                                class="pos-category-tab flex flex-col items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer shrink-0">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5 sm:mb-1 text-slate-600" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                        d="M9 3h6m-5 0v3h4V3m-5 3l-2 3v10a2 2 0 002 2h6a2 2 0 002-2V9l-2-3" />
+                                </svg>
+                                <span class="text-[9px] sm:text-[10px] font-bold">Atomizer</span>
                             </button>
 
                             @foreach ($categories as $cat)
@@ -874,14 +885,51 @@
         setInterval(updateLiveClock, 1000);
         updateLiveClock();
 
+        function isVariant100Ml(v) {
+            if (!v) return false;
+            return parseFloat(v.ml_per_unit || 0) === 100 || /\b100\s*ml\b/i.test(v.size_name || '');
+        }
+
+        function isProductGiftHamperEligible(p, variantIndex = null) {
+            if (!p) return false;
+            if (p.product_type === 'atomizer') return true;
+            if (p.product_type === 'variant') {
+                if (!Array.isArray(p.variants)) return false;
+                if (variantIndex !== null && variantIndex !== undefined) {
+                    return isVariant100Ml(p.variants[variantIndex]);
+                }
+                return p.variants.some(isVariant100Ml);
+            }
+            return parseFloat(p.ml_per_unit || 0) === 100 || /\b100\s*ml\b/i.test(p.name || '');
+        }
+
+        function onGiftHamperToggle(checkbox) {
+            if (checkbox && checkbox.checked) {
+                const hasDisallowed = cartItems.some(ci => {
+                    if (ci.is_custom) return true;
+                    const p = catalogProducts.find(item => item.id == ci.id);
+                    return !isProductGiftHamperEligible(p, ci.variantIndex);
+                });
+                if (hasDisallowed) {
+                    alert('Please remove non-100ml items from the cart before enabling Gift Hamper.');
+                    checkbox.checked = false;
+                    return;
+                }
+            }
+            applyPosCatalogFilters();
+            renderPosCart();
+        }
+
         function openPosVariantModal(productId) {
             const p = catalogProducts.find(item => item.id === productId);
             if (!p || !Array.isArray(p.variants) || p.variants.length === 0) return;
+            const isGiftHamper = document.getElementById('posGiftHamperCheckbox')?.checked || false;
             const modal = document.getElementById('posVariantModal');
-            document.getElementById('posVariantModalTitle').textContent = p.name + ' — Select Size';
+            document.getElementById('posVariantModalTitle').textContent = p.name + ' — Select Size' + (isGiftHamper ? ' (100ml Only)' : '');
             const list = document.getElementById('posVariantModalList');
             list.innerHTML = '';
             p.variants.forEach((v, idx) => {
+                if (isGiftHamper && !isVariant100Ml(v)) return;
                 const vUnits = parseInt(v.total_units ?? v.opening_stock ?? 0);
                 const vPrice = parseFloat(v.sales_price ?? p.sales_price);
                 const btn = document.createElement('button');
@@ -913,6 +961,14 @@
         }
 
         function addProductToCart(id, name, price, stock, sku, variantIndex = null) {
+            const isGiftHamper = document.getElementById('posGiftHamperCheckbox')?.checked || false;
+            if (isGiftHamper) {
+                const prod = catalogProducts.find(item => item.id == id);
+                if (!isProductGiftHamperEligible(prod, variantIndex)) {
+                    alert('Only 100ml products and Atomizers can be added to a Gift Hamper.');
+                    return;
+                }
+            }
             const cartKey = variantIndex !== null ? `${id}-${variantIndex}` : `${id}`;
             const existingItem = cartItems.find(item => item.cartKey === cartKey);
             if (existingItem) {
@@ -1351,19 +1407,31 @@
             }
         }
 
-        function filterPosCatalog(query) {
-            const lowerQuery = query.toLowerCase().trim();
+        let activePosCategory = 'all';
+
+        function applyPosCatalogFilters() {
+            const lowerQuery = (document.getElementById('posSearchInput')?.value || '').toLowerCase().trim();
+            const isGiftHamper = document.getElementById('posGiftHamperCheckbox')?.checked || false;
             const items = document.querySelectorAll('.pos-product-item');
 
             items.forEach(item => {
                 const name = (item.getAttribute('data-name') || '').toLowerCase();
                 const sku = (item.getAttribute('data-sku') || '').toLowerCase();
-                if (!lowerQuery || name.includes(lowerQuery) || sku.includes(lowerQuery)) {
-                    item.style.display = '';
-                } else {
-                    item.style.display = 'none';
-                }
+                const itemCat = item.getAttribute('data-category') || '';
+                const itemId = item.getAttribute('data-id');
+                const prod = catalogProducts.find(p => String(p.id) === String(itemId));
+
+                const matchesQuery = !lowerQuery || name.includes(lowerQuery) || sku.includes(lowerQuery);
+                const matchesCat = activePosCategory === 'all'
+                    || (activePosCategory === 'atomizer' ? (prod && prod.product_type === 'atomizer') : itemCat === String(activePosCategory));
+                const matchesHamper = !isGiftHamper || isProductGiftHamperEligible(prod);
+
+                item.style.display = (matchesQuery && matchesCat && matchesHamper) ? '' : 'none';
             });
+        }
+
+        function filterPosCatalog(query) {
+            applyPosCatalogFilters();
         }
 
         function handleBarcodeEnter(e) {
@@ -1389,15 +1457,8 @@
             btn.classList.add('active', 'border-blue-600', 'bg-blue-50/50', 'text-blue-600');
             btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
 
-            const items = document.querySelectorAll('.pos-product-item');
-            items.forEach(item => {
-                const itemCat = item.getAttribute('data-category') || '';
-                if (catId === 'all' || itemCat === catId) {
-                    item.style.display = '';
-                } else {
-                    item.style.display = 'none';
-                }
-            });
+            activePosCategory = catId;
+            applyPosCatalogFilters();
         }
 
         // Checkout & Billing Generation
