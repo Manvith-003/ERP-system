@@ -207,8 +207,11 @@
                             <select name="year" onchange="this.form.submit()"
                                 class="text-[11px] sm:text-xs bg-transparent focus:outline-none cursor-pointer font-medium {{ $isYearMonthActive ? 'text-white' : 'text-slate-700' }}"
                                 title="Select Year">
+                                @if (!$isYearMonthActive)
+                                    <option value="" class="text-slate-800 bg-white" selected>Year</option>
+                                @endif
                                 @foreach ($availableYears ?? [now()->year] as $yr)
-                                    <option value="{{ $yr }}" class="text-slate-800 bg-white" {{ (int) ($selectedYear ?? now()->year) === (int) $yr ? 'selected' : '' }}>
+                                    <option value="{{ $yr }}" class="text-slate-800 bg-white" {{ $isYearMonthActive && (int) ($selectedYear ?? 0) === (int) $yr ? 'selected' : '' }}>
                                         {{ $yr }}
                                     </option>
                                 @endforeach

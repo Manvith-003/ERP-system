@@ -180,6 +180,8 @@ Route::name('admin.')->group(function () {
                 'dailySalesLabels',
                 'dailySalesData',
                 'activeRange',
+                'startDate',
+                'endDate',
                 'startDateStr',
                 'endDateStr',
                 'selectedYear',
