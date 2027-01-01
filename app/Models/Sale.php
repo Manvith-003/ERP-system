@@ -63,6 +63,11 @@ class Sale extends Model
         return $this->belongsTo(Admin::class, 'created_by');
     }
 
+    public function store()
+    {
+        return $this->belongsTo(Store::class, 'store_id');
+    }
+
     public function items()
     {
         return $this->hasMany(SaleItem::class);

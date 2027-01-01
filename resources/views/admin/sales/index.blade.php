@@ -102,7 +102,7 @@
                         <th class="py-3 px-4">Customer</th>
                         <th class="py-3 px-4">Sales Person</th>
                         @if($isAdmin)
-                            <th class="py-3 px-4">Staff</th>
+                            <th class="py-3 px-4">Store</th>
                         @endif
                         <th class="py-3 px-4">Items</th>
                         <th class="py-3 px-4">Payment</th>
@@ -134,7 +134,7 @@
                             </td>
                             @if($isAdmin)
                                 <td class="py-3 px-4 text-slate-600">
-                                    {{ $sale->creator ? $sale->creator->name : '-' }}
+                                    {{ $sale->store ? $sale->store->name : ($sale->creator ? $sale->creator->name : '-') }}
                                 </td>
                             @endif
                             <td class="py-3 px-4">{{ $sale->items->sum('quantity') }} ({{ $sale->items->count() }})</td>
@@ -434,7 +434,7 @@
                         <p class="font-semibold text-slate-800 mt-0.5" id="modalSalesPerson">-</p>
                     </div>
                     <div>
-                        <span class="text-[10px] text-slate-400 uppercase font-bold block">Staff / Created By</span>
+                        <span class="text-[10px] text-slate-400 uppercase font-bold block">Store</span>
                         <p class="font-semibold text-slate-800 mt-0.5" id="modalCreator">-</p>
                     </div>
                 </div>
@@ -594,7 +594,9 @@ function openSaleDetailModal(sale) {
     document.getElementById('modalSalesPerson').textContent = sale.sales_person
         ? `${sale.sales_person.name}${sale.sales_person.sales_person_code ? ' (' + sale.sales_person.sales_person_code + ')' : ''}`
         : '-';
-    document.getElementById('modalCreator').textContent = sale.creator ? sale.creator.name : '-';
+    document.getElementById('modalCreator').textContent = sale.store
+        ? sale.store.name
+        : (sale.creator ? sale.creator.name : '-');
 
     document.getElementById('modalPaymentMethod').textContent = (sale.payment_method || 'cash').toUpperCase();
     const splitListWrap = document.getElementById('modalSplitListWrap');
@@ -843,7 +845,7 @@ function printSaleInvoice() {
                                 <p class="font-semibold text-slate-800 mt-0.5" id="editModalSalesPerson">-</p>
                             </div>
                             <div>
-                                <span class="text-[10px] text-slate-400 uppercase font-bold block">Staff / Created By</span>
+                                <span class="text-[10px] text-slate-400 uppercase font-bold block">Store</span>
                                 <p class="font-semibold text-slate-800 mt-0.5" id="editModalCreator">-</p>
                             </div>
                         </div>
@@ -992,7 +994,9 @@ function printSaleInvoice() {
             document.getElementById('editModalSalesPerson').textContent = sale.sales_person
                 ? `${sale.sales_person.name}${sale.sales_person.sales_person_code ? ' (' + sale.sales_person.sales_person_code + ')' : ''}`
                 : '-';
-            document.getElementById('editModalCreator').textContent = sale.creator ? sale.creator.name : '-';
+            document.getElementById('editModalCreator').textContent = sale.store
+                ? sale.store.name
+                : (sale.creator ? sale.creator.name : '-');
 
             const itemsBody = document.getElementById('editModalItemsBody');
             itemsBody.innerHTML = '';

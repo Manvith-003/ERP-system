@@ -14,7 +14,7 @@ class SaleController extends Controller
         $user = auth('admin')->user();
         $isAdmin = $user && ($user->id === 1 || ($user->role && strtolower($user->role->name) === 'administrator'));
 
-        $query = Sale::with(['customer', 'salesPerson', 'creator', 'items'])->latest('sale_date');
+        $query = Sale::with(['customer', 'salesPerson', 'creator', 'store', 'items'])->latest('sale_date');
 
         if (auth('store')->check()) {
             $query->where('store_id', auth('store')->id());
