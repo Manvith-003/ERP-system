@@ -333,18 +333,16 @@ class PosController extends Controller
 
                     if ($vIsBulk) {
                         if (!empty($v['oil_bulk_id']) && (float) ($v['oil_ml_per_unit'] ?? 0) > 0) {
-                            $oilBulk = BulkProduct::lockForUpdate()->find($v['oil_bulk_id']);
                             $oilReq = (float) $v['oil_ml_per_unit'] * $qty;
-                            if (!$oilBulk || (float) $oilBulk->remaining_ml < $oilReq) {
-                                $avail = $oilBulk ? (float) $oilBulk->remaining_ml : 0;
+                            $avail = $this->getAvailableBulkStock((int) $v['oil_bulk_id']);
+                            if ($avail < $oilReq) {
                                 throw new \Exception("Insufficient Solvent bulk stock for {$product->name} ({$v['size_name']}). Available: {$avail} ml, Required: {$oilReq} ml.");
                             }
                         }
                         if (!empty($v['essence_bulk_id']) && (float) ($v['essence_ml_per_unit'] ?? 0) > 0) {
-                            $essenceBulk = BulkProduct::lockForUpdate()->find($v['essence_bulk_id']);
                             $essenceReq = (float) $v['essence_ml_per_unit'] * $qty;
-                            if (!$essenceBulk || (float) $essenceBulk->remaining_ml < $essenceReq) {
-                                $avail = $essenceBulk ? (float) $essenceBulk->remaining_ml : 0;
+                            $avail = $this->getAvailableBulkStock((int) $v['essence_bulk_id']);
+                            if ($avail < $essenceReq) {
                                 throw new \Exception("Insufficient Essence bulk stock for {$product->name} ({$v['size_name']}). Available: {$avail} ml, Required: {$essenceReq} ml.");
                             }
                         }
@@ -410,18 +408,16 @@ class PosController extends Controller
 
                     if ($isBulkRecipe) {
                         if ($product->oil_bulk_id && (float) $product->oil_ml_per_unit > 0) {
-                            $oilBulk = BulkProduct::lockForUpdate()->find($product->oil_bulk_id);
                             $oilReq = (float) $product->oil_ml_per_unit * $qty;
-                            if (!$oilBulk || (float) $oilBulk->remaining_ml < $oilReq) {
-                                $avail = $oilBulk ? (float) $oilBulk->remaining_ml : 0;
+                            $avail = $this->getAvailableBulkStock((int) $product->oil_bulk_id);
+                            if ($avail < $oilReq) {
                                 throw new \Exception("Insufficient Oil bulk stock for {$product->name}. Available: {$avail} ml, Required: {$oilReq} ml.");
                             }
                         }
                         if ($product->essence_bulk_id && (float) $product->essence_ml_per_unit > 0) {
-                            $essenceBulk = BulkProduct::lockForUpdate()->find($product->essence_bulk_id);
                             $essenceReq = (float) $product->essence_ml_per_unit * $qty;
-                            if (!$essenceBulk || (float) $essenceBulk->remaining_ml < $essenceReq) {
-                                $avail = $essenceBulk ? (float) $essenceBulk->remaining_ml : 0;
+                            $avail = $this->getAvailableBulkStock((int) $product->essence_bulk_id);
+                            if ($avail < $essenceReq) {
                                 throw new \Exception("Insufficient Essence bulk stock for {$product->name}. Available: {$avail} ml, Required: {$essenceReq} ml.");
                             }
                         }
@@ -429,16 +425,7 @@ class PosController extends Controller
                         if ($product->bulk_product_id) {
                             $perUnit = (float) $product->ml_per_unit > 0 ? (float) $product->ml_per_unit : 1;
                             $reqMl = $perUnit * $qty;
-                            if (auth('store')->check()) {
-                                $stStock = \App\Models\StoreStock::lockForUpdate()
-                                    ->where('store_id', auth('store')->id())
-                                    ->where('bulk_product_id', $product->bulk_product_id)
-                                    ->first();
-                                $avail = $stStock ? (float) $stStock->quantity : 0;
-                            } else {
-                                $atomBulk = BulkProduct::lockForUpdate()->find($product->bulk_product_id);
-                                $avail = $atomBulk ? (float) $atomBulk->remaining_ml : 0;
-                            }
+                            $avail = $this->getAvailableBulkStock((int) $product->bulk_product_id);
                             if ($avail < $reqMl) {
                                 throw new \Exception("Insufficient Atomizer bulk stock for {$product->name}. Available: {$avail} ml, Required: {$reqMl} ml.");
                             }
@@ -449,16 +436,7 @@ class PosController extends Controller
                                 $bQty = isset($bItem['qty']) ? (float) $bItem['qty'] : 0;
                                 if ($bpId > 0 && $bQty > 0) {
                                     $reqItemQty = $bQty * $qty;
-                                    if (auth('store')->check()) {
-                                        $stStock = \App\Models\StoreStock::lockForUpdate()
-                                            ->where('store_id', auth('store')->id())
-                                            ->where('bulk_product_id', $bpId)
-                                            ->first();
-                                        $avail = $stStock ? (float) $stStock->quantity : 0;
-                                    } else {
-                                        $itemBulk = BulkProduct::lockForUpdate()->find($bpId);
-                                        $avail = $itemBulk ? (float) $itemBulk->remaining_ml : 0;
-                                    }
+                                    $avail = $this->getAvailableBulkStock($bpId);
                                     if ($avail < $reqItemQty) {
                                         $itemName = BulkProduct::find($bpId)?->name ?? "Bulk #{$bpId}";
                                         throw new \Exception("Insufficient bulk item stock ({$itemName}) for {$product->name}. Available: {$avail}, Required: {$reqItemQty}.");
@@ -792,6 +770,25 @@ class PosController extends Controller
 
         return (float) ($product->ml_per_unit ?? 0) === 100.0
             || (bool) preg_match('/\b100\s*ml\b/i', (string) $product->name);
+    }
+
+    /**
+     * Get available bulk stock quantity for the active store or central warehouse.
+     */
+    private function getAvailableBulkStock(int $bulkId): float
+    {
+        if (auth('store')->check()) {
+            $storeStock = \App\Models\StoreStock::lockForUpdate()
+                ->where('store_id', auth('store')->id())
+                ->where('bulk_product_id', $bulkId)
+                ->first();
+
+            return $storeStock ? (float) $storeStock->quantity : 0.0;
+        }
+
+        $bulk = BulkProduct::lockForUpdate()->find($bulkId);
+
+        return $bulk ? (float) $bulk->remaining_ml : 0.0;
     }
 
     private function deductBulkStock(int $bulkId, float $mlToDeduct, string $productName, string $label): void
